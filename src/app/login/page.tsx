@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import {
   FadeIn,
   StaggerContainer,
@@ -40,13 +40,15 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) {
-        router.replace("/post");
-      } else {
-        setCheckingSession(false);
-      }
-    });
+    getSafeUser()
+      .then((user) => {
+        if (user) {
+          router.replace("/post");
+        } else {
+          setCheckingSession(false);
+        }
+      })
+      .catch(() => setCheckingSession(false));
   }, [router]);
 
   const signInWithGoogle = async () => {

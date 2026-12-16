@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { FadeIn, springSnappy } from "@/components/MotionPrimitives";
@@ -27,35 +27,32 @@ export default function ExplorePage() {
   const [selectedMood, setSelectedMood] = useState("All");
 
   const loadPosts = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const user = await getSafeUser();
+      const uid = user?.id || "";
+      setCurrentUserId(uid);
 
-    const uid = user?.id || "";
-    setCurrentUserId(uid);
+      const selectCols = uid
+        ? "id, user_id, text, mood, username, avatar, image_url, created_at, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+        : "id, user_id, text, mood, username, avatar, image_url, created_at, post_reactions(user_id, reaction)";
 
-    const selectCols = uid
-      ? "id, user_id, text, mood, username, avatar, image_url, created_at, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
-      : "id, user_id, text, mood, username, avatar, image_url, created_at, post_reactions(user_id, reaction)";
+      const { data, error } = await supabase.from("posts").select(selectCols);
 
-    const query = supabase.from("posts").select(selectCols);
+      if (!error && data) {
+        const sortedPosts = [...(data as unknown as FeedPostItem[])].sort(
+          (a, b) => {
+            const scoreA = a.post_reactions?.length ?? 0;
+            const scoreB = b.post_reactions?.length ?? 0;
+            if (scoreB !== scoreA) return scoreB - scoreA;
+            return b.id - a.id;
+          }
+        );
 
-    const { data, error } = await query;
-
-    if (!error && data) {
-      const sortedPosts = [...(data as unknown as FeedPostItem[])].sort(
-        (a, b) => {
-          const scoreA = a.post_reactions?.length ?? 0;
-          const scoreB = b.post_reactions?.length ?? 0;
-          if (scoreB !== scoreA) return scoreB - scoreA;
-          return b.id - a.id;
-        }
-      );
-
-      setPosts(uid ? sortedPosts : sortedPosts.slice(0, GUEST_PREVIEW_LIMIT));
+        setPosts(uid ? sortedPosts : sortedPosts.slice(0, GUEST_PREVIEW_LIMIT));
+      }
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }, []);
 
   useEffect(() => {

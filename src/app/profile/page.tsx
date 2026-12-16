@@ -2,16 +2,14 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser } from "@/lib/supabase";
 
 export default function ProfilePage() {
   const router = useRouter();
 
   useEffect(() => {
     const redirectToOwnProfile = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getSafeUser();
 
       if (!user) {
         router.replace("/login");

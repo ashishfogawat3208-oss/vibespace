@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import { springSnappy } from "@/components/MotionPrimitives";
 
 type NavItem = {
@@ -104,13 +104,17 @@ export default function Navbar() {
         .subscribe();
     };
 
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!active) return;
-      setIsLoggedIn(!!user);
-      if (user) {
-        subscribeForUser(user.id);
-      }
-    });
+    getSafeUser()
+      .then((user) => {
+        if (!active) return;
+        setIsLoggedIn(!!user);
+        if (user) {
+          subscribeForUser(user.id);
+        }
+      })
+      .catch(() => {
+        if (active) setIsLoggedIn(false);
+      });
 
     const {
       data: { subscription },

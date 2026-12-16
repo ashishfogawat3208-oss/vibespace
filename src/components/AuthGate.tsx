@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import Navbar from "./Navbar";
 import { FadeIn, springSnappy } from "./MotionPrimitives";
 
@@ -28,9 +28,13 @@ export default function AuthGate({
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (active) setStatus(user ? "authed" : "guest");
-    });
+    getSafeUser()
+      .then((user) => {
+        if (active) setStatus(user ? "authed" : "guest");
+      })
+      .catch(() => {
+        if (active) setStatus("guest");
+      });
 
     const {
       data: { subscription },

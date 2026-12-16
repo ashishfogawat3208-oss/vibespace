@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import Avatar from "@/components/Avatar";
 import {
   FadeIn,
@@ -47,31 +47,32 @@ export default function HomePage() {
 
   useEffect(() => {
     const loadUser = async () => {
-      const {
-        data: { user: currentUser },
-      } = await supabase.auth.getUser();
+      try {
+        const currentUser = await getSafeUser();
+        setUser(currentUser);
+        setLoadingUser(false);
 
-      setUser(currentUser);
-      setLoadingUser(false);
+        if (currentUser) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("id")
+            .eq("id", currentUser.id)
+            .single();
 
-      if (currentUser) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("id", currentUser.id)
-          .single();
-
-        if (!profile) {
-          await supabase.from("profiles").insert([
-            {
-              id: currentUser.id,
-              username:
-                currentUser.user_metadata?.full_name || currentUser.email,
-              avatar: currentUser.user_metadata?.avatar_url || "",
-              bio: "",
-            },
-          ]);
+          if (!profile) {
+            await supabase.from("profiles").insert([
+              {
+                id: currentUser.id,
+                username:
+                  currentUser.user_metadata?.full_name || currentUser.email,
+                avatar: currentUser.user_metadata?.avatar_url || "",
+                bio: "",
+              },
+            ]);
+          }
         }
+      } catch {
+        setLoadingUser(false);
       }
     };
 

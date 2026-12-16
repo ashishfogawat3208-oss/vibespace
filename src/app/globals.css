@@ -8,27 +8,56 @@
 html {
   scroll-behavior: smooth;
   color-scheme: dark;
+  background-color: var(--background);
 }
 
 body {
   background-color: var(--background);
   background-image:
-    radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.22), transparent 38%),
-    radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.14), transparent 34%),
-    radial-gradient(circle at 80% 85%, rgba(236, 72, 153, 0.18), transparent 36%);
-  background-attachment: fixed;
+    radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.22), transparent 42%),
+    radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.14), transparent 38%),
+    radial-gradient(circle at 80% 85%, rgba(236, 72, 153, 0.18), transparent 40%);
   color: var(--foreground);
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+@keyframes vibe-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-vibe-fade {
+  animation: vibe-fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vibe-fade {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Glass surface utilities */
 .glass-card {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(16, 14, 24, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+}
+
+@media (min-width: 640px) {
+  .glass-card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 }
 
 .glass-card-hover {

@@ -25,10 +25,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${space.className} antialiased`}>
+      <body className={`${space.className} antialiased relative`}>
         <MotionProvider>
           <AmbientBackdrop />
-          {children}
+          <div className="relative z-10 min-h-dvh">{children}</div>
         </MotionProvider>
       </body>
     </html>

@@ -12,44 +12,22 @@ export const springSnappy = {
 export const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
 export function MotionProvider({ children }: { children: ReactNode }) {
-  return (
-    <MotionConfig reducedMotion="user">
-      {children}
-    </MotionConfig>
-  );
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
 export function AmbientBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
+      {/* Lightweight mobile-safe ambient glow */}
+      <div className="absolute -top-32 -left-24 h-72 w-72 sm:h-[26rem] sm:w-[26rem] rounded-full bg-purple-600/20 blur-[72px] sm:blur-[110px]" />
+      <div className="hidden sm:block absolute -bottom-32 -right-24 h-[26rem] w-[26rem] rounded-full bg-pink-600/15 blur-[115px]" />
       <motion.div
-        animate={{
-          x: [0, 30, -15, 0],
-          y: [0, -25, 20, 0],
-          scale: [1, 1.08, 0.96, 1],
-        }}
-        transition={{
-          duration: 18,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="absolute -top-32 -left-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full bg-purple-600/20 blur-[110px]"
-      />
-      <motion.div
-        animate={{
-          x: [0, -30, 20, 0],
-          y: [0, 30, -15, 0],
-          scale: [1, 0.94, 1.06, 1],
-        }}
-        transition={{
-          duration: 22,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="absolute -bottom-32 -right-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full bg-pink-600/15 blur-[115px]"
+        animate={{ opacity: [0.35, 0.6, 0.35] }}
+        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        className="hidden md:block absolute top-1/3 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-fuchsia-600/10 blur-[120px]"
       />
     </div>
   );
@@ -58,7 +36,6 @@ export function AmbientBackdrop() {
 export function FadeIn({
   children,
   delay = 0,
-  y = 14,
   className = "",
 }: {
   children: ReactNode;
@@ -67,14 +44,12 @@ export function FadeIn({
   className?: string;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay, ease: easeOutExpo }}
-      className={className}
+    <div
+      style={delay ? { animationDelay: `${delay}s` } : undefined}
+      className={`animate-vibe-fade ${className}`}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -85,23 +60,7 @@ export function StaggerContainer({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: 0.06,
-          },
-        },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 export function StaggerItem({
@@ -111,19 +70,5 @@ export function StaggerItem({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 16 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.4, ease: easeOutExpo },
-        },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={`animate-vibe-fade ${className}`}>{children}</div>;
 }

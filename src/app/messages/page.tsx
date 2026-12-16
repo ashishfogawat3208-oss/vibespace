@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import {
   FadeIn,
   StaggerContainer,
@@ -40,26 +40,21 @@ function MessagesContent() {
   const [loading, setLoading] = useState(true);
 
   const loadConversations = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const user = await getSafeUser();
 
-    if (!user) {
-      setLoading(false);
-      return;
-    }
+      if (!user) return;
 
-    const { data: messages } = await supabase
-      .from("messages")
-      .select("*")
-      .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-      .order("created_at", { ascending: false });
+      const { data: messages } = await supabase
+        .from("messages")
+        .select("*")
+        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        .order("created_at", { ascending: false });
 
-    if (!messages || messages.length === 0) {
-      setConversations([]);
-      setLoading(false);
-      return;
-    }
+      if (!messages || messages.length === 0) {
+        setConversations([]);
+        return;
+      }
 
     const latestByUser = new Map<
       string,
@@ -96,34 +91,35 @@ function MessagesContent() {
     }
 
     const otherIds = Array.from(latestByUser.keys());
-    if (otherIds.length === 0) {
-      setConversations([]);
+      if (otherIds.length === 0) {
+        setConversations([]);
+        return;
+      }
+
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id,username,avatar")
+        .in("id", otherIds);
+
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+      const list: Conversation[] = otherIds.map((id) => {
+        const profile = profileMap.get(id);
+        const latest = latestByUser.get(id)!;
+        return {
+          id,
+          username: profile?.username || "Vibe User",
+          avatar: profile?.avatar || "",
+          lastMessage: latest.lastMessage,
+          createdAt: latest.createdAt,
+          unreadCount: latest.unreadCount,
+        };
+      });
+
+      setConversations(list);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id,username,avatar")
-      .in("id", otherIds);
-
-    const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
-
-    const list: Conversation[] = otherIds.map((id) => {
-      const profile = profileMap.get(id);
-      const latest = latestByUser.get(id)!;
-      return {
-        id,
-        username: profile?.username || "Vibe User",
-        avatar: profile?.avatar || "",
-        lastMessage: latest.lastMessage,
-        createdAt: latest.createdAt,
-        unreadCount: latest.unreadCount,
-      };
-    });
-
-    setConversations(list);
-    setLoading(false);
   }, []);
 
   useEffect(() => {

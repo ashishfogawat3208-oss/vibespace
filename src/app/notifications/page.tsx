@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import {
   FadeIn,
   springSnappy,
@@ -47,25 +47,23 @@ function NotificationsContent() {
   const [loading, setLoading] = useState(true);
 
   const loadNotifications = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const user = await getSafeUser();
 
-    if (!user) {
+      if (!user) return;
+
+      setUserId(user.id);
+
+      const { data } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("receiver_id", user.id)
+        .order("id", { ascending: false });
+
+      setNotifications(data || []);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setUserId(user.id);
-
-    const { data } = await supabase
-      .from("notifications")
-      .select("*")
-      .eq("receiver_id", user.id)
-      .order("id", { ascending: false });
-
-    setNotifications(data || []);
-    setLoading(false);
   }, []);
 
   useEffect(() => {

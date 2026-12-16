@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import FeedPost, { type FeedPostItem } from "./FeedPost";
 import { FadeIn } from "./MotionPrimitives";
 
@@ -14,37 +14,37 @@ export default function FeedList() {
   const [currentUserId, setCurrentUserId] = useState("");
 
   const loadPosts = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const user = await getSafeUser();
 
-    if (!user) {
-      setIsSignedIn(false);
+      if (!user) {
+        setIsSignedIn(false);
+        return;
+      }
+
+      setIsSignedIn(true);
+      setCurrentUserId(user.id);
+
+      const { data: follows } = await supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", user.id);
+
+      const ids = follows?.map((item) => item.following_id) || [];
+      ids.push(user.id);
+
+      const { data } = await supabase
+        .from("posts")
+        .select(
+          "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+        )
+        .in("user_id", ids)
+        .order("id", { ascending: false });
+
+      setPosts((data as FeedPostItem[]) || []);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setIsSignedIn(true);
-    setCurrentUserId(user.id);
-
-    const { data: follows } = await supabase
-      .from("follows")
-      .select("following_id")
-      .eq("follower_id", user.id);
-
-    const ids = follows?.map((item) => item.following_id) || [];
-    ids.push(user.id);
-
-    const { data } = await supabase
-      .from("posts")
-      .select(
-        "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
-      )
-      .in("user_id", ids)
-      .order("id", { ascending: false });
-
-    setPosts((data as FeedPostItem[]) || []);
-    setLoading(false);
   }, []);
 
   useEffect(() => {

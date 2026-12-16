@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import AuthGate from "@/components/AuthGate";
@@ -81,61 +81,64 @@ function UserProfileContent() {
   };
 
   const loadUser = useCallback(async () => {
-    if (!id) return;
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    setCurrentUserId(user?.id || "");
-    setIsOwnProfile(user?.id === id);
-
-    const [
-      { data: profileData },
-      { data: userPosts },
-      { count: followersCount },
-      { count: followingCount },
-    ] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", id).single(),
-      supabase
-        .from("posts")
-        .select("*, post_reactions(user_id, reaction), post_comments(id)")
-        .eq("user_id", id)
-        .order("id", { ascending: false }),
-      supabase
-        .from("follows")
-        .select("*", { count: "exact", head: true })
-        .eq("following_id", id),
-      supabase
-        .from("follows")
-        .select("*", { count: "exact", head: true })
-        .eq("follower_id", id),
-    ]);
-
-    if (profileData) {
-      setProfile(profileData);
-      setUsernameDraft(profileData.username || "");
-      setBioDraft(profileData.bio || "");
-    } else {
-      setProfile(null);
+    if (!id) {
+      setLoading(false);
+      return;
     }
 
-    setPosts((userPosts as Post[]) || []);
-    setFollowers(followersCount || 0);
-    setFollowing(followingCount || 0);
+    try {
+      const user = await getSafeUser();
 
-    if (user && user.id !== id) {
-      const { data } = await supabase
-        .from("follows")
-        .select("*")
-        .eq("follower_id", user.id)
-        .eq("following_id", id)
-        .single();
+      setCurrentUserId(user?.id || "");
+      setIsOwnProfile(user?.id === id);
 
-      setIsFollowing(!!data);
+      const [
+        { data: profileData },
+        { data: userPosts },
+        { count: followersCount },
+        { count: followingCount },
+      ] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", id).single(),
+        supabase
+          .from("posts")
+          .select("*, post_reactions(user_id, reaction), post_comments(id)")
+          .eq("user_id", id)
+          .order("id", { ascending: false }),
+        supabase
+          .from("follows")
+          .select("*", { count: "exact", head: true })
+          .eq("following_id", id),
+        supabase
+          .from("follows")
+          .select("*", { count: "exact", head: true })
+          .eq("follower_id", id),
+      ]);
+
+      if (profileData) {
+        setProfile(profileData);
+        setUsernameDraft(profileData.username || "");
+        setBioDraft(profileData.bio || "");
+      } else {
+        setProfile(null);
+      }
+
+      setPosts((userPosts as Post[]) || []);
+      setFollowers(followersCount || 0);
+      setFollowing(followingCount || 0);
+
+      if (user && user.id !== id) {
+        const { data } = await supabase
+          .from("follows")
+          .select("*")
+          .eq("follower_id", user.id)
+          .eq("following_id", id)
+          .single();
+
+        setIsFollowing(!!data);
+      }
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }, [id]);
 
   useEffect(() => {

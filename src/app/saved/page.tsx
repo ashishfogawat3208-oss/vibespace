@@ -7,7 +7,7 @@ import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { FadeIn } from "@/components/MotionPrimitives";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 
 type SavedRow = {
   id: number;
@@ -34,33 +34,33 @@ function SavedContent() {
   const [isSignedIn, setIsSignedIn] = useState(true);
 
   const loadSaved = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const user = await getSafeUser();
 
-    if (!user) {
-      setIsSignedIn(false);
+      if (!user) {
+        setIsSignedIn(false);
+        return;
+      }
+
+      setIsSignedIn(true);
+      setCurrentUserId(user.id);
+
+      const { data } = await supabase
+        .from("saved_posts")
+        .select(
+          "id, post_id, posts(*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id))"
+        )
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      const items = ((data as unknown as SavedRow[]) || [])
+        .map((row) => row.posts)
+        .filter((p): p is FeedPostItem => Boolean(p));
+
+      setPosts(items);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setIsSignedIn(true);
-    setCurrentUserId(user.id);
-
-    const { data } = await supabase
-      .from("saved_posts")
-      .select(
-        "id, post_id, posts(*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id))"
-      )
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-
-    const items = ((data as unknown as SavedRow[]) || [])
-      .map((row) => row.posts)
-      .filter((p): p is FeedPostItem => Boolean(p));
-
-    setPosts(items);
-    setLoading(false);
   }, []);
 
   useEffect(() => {

@@ -15,7 +15,7 @@ import ChatInput, {
   type SelectedChatMedia,
 } from "@/components/chat/ChatInput";
 import MessageMenu from "@/components/chat/MessageMenu";
-import { supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { FadeIn, springSnappy } from "@/components/MotionPrimitives";
 
@@ -107,57 +107,55 @@ function ChatContent() {
   );
 
   const loadMessages = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const user = await getSafeUser();
 
-    if (!user) {
+      if (!user) return;
+
+      setUserId(user.id);
+
+      const [{ data }, { data: profileData }] = await Promise.all([
+        supabase
+          .from("messages")
+          .select("*, message_reactions(id, user_id, emoji)")
+          .or(
+            `and(sender_id.eq.${user.id},receiver_id.eq.${otherUser}),and(sender_id.eq.${otherUser},receiver_id.eq.${user.id})`
+          )
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("profiles")
+          .select("id,username,avatar")
+          .eq("id", otherUser)
+          .single(),
+      ]);
+
+      if (profileData) {
+        setOtherProfile(profileData);
+      }
+
+      const rows = ((data as ChatMessage[]) || []).filter((m) => !m.deleted);
+
+      const replyMap = new Map<number, ReplyPreview>(
+        rows.map((m) => [
+          m.id,
+          {
+            id: m.id,
+            message: m.message,
+            media_type: m.media_type || (m.image_url ? "image" : null),
+          },
+        ])
+      );
+
+      const list: ChatMessage[] = rows.map((m) => ({
+        ...m,
+        reply: m.reply_to ? replyMap.get(m.reply_to) || null : null,
+      }));
+
+      setMessages(list);
+      await markSeen(list, user.id);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setUserId(user.id);
-
-    const [{ data }, { data: profileData }] = await Promise.all([
-      supabase
-        .from("messages")
-        .select("*, message_reactions(id, user_id, emoji)")
-        .or(
-          `and(sender_id.eq.${user.id},receiver_id.eq.${otherUser}),and(sender_id.eq.${otherUser},receiver_id.eq.${user.id})`
-        )
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("profiles")
-        .select("id,username,avatar")
-        .eq("id", otherUser)
-        .single(),
-    ]);
-
-    if (profileData) {
-      setOtherProfile(profileData);
-    }
-
-    const rows = ((data as ChatMessage[]) || []).filter((m) => !m.deleted);
-
-    const replyMap = new Map<number, ReplyPreview>(
-      rows.map((m) => [
-        m.id,
-        {
-          id: m.id,
-          message: m.message,
-          media_type: m.media_type || (m.image_url ? "image" : null),
-        },
-      ])
-    );
-
-    const list: ChatMessage[] = rows.map((m) => ({
-      ...m,
-      reply: m.reply_to ? replyMap.get(m.reply_to) || null : null,
-    }));
-
-    setMessages(list);
-    setLoading(false);
-    await markSeen(list, user.id);
   }, [markSeen, otherUser]);
 
   useEffect(() => {

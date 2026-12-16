@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { springSnappy } from "@/components/MotionPrimitives";
 
 export type SelectedChatMedia = {
   file: File;
@@ -570,15 +569,14 @@ export default function ChatInput({
             }}
           />
 
-          <motion.button
-            whileTap={{ scale: 0.94 }}
-            transition={springSnappy}
+          <button
+            type="button"
             disabled={sending || (!text.trim() && !media)}
             onClick={send}
-            className="rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-4 sm:px-6 py-3 text-sm font-bold hover:opacity-95 disabled:opacity-45 transition cursor-pointer shrink-0"
+            className="rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-4 sm:px-6 py-3 text-sm font-bold hover:opacity-95 active:scale-95 disabled:opacity-45 transition cursor-pointer shrink-0"
           >
             {sending ? "..." : "Send"}
-          </motion.button>
+          </button>
         </div>
       )}
     </div>

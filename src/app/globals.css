@@ -69,6 +69,26 @@ body {
   border-color: rgba(168, 85, 247, 0.35);
 }
 
+/* Mobile-first touch responsiveness */
+button,
+a,
+label,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: none) {
+  .glass-card-hover:hover {
+    background: rgba(16, 14, 24, 0.72);
+    border-color: rgba(255, 255, 255, 0.1);
+    transform: none;
+  }
+}
+
 /* Smooth selection */
 ::selection {
   background: #a855f7;

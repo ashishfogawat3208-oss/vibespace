@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { User } from "@supabase/supabase-js";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
 import Avatar from "@/components/Avatar";
 import {
   FadeIn,
@@ -104,21 +104,9 @@ export default function HomePage() {
   const signInWithGoogle = async () => {
     setAuthError(null);
     setAuthLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/post`,
-        },
-      });
-      if (error) {
-        setAuthError(error.message);
-        setAuthLoading(false);
-      }
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : "Could not start Google sign-in."
-      );
+    const { error } = await startGoogleSignIn("/post");
+    if (error) {
+      setAuthError(error);
       setAuthLoading(false);
     }
   };
@@ -231,16 +219,14 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 mb-12">
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                transition={springSnappy}
+              <button
+                type="button"
                 disabled={authLoading}
                 onClick={signInWithGoogle}
-                className="w-full sm:w-auto bg-white text-black px-7 py-3.5 rounded-2xl font-bold text-base shadow-xl shadow-white/10 hover:bg-white/95 transition cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto min-h-[50px] bg-white text-black px-7 py-3.5 rounded-2xl font-bold text-base shadow-xl shadow-white/10 hover:bg-white/95 active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
               >
                 {authLoading ? "Connecting..." : "Continue with Google"}
-              </motion.button>
+              </button>
 
               <Link
                 href="/login"

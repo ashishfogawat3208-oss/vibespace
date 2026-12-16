@@ -2,10 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
 import Navbar from "./Navbar";
-import { FadeIn, springSnappy } from "./MotionPrimitives";
+import { FadeIn } from "./MotionPrimitives";
 
 type AuthGateProps = {
   children: ReactNode;
@@ -60,21 +59,9 @@ export default function AuthGate({
   const signInWithGoogle = async () => {
     setAuthError(null);
     setSigningIn(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}${window.location.pathname}`,
-        },
-      });
-      if (error) {
-        setAuthError(error.message);
-        setSigningIn(false);
-      }
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : "Could not start Google sign-in."
-      );
+    const { error } = await startGoogleSignIn(window.location.pathname);
+    if (error) {
+      setAuthError(error);
       setSigningIn(false);
     }
   };
@@ -119,16 +106,14 @@ export default function AuthGate({
               )}
 
               <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={springSnappy}
+                <button
+                  type="button"
                   disabled={signingIn}
                   onClick={signInWithGoogle}
-                  className="bg-white text-black px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base hover:bg-white/90 transition cursor-pointer disabled:opacity-60"
+                  className="min-h-[48px] bg-white text-black px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base hover:bg-white/90 active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
                 >
                   {signingIn ? "Redirecting to Google..." : "Continue with Google"}
-                </motion.button>
+                </button>
 
                 <Link
                   href="/explore"

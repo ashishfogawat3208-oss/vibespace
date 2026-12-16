@@ -17,7 +17,7 @@ import ChatInput, {
 import MessageMenu from "@/components/chat/MessageMenu";
 import { getSafeUser, supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
-import { FadeIn, springSnappy } from "@/components/MotionPrimitives";
+import { FadeIn } from "@/components/MotionPrimitives";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
@@ -692,14 +692,13 @@ function ChatContent() {
                 className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-amber-300/60"
               />
               <div className="flex gap-2 justify-end">
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  transition={springSnappy}
+                <button
+                  type="button"
                   onClick={submitEdit}
-                  className="bg-amber-400 text-black px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  className="bg-amber-400 text-black active:scale-95 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
                 >
                   Save
-                </motion.button>
+                </button>
                 <button
                   onClick={() => {
                     setEditingMsg(null);

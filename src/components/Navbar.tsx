@@ -243,13 +243,13 @@ export default function Navbar() {
                   )}
                 </Link>
 
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
+                <button
+                  type="button"
                   onClick={logout}
-                  className="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-red-500/15 text-red-300 border border-red-500/25 hover:bg-red-500/25 transition cursor-pointer"
+                  className="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-red-500/15 text-red-300 border border-red-500/25 hover:bg-red-500/25 active:scale-95 transition cursor-pointer"
                 >
                   Logout
-                </motion.button>
+                </button>
               </>
             )}
 

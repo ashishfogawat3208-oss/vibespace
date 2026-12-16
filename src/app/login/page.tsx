@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
 import {
   FadeIn,
   StaggerContainer,
@@ -69,22 +69,9 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    try {
-      const { error: authError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/post`,
-        },
-      });
-
-      if (authError) {
-        setError(authError.message);
-        setLoading(false);
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not start Google sign-in."
-      );
+    const { error: authError } = await startGoogleSignIn("/post");
+    if (authError) {
+      setError(authError);
       setLoading(false);
     }
   };
@@ -160,18 +147,16 @@ export default function LoginPage() {
               </motion.div>
             )}
 
-            <motion.button
-              whileHover={{ scale: 1.015 }}
-              whileTap={{ scale: 0.98 }}
-              transition={springSnappy}
+            <button
+              type="button"
               disabled={loading}
               onClick={signInWithGoogle}
-              className="w-full flex items-center justify-center gap-3 rounded-2xl bg-white text-black px-6 py-4 font-bold text-base shadow-lg shadow-white/10 hover:bg-white/95 disabled:opacity-60 transition cursor-pointer"
+              className="w-full min-h-[52px] flex items-center justify-center gap-3 rounded-2xl bg-white text-black px-6 py-4 font-bold text-base shadow-lg shadow-white/10 hover:bg-white/95 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
             >
               {loading ? (
                 <span className="h-5 w-5 rounded-full border-2 border-black/30 border-t-black animate-spin" />
               ) : (
-                <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     fill="#4285F4"
                     d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
@@ -193,7 +178,7 @@ export default function LoginPage() {
               <span>
                 {loading ? "Redirecting to Google..." : "Continue with Google"}
               </span>
-            </motion.button>
+            </button>
 
             <div className="my-6 flex items-center gap-3 text-xs text-white/35">
               <div className="h-px flex-1 bg-white/10" />

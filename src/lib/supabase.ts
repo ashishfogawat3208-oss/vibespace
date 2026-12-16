@@ -34,3 +34,40 @@ export async function getSafeUser(timeoutMs = 2000): Promise<User | null> {
     return null;
   }
 }
+
+/**
+ * Starts Google OAuth with `prompt: "select_account"` so Google always
+ * shows the Gmail account picker on both desktop and mobile.
+ */
+export async function startGoogleSignIn(redirectPath = "/post"): Promise<{
+  error: string | null;
+}> {
+  try {
+    const redirectTo = `${window.location.origin}${redirectPath}`;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        queryParams: {
+          prompt: "select_account",
+          access_type: "offline",
+        },
+      },
+    });
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    if (data?.url) {
+      window.location.assign(data.url);
+    }
+
+    return { error: null };
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error ? err.message : "Could not start Google sign-in.",
+    };
+  }
+}

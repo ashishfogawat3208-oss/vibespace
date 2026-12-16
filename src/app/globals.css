@@ -1,32 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --background: #000000;
-  --foreground: #ffffff;
+  --background: #050508;
+  --foreground: #f8fafc;
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
-  background: radial-gradient(
-      circle at top left,
-      rgba(168, 85, 247, 0.25),
-      transparent 30%
-    ),
-    radial-gradient(
-      circle at bottom right,
-      rgba(236, 72, 153, 0.2),
-      transparent 30%
-    ),
-    #000;
-
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.22), transparent 38%),
+    radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.14), transparent 34%),
+    radial-gradient(circle at 80% 85%, rgba(236, 72, 153, 0.18), transparent 36%);
+  background-attachment: fixed;
   color: var(--foreground);
-
-  min-height: 100vh;
-
+  min-height: 100dvh;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Glass surface utilities */
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.glass-card-hover {
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.glass-card-hover:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(168, 85, 247, 0.35);
 }
 
 /* Smooth selection */
@@ -35,20 +46,36 @@ body {
   color: white;
 }
 
-/* Scrollbar */
+/* Focus visibility */
+:focus-visible {
+  outline: 2px solid rgba(192, 132, 252, 0.75);
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: black;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* Hide scrollbars for horizontal pill rows on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

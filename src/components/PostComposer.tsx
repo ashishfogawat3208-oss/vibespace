@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
+import { springSnappy } from "@/components/MotionPrimitives";
 
 type Mood =
   | "💔 Heartbroken"
@@ -11,62 +13,104 @@ type Mood =
   | "😂 Funny"
   | "😤 Frustrated";
 
+const moods: Mood[] = [
+  "🌙 Midnight Thoughts",
+  "🔥 Motivated",
+  "😌 Peaceful",
+  "😂 Funny",
+  "💔 Heartbroken",
+  "😤 Frustrated",
+];
+
 export default function PostComposer() {
   const [text, setText] = useState("");
-  const [mood, setMood] =
-    useState<Mood>("🌙 Midnight Thoughts");
-
+  const [mood, setMood] = useState<Mood>("🌙 Midnight Thoughts");
   const [image, setImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [postedBanner, setPostedBanner] = useState(false);
+
+  useEffect(() => {
+    if (!image) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(image);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
+
+  const handleImagePick = (file: File | null) => {
+    setError(null);
+    if (!file) {
+      setImage(null);
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image file.");
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      setError("Image size must be under 8 MB.");
+      return;
+    }
+
+    setImage(file);
+  };
 
   const handlePost = async () => {
+    setError(null);
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user) return;
+    if (!user) {
+      setError("Please sign in to share a vibe.");
+      return;
+    }
 
-    if (!text.trim() && !image) return;
+    if (!text.trim() && !image) {
+      setError("Write a thought or attach a photo first.");
+      return;
+    }
 
     setUploading(true);
-
     let imageUrl: string | null = null;
 
     if (image) {
-      const fileName = `${Date.now()}-${image.name}`;
+      const safeName = image.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const fileName = `${user.id}/${Date.now()}-${safeName}`;
 
-      const { error: uploadError } =
-        await supabase.storage
-          .from("post-images")
-          .upload(fileName, image);
+      const { error: uploadError } = await supabase.storage
+        .from("post-images")
+        .upload(fileName, image);
 
-      if (!uploadError) {
-        const { data } = supabase.storage
-          .from("post-images")
-          .getPublicUrl(fileName);
-
-        imageUrl = data.publicUrl;
+      if (uploadError) {
+        setError(`Image upload failed: ${uploadError.message}`);
+        setUploading(false);
+        return;
       }
+
+      const { data } = supabase.storage
+        .from("post-images")
+        .getPublicUrl(fileName);
+
+      imageUrl = data.publicUrl;
     }
 
-    await supabase.from("posts").insert([
+    const { error: insertError } = await supabase.from("posts").insert([
       {
-        text,
+        text: text.trim(),
         mood,
         user_id: user.id,
-        username:
-          user.user_metadata?.full_name ||
-          user.email,
-
-        avatar:
-          user.user_metadata?.avatar_url ||
-          "",
-
-        email:
-          user.email,
-
+        username: user.user_metadata?.full_name || user.email,
+        avatar: user.user_metadata?.avatar_url || "",
+        email: user.email,
         image_url: imageUrl,
-
         comments: [],
         heart: 0,
         cry: 0,
@@ -76,71 +120,146 @@ export default function PostComposer() {
       },
     ]);
 
+    if (insertError) {
+      setError(`Could not publish post: ${insertError.message}`);
+      setUploading(false);
+      return;
+    }
+
     setText("");
     setImage(null);
     setMood("🌙 Midnight Thoughts");
     setUploading(false);
+    setPostedBanner(true);
+    setTimeout(() => setPostedBanner(false), 2500);
   };
 
   return (
-    <div className="bg-white/5 border border-white/10 rounded-3xl p-6">
-
-      <select
-        value={mood}
-        onChange={(e) =>
-          setMood(e.target.value as Mood)
-        }
-        className="w-full mb-4 bg-black/30 border border-white/10 rounded-xl p-3"
-      >
-        <option>💔 Heartbroken</option>
-        <option>😌 Peaceful</option>
-        <option>🔥 Motivated</option>
-        <option>🌙 Midnight Thoughts</option>
-        <option>😂 Funny</option>
-        <option>😤 Frustrated</option>
-      </select>
+    <div className="glass-card rounded-3xl p-4 sm:p-6 shadow-2xl shadow-black/30">
+      {/* Mood Pills */}
+      <div className="mb-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/45 mb-2.5">
+          Select your vibe
+        </p>
+        <div className="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-1">
+          {moods.map((item) => {
+            const active = mood === item;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setMood(item)}
+                className={`relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap border transition cursor-pointer ${
+                  active
+                    ? "border-purple-400/50 text-white"
+                    : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="composer-mood-pill"
+                    transition={springSnappy}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-500/50 to-pink-500/40 -z-10"
+                  />
+                )}
+                {item}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <textarea
         value={text}
-        onChange={(e) =>
-          setText(e.target.value)
-        }
+        onChange={(e) => setText(e.target.value)}
         placeholder="What's on your mind?"
-        className="w-full h-40 bg-black/30 border border-white/10 rounded-2xl p-5 resize-none"
+        rows={4}
+        className="w-full bg-black/35 border border-white/10 rounded-2xl p-4 sm:p-5 text-sm sm:text-base resize-none placeholder:text-white/35 focus:border-purple-400/60 outline-none transition"
       />
 
-      <input
-        type="file"
-        accept="image/*"
-        className="mt-4"
-        onChange={(e) =>
-          setImage(
-            e.target.files?.[0] || null
-          )
-        }
-      />
+      {/* Image Preview */}
+      <AnimatePresence>
+        {previewUrl && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            className="relative mt-4 rounded-2xl overflow-hidden border border-white/15 bg-black/40"
+          >
+            <img
+              src={previewUrl}
+              alt="preview"
+              className="w-full max-h-72 object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => setImage(null)}
+              className="absolute top-3 right-3 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500/80 transition cursor-pointer"
+            >
+              ✕ Remove
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {image && (
-        <img
-          src={URL.createObjectURL(image)}
-          alt="preview"
-          className="mt-4 rounded-2xl max-h-64 object-cover"
-        />
-      )}
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200"
+          >
+            {error}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <div className="flex justify-end mt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+        <div className="flex items-center gap-3">
+          <input
+            id="composer-image"
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handleImagePick(e.target.files?.[0] || null)}
+          />
+          <label
+            htmlFor="composer-image"
+            className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 px-4 py-2.5 text-xs sm:text-sm font-medium transition"
+          >
+            <span>📷</span>
+            <span>{image ? "Change Photo" : "Add Photo"}</span>
+          </label>
 
-        <button
+          <AnimatePresence>
+            {postedBanner && (
+              <motion.span
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-xs sm:text-sm text-emerald-300 font-medium"
+              >
+                ✓ Vibe posted!
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.96 }}
+          transition={springSnappy}
+          disabled={uploading || (!text.trim() && !image)}
           onClick={handlePost}
-          className="bg-purple-500 hover:bg-purple-400 px-6 py-3 rounded-full"
+          className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 disabled:opacity-45 px-6 py-2.5 sm:py-3 rounded-full text-sm font-bold shadow-lg shadow-purple-500/25 transition cursor-pointer flex items-center gap-2"
         >
-          {uploading
-            ? "Uploading..."
-            : "Post Vibe"}
-        </button>
-
+          {uploading && (
+            <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          )}
+          <span>{uploading ? "Posting..." : "Post Vibe ✨"}</span>
+        </motion.button>
       </div>
-
     </div>
   );
 }

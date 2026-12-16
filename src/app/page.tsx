@@ -42,51 +42,85 @@ const highlights = [
 
 export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
-  const [loadingUser, setLoadingUser] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    const loadUser = async () => {
+    let active = true;
+
+    const syncProfile = async (currentUser: User) => {
       try {
-        const currentUser = await getSafeUser();
-        setUser(currentUser);
-        setLoadingUser(false);
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("id", currentUser.id)
+          .single();
 
-        if (currentUser) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("id")
-            .eq("id", currentUser.id)
-            .single();
-
-          if (!profile) {
-            await supabase.from("profiles").insert([
-              {
-                id: currentUser.id,
-                username:
-                  currentUser.user_metadata?.full_name || currentUser.email,
-                avatar: currentUser.user_metadata?.avatar_url || "",
-                bio: "",
-              },
-            ]);
-          }
+        if (!profile) {
+          await supabase.from("profiles").insert([
+            {
+              id: currentUser.id,
+              username:
+                currentUser.user_metadata?.full_name || currentUser.email,
+              avatar: currentUser.user_metadata?.avatar_url || "",
+              bio: "",
+            },
+          ]);
         }
       } catch {
-        setLoadingUser(false);
+        // Ignore non-fatal profile sync error on home screen
       }
     };
 
-    loadUser();
+    getSafeUser().then((currentUser) => {
+      if (!active) return;
+      setUser(currentUser);
+      if (currentUser) {
+        syncProfile(currentUser);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        syncProfile(nextUser);
+      }
+    });
+
+    const onPageShow = () => setAuthLoading(false);
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
+    setAuthError(null);
     setAuthLoading(true);
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/post`,
-      },
-    });
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/post`,
+        },
+      });
+      if (error) {
+        setAuthError(error.message);
+        setAuthLoading(false);
+      }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Could not start Google sign-in."
+      );
+      setAuthLoading(false);
+    }
   };
 
   const logout = async () => {
@@ -137,11 +171,13 @@ export default function HomePage() {
         </StaggerContainer>
 
         <FadeIn delay={0.15}>
-          {loadingUser ? (
-            <div className="flex justify-center py-6">
-              <div className="h-8 w-8 rounded-full border-2 border-purple-400/30 border-t-purple-400 animate-spin" />
+          {authError && (
+            <div className="mb-4 max-w-md mx-auto rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs sm:text-sm text-red-200">
+              {authError}
             </div>
-          ) : user ? (
+          )}
+
+          {user ? (
             <div className="glass-card rounded-3xl p-6 sm:p-8 max-w-2xl mx-auto mb-12">
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-6">
                 <Avatar

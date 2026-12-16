@@ -157,8 +157,7 @@ export default function Navbar() {
     return 0;
   };
 
-  const visibleDesktopItems =
-    isLoggedIn === true ? navItems : isLoggedIn === false ? guestNavItems : [];
+  const visibleDesktopItems = isLoggedIn === true ? navItems : guestNavItems;
 
   return (
     <>
@@ -254,7 +253,7 @@ export default function Navbar() {
               </>
             )}
 
-            {isLoggedIn === false && (
+            {isLoggedIn !== true && (
               <Link
                 href="/login"
                 className="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-black hover:bg-white/90 transition"

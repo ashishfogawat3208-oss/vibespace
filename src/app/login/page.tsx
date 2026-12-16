@@ -36,34 +36,55 @@ const sampleVibes = [
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getSafeUser()
-      .then((user) => {
-        if (user) {
-          router.replace("/post");
-        } else {
-          setCheckingSession(false);
-        }
-      })
-      .catch(() => setCheckingSession(false));
+    let active = true;
+
+    getSafeUser().then((user) => {
+      if (active && user) {
+        router.replace("/post");
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active && session?.user) {
+        router.replace("/post");
+      }
+    });
+
+    const onPageShow = () => setLoading(false);
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const signInWithGoogle = async () => {
     setError(null);
     setLoading(true);
 
-    const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/post`,
-      },
-    });
+    try {
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/post`,
+        },
+      });
 
-    if (authError) {
-      setError(authError.message);
+      if (authError) {
+        setError(authError.message);
+        setLoading(false);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not start Google sign-in."
+      );
       setLoading(false);
     }
   };
@@ -143,11 +164,11 @@ export default function LoginPage() {
               whileHover={{ scale: 1.015 }}
               whileTap={{ scale: 0.98 }}
               transition={springSnappy}
-              disabled={loading || checkingSession}
+              disabled={loading}
               onClick={signInWithGoogle}
               className="w-full flex items-center justify-center gap-3 rounded-2xl bg-white text-black px-6 py-4 font-bold text-base shadow-lg shadow-white/10 hover:bg-white/95 disabled:opacity-60 transition cursor-pointer"
             >
-              {loading || checkingSession ? (
+              {loading ? (
                 <span className="h-5 w-5 rounded-full border-2 border-black/30 border-t-black animate-spin" />
               ) : (
                 <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -170,11 +191,7 @@ export default function LoginPage() {
                 </svg>
               )}
               <span>
-                {checkingSession
-                  ? "Checking session..."
-                  : loading
-                  ? "Redirecting to Google..."
-                  : "Continue with Google"}
+                {loading ? "Redirecting to Google..." : "Continue with Google"}
               </span>
             </motion.button>
 

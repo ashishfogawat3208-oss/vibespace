@@ -25,8 +25,16 @@ export default function AuthGate({
   );
   const [signingIn, setSigningIn] = useState(false);
 
+  const [authError, setAuthError] = useState<string | null>(null);
+
   useEffect(() => {
     let active = true;
+
+    const fallbackTimer = setTimeout(() => {
+      if (active) {
+        setStatus((prev) => (prev === "checking" ? "guest" : prev));
+      }
+    }, 2200);
 
     getSafeUser()
       .then((user) => {
@@ -44,18 +52,31 @@ export default function AuthGate({
 
     return () => {
       active = false;
+      clearTimeout(fallbackTimer);
       subscription.unsubscribe();
     };
   }, []);
 
   const signInWithGoogle = async () => {
+    setAuthError(null);
     setSigningIn(true);
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}${window.location.pathname}`,
-      },
-    });
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
+      });
+      if (error) {
+        setAuthError(error.message);
+        setSigningIn(false);
+      }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Could not start Google sign-in."
+      );
+      setSigningIn(false);
+    }
   };
 
   if (status === "checking") {
@@ -90,6 +111,12 @@ export default function AuthGate({
                   {description}
                 </p>
               </div>
+
+              {authError && (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200">
+                  {authError}
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
                 <motion.button

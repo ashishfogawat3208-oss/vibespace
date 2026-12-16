@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { User } from "@supabase/supabase-js";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { getSafeUser, signInWithGoogleOAuth, supabase } from "@/lib/supabase";
 import Avatar from "@/components/Avatar";
 import {
   FadeIn,
@@ -105,16 +105,7 @@ export default function HomePage() {
     setAuthError(null);
     setAuthLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/post`,
-        },
-      });
-      if (error) {
-        setAuthError(error.message);
-        setAuthLoading(false);
-      }
+      await signInWithGoogleOAuth("/post");
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Could not start Google sign-in."
@@ -231,16 +222,14 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 mb-12">
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                transition={springSnappy}
+              <button
+                type="button"
                 disabled={authLoading}
                 onClick={signInWithGoogle}
-                className="w-full sm:w-auto bg-white text-black px-7 py-3.5 rounded-2xl font-bold text-base shadow-xl shadow-white/10 hover:bg-white/95 transition cursor-pointer disabled:opacity-60"
+                className="pressable w-full sm:w-auto min-h-[48px] bg-white text-black px-7 py-3.5 rounded-2xl font-bold text-base shadow-xl shadow-white/10 hover:bg-white/95 cursor-pointer disabled:opacity-60"
               >
                 {authLoading ? "Connecting..." : "Continue with Google"}
-              </motion.button>
+              </button>
 
               <Link
                 href="/login"

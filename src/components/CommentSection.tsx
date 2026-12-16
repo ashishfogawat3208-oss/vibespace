@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import Avatar from "./Avatar";
-import { springSnappy } from "./MotionPrimitives";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
@@ -356,15 +355,14 @@ export default function CommentSection({
           className="flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm placeholder:text-white/35 focus:border-purple-400/60 outline-none disabled:opacity-50"
         />
 
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          transition={springSnappy}
+        <button
+          type="button"
           disabled={!currentUserId || submitting || !newComment.trim()}
           onClick={handleAdd}
-          className="bg-purple-500 hover:bg-purple-400 disabled:opacity-45 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer shrink-0"
+          className="pressable min-h-[42px] bg-purple-500 hover:bg-purple-400 disabled:opacity-45 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer shrink-0"
         >
           {submitting ? "..." : "Send"}
-        </motion.button>
+        </button>
       </div>
     </div>
   );

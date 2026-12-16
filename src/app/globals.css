@@ -75,6 +75,26 @@ body {
   color: white;
 }
 
+/* Mobile touch responsiveness */
+button,
+a,
+label,
+input,
+textarea,
+select,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pressable {
+  transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.15s ease;
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 /* Focus visibility */
 :focus-visible {
   outline: 2px solid rgba(192, 132, 252, 0.75);

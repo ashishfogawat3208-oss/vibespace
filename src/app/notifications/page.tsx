@@ -132,14 +132,13 @@ function NotificationsContent() {
             </div>
 
             {unreadCount > 0 && (
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                transition={springSnappy}
+              <button
+                type="button"
                 onClick={markAllRead}
-                className="bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer"
+                className="pressable bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 ✓ Mark all read ({unreadCount})
-              </motion.button>
+              </button>
             )}
           </div>
         </FadeIn>

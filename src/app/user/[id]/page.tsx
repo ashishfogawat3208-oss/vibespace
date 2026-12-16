@@ -490,14 +490,14 @@ function UserProfileContent() {
                             />
                           </div>
                           <div className="flex justify-center gap-2">
-                            <motion.button
-                              whileTap={{ scale: 0.96 }}
+                            <button
+                              type="button"
                               disabled={savingProfile}
                               onClick={saveProfileDetails}
-                              className="bg-purple-500 hover:bg-purple-400 px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60"
+                              className="pressable bg-purple-500 hover:bg-purple-400 px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60"
                             >
                               {savingProfile ? "Saving..." : "Save Profile"}
-                            </motion.button>
+                            </button>
                             <button
                               onClick={() => {
                                 setUsernameDraft(profile.username || "");
@@ -574,23 +574,23 @@ function UserProfileContent() {
                   {!isOwnProfile ? (
                     <div className="flex flex-wrap justify-center gap-3 w-full sm:w-auto">
                       {isFollowing ? (
-                        <motion.button
-                          whileTap={{ scale: 0.96 }}
+                        <button
+                          type="button"
                           disabled={followBusy}
                           onClick={unfollow}
-                          className="flex-1 sm:flex-initial bg-white/10 hover:bg-red-500/20 hover:text-red-200 border border-white/15 hover:border-red-400/30 px-6 py-3 rounded-xl font-semibold text-sm transition cursor-pointer"
+                          className="pressable min-h-[44px] flex-1 sm:flex-initial bg-white/10 hover:bg-red-500/20 hover:text-red-200 border border-white/15 hover:border-red-400/30 px-6 py-3 rounded-xl font-semibold text-sm cursor-pointer"
                         >
                           {followBusy ? "..." : "Following ✓"}
-                        </motion.button>
+                        </button>
                       ) : (
-                        <motion.button
-                          whileTap={{ scale: 0.96 }}
+                        <button
+                          type="button"
                           disabled={followBusy}
                           onClick={follow}
-                          className="flex-1 sm:flex-initial bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-6 py-3 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/25 transition cursor-pointer"
+                          className="pressable min-h-[44px] flex-1 sm:flex-initial bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-6 py-3 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/25 cursor-pointer"
                         >
                           {followBusy ? "..." : "+ Follow"}
-                        </motion.button>
+                        </button>
                       )}
 
                       <Link

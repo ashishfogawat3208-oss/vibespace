@@ -201,11 +201,9 @@ export default function CommentSection({
 
   const handleDelete = async (commentId: number) => {
     setError(null);
-    setComments((prev) => {
-      const next = prev.filter((c) => c.id !== commentId);
-      onCountChange?.(next.length);
-      return next;
-    });
+    const next = comments.filter((c) => c.id !== commentId);
+    setComments(next);
+    onCountChange?.(next.length);
 
     const { error: deleteError } = await supabase
       .from("post_comments")

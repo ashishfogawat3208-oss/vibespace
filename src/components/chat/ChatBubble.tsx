@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { easeOutExpo } from "@/components/MotionPrimitives";
+import { easeOutExpo, springSnappy } from "@/components/MotionPrimitives";
 
 export type MessageReaction = {
   id?: number;
@@ -155,11 +155,13 @@ export default function ChatBubble({
       {groupedReactions.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-1 px-1">
           {groupedReactions.map((r) => (
-            <button
+            <motion.button
               key={r.emoji}
               type="button"
+              whileTap={{ scale: 0.85 }}
+              transition={springSnappy}
               onClick={() => onToggleReaction?.(r.emoji)}
-              className={`pressable inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs border cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs border transition cursor-pointer ${
                 r.mine
                   ? "bg-purple-500/30 border-purple-400/60 text-white"
                   : "bg-white/10 border-white/15 text-white/85 hover:bg-white/15"
@@ -167,7 +169,7 @@ export default function ChatBubble({
             >
               <span>{r.emoji}</span>
               {r.count > 1 && <span className="tabular-nums">{r.count}</span>}
-            </button>
+            </motion.button>
           ))}
         </div>
       )}

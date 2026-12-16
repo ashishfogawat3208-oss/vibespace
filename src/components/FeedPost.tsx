@@ -8,7 +8,7 @@ import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import Avatar from "./Avatar";
 import CommentSection from "./CommentSection";
-import { easeOutExpo } from "./MotionPrimitives";
+import { easeOutExpo, springSnappy } from "./MotionPrimitives";
 
 export type ReactionType = "heart" | "cry" | "fire" | "hug" | "moon";
 
@@ -375,13 +375,16 @@ export default function FeedPost({
                   );
 
                 return (
-                  <button
+                  <motion.button
                     key={key}
                     type="button"
                     aria-label={label}
                     aria-pressed={active}
+                    whileHover={{ scale: 1.07 }}
+                    whileTap={{ scale: 0.88 }}
+                    transition={springSnappy}
                     onClick={() => toggleReaction(key)}
-                    className={`pressable inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:text-sm tabular-nums cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:text-sm tabular-nums transition cursor-pointer ${
                       active
                         ? "bg-purple-500/25 border-purple-400/50 text-white shadow-sm shadow-purple-500/20"
                         : "bg-white/5 hover:bg-white/15 border-white/10 text-white/80"
@@ -389,24 +392,26 @@ export default function FeedPost({
                   >
                     <span>{emoji}</span>
                     <span>{count}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.92 }}
+                transition={springSnappy}
                 aria-pressed={isSaved}
                 onClick={toggleSave}
-                className={`pressable text-xs sm:text-sm font-semibold border px-3 py-1.5 rounded-full cursor-pointer ${
+                className={`text-xs sm:text-sm font-semibold border px-3 py-1.5 rounded-full transition cursor-pointer ${
                   isSaved
                     ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
                     : "bg-white/5 hover:bg-white/15 border-white/10 text-white/75"
                 }`}
               >
                 {isSaved ? "🔖 Saved" : "🔖 Save"}
-              </button>
+              </motion.button>
 
               <button
                 type="button"

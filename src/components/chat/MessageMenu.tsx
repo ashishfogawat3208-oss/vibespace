@@ -52,7 +52,7 @@ export default function MessageMenu({
   useEffect(() => {
     if (!open) return;
 
-    const close = (e: PointerEvent) => {
+    const close = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
         buttonRef.current?.contains(target) ||
@@ -65,11 +65,11 @@ export default function MessageMenu({
 
     const closeOnResize = () => setOpen(false);
 
-    document.addEventListener("pointerdown", close);
+    document.addEventListener("mousedown", close);
     window.addEventListener("resize", closeOnResize);
 
     return () => {
-      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("mousedown", close);
       window.removeEventListener("resize", closeOnResize);
     };
   }, [open]);
@@ -197,7 +197,7 @@ export default function MessageMenu({
         aria-label="Message actions"
         aria-expanded={open}
         onClick={toggleMenu}
-        className={`pressable rounded-full h-9 w-9 sm:h-7 sm:w-7 flex items-center justify-center border cursor-pointer text-sm sm:text-xs ${
+        className={`rounded-full h-7 w-7 flex items-center justify-center border transition cursor-pointer text-xs ${
           open
             ? "bg-purple-500/40 border-purple-400/60 text-white"
             : "bg-black/45 border-white/15 text-white/80 hover:bg-white/20 hover:text-white"

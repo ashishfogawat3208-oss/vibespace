@@ -34,29 +34,3 @@ export async function getSafeUser(timeoutMs = 2000): Promise<User | null> {
     return null;
   }
 }
-
-/**
- * Initiates Google OAuth login with Gmail account selector so mobile & desktop
- * users can reliably sign in and return to the target route.
- */
-export async function signInWithGoogleOAuth(redirectPath = "/post") {
-  const redirectTo = `${window.location.origin}${redirectPath}`;
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo,
-      queryParams: {
-        prompt: "select_account",
-      },
-      skipBrowserRedirect: true,
-    },
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  if (data?.url) {
-    window.location.assign(data.url);
-  }
-}

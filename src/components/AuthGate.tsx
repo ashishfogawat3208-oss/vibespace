@@ -2,9 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { getSafeUser, signInWithGoogleOAuth, supabase } from "@/lib/supabase";
+import { motion } from "framer-motion";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import Navbar from "./Navbar";
-import { FadeIn } from "./MotionPrimitives";
+import { FadeIn, springSnappy } from "./MotionPrimitives";
 
 type AuthGateProps = {
   children: ReactNode;
@@ -23,6 +24,7 @@ export default function AuthGate({
     "checking"
   );
   const [signingIn, setSigningIn] = useState(false);
+
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,13 +50,9 @@ export default function AuthGate({
       if (active) setStatus(session?.user ? "authed" : "guest");
     });
 
-    const onPageShow = () => setSigningIn(false);
-    window.addEventListener("pageshow", onPageShow);
-
     return () => {
       active = false;
       clearTimeout(fallbackTimer);
-      window.removeEventListener("pageshow", onPageShow);
       subscription.unsubscribe();
     };
   }, []);
@@ -63,7 +61,16 @@ export default function AuthGate({
     setAuthError(null);
     setSigningIn(true);
     try {
-      await signInWithGoogleOAuth(window.location.pathname);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
+      });
+      if (error) {
+        setAuthError(error.message);
+        setSigningIn(false);
+      }
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Could not start Google sign-in."
@@ -112,18 +119,20 @@ export default function AuthGate({
               )}
 
               <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
-                <button
-                  type="button"
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={springSnappy}
                   disabled={signingIn}
                   onClick={signInWithGoogle}
-                  className="pressable min-h-[48px] bg-white text-black px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base hover:bg-white/90 cursor-pointer disabled:opacity-60"
+                  className="bg-white text-black px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base hover:bg-white/90 transition cursor-pointer disabled:opacity-60"
                 >
                   {signingIn ? "Redirecting to Google..." : "Continue with Google"}
-                </button>
+                </motion.button>
 
                 <Link
                   href="/explore"
-                  className="pressable min-h-[48px] flex items-center justify-center bg-white/10 hover:bg-white/15 border border-white/10 px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base"
+                  className="bg-white/10 hover:bg-white/15 border border-white/10 px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base transition"
                 >
                   📈 Explore Preview (Read-Only)
                 </Link>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { getSafeUser, signInWithGoogleOAuth, supabase } from "@/lib/supabase";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import {
   FadeIn,
   StaggerContainer,
@@ -70,7 +70,17 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await signInWithGoogleOAuth("/post");
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/post`,
+        },
+      });
+
+      if (authError) {
+        setError(authError.message);
+        setLoading(false);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not start Google sign-in."
@@ -150,11 +160,13 @@ export default function LoginPage() {
               </motion.div>
             )}
 
-            <button
-              type="button"
+            <motion.button
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.98 }}
+              transition={springSnappy}
               disabled={loading}
               onClick={signInWithGoogle}
-              className="pressable w-full min-h-[52px] flex items-center justify-center gap-3 rounded-2xl bg-white text-black px-6 py-4 font-bold text-base shadow-lg shadow-white/10 hover:bg-white/95 disabled:opacity-60 cursor-pointer"
+              className="w-full flex items-center justify-center gap-3 rounded-2xl bg-white text-black px-6 py-4 font-bold text-base shadow-lg shadow-white/10 hover:bg-white/95 disabled:opacity-60 transition cursor-pointer"
             >
               {loading ? (
                 <span className="h-5 w-5 rounded-full border-2 border-black/30 border-t-black animate-spin" />
@@ -181,7 +193,7 @@ export default function LoginPage() {
               <span>
                 {loading ? "Redirecting to Google..." : "Continue with Google"}
               </span>
-            </button>
+            </motion.button>
 
             <div className="my-6 flex items-center gap-3 text-xs text-white/35">
               <div className="h-px flex-1 bg-white/10" />

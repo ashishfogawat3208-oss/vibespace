@@ -1,52 +1,121 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import {
   FadeIn,
-  StaggerContainer,
-  StaggerItem,
   springSnappy,
 } from "@/components/MotionPrimitives";
 
 type Notification = {
   id: number;
   sender_id?: string;
+  receiver_id?: string;
+  post_id?: number | null;
   text: string;
   type: string;
+  is_read?: boolean;
   created_at?: string;
 };
 
+function getTypeIcon(type: string) {
+  if (type === "follow") return "👤";
+  if (type === "reaction") return "❤️";
+  if (type === "comment") return "💬";
+  return "✨";
+}
+
 export default function NotificationsPage() {
+  return (
+    <AuthGate
+      icon="🔔"
+      title="Sign in to view notifications"
+      description="Sign in with Google to see follows, reactions, and comments."
+    >
+      <NotificationsContent />
+    </AuthGate>
+  );
+}
+
+function NotificationsContent() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const loadNotifications = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  const loadNotifications = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-
-      const { data } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("receiver_id", user.id)
-        .order("id", { ascending: false });
-
-      setNotifications(data || []);
+    if (!user) {
       setLoading(false);
-    };
+      return;
+    }
 
-    loadNotifications();
+    setUserId(user.id);
+
+    const { data } = await supabase
+      .from("notifications")
+      .select("*")
+      .eq("receiver_id", user.id)
+      .order("id", { ascending: false });
+
+    setNotifications(data || []);
+    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+
+    const channel = supabase
+      .channel("notifications-page-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications" },
+        () => loadNotifications()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [loadNotifications]);
+
+  const markAsRead = async (id: number) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+    );
+    await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("id", id)
+      .eq("receiver_id", userId);
+  };
+
+  const markAllRead = async () => {
+    if (!userId) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("receiver_id", userId)
+      .eq("is_read", false);
+  };
+
+  const deleteNotification = async (id: number) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    await supabase
+      .from("notifications")
+      .delete()
+      .eq("id", id)
+      .eq("receiver_id", userId);
+  };
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
     <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
@@ -54,12 +123,27 @@ export default function NotificationsPage() {
         <Navbar />
 
         <FadeIn>
-          <h1 className="text-3xl sm:text-5xl font-black mb-2">
-            🔔 Notifications
-          </h1>
-          <p className="text-sm sm:text-base text-white/50 mb-8">
-            Stay in sync with new followers and activity.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+            <div>
+              <h1 className="text-3xl sm:text-5xl font-black mb-1">
+                🔔 Notifications
+              </h1>
+              <p className="text-sm sm:text-base text-white/50">
+                Follows, reactions, and comments in real time.
+              </p>
+            </div>
+
+            {unreadCount > 0 && (
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                transition={springSnappy}
+                onClick={markAllRead}
+                className="bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer"
+              >
+                ✓ Mark all read ({unreadCount})
+              </motion.button>
+            )}
+          </div>
         </FadeIn>
 
         {loading ? (
@@ -76,47 +160,83 @@ export default function NotificationsPage() {
             No notifications yet 🚀
           </FadeIn>
         ) : (
-          <StaggerContainer className="space-y-3">
-            {notifications.map((notification) => (
-              <StaggerItem key={notification.id}>
-                <motion.div
-                  whileHover={{ x: 3 }}
-                  transition={springSnappy}
-                  className="glass-card glass-card-hover rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-10 w-10 rounded-full bg-purple-500/20 border border-purple-400/30 flex items-center justify-center shrink-0">
-                      {notification.type === "follow" ? "👤" : "✨"}
+          <div className="space-y-3">
+            <AnimatePresence initial={false}>
+              {notifications.map((notification) => {
+                const unread = !notification.is_read;
+                return (
+                  <motion.div
+                    key={notification.id}
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    whileHover={{ x: 3 }}
+                    transition={springSnappy}
+                    onClick={() => {
+                      if (unread) markAsRead(notification.id);
+                    }}
+                    className={`glass-card glass-card-hover rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer ${
+                      unread ? "border-purple-400/45 bg-purple-500/10" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="relative h-10 w-10 rounded-full bg-purple-500/20 border border-purple-400/30 flex items-center justify-center shrink-0">
+                        <span>{getTypeIcon(notification.type)}</span>
+                        {unread && (
+                          <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-pink-500 ring-2 ring-black" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm sm:text-base text-white/95">
+                          {notification.text}
+                        </p>
+                        {notification.created_at && (
+                          <span className="text-xs text-white/40">
+                            {new Date(notification.created_at).toLocaleString(
+                              [],
+                              {
+                                month: "short",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-sm sm:text-base text-white/90">
-                        {notification.text}
-                      </p>
-                      {notification.created_at && (
-                        <span className="text-xs text-white/40">
-                          {new Date(notification.created_at).toLocaleString([], {
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      )}
-                    </div>
-                  </div>
 
-                  {notification.sender_id && (
-                    <Link
-                      href={`/user/${notification.sender_id}`}
-                      className="text-xs font-semibold text-purple-300 hover:text-purple-200 shrink-0"
-                    >
-                      View →
-                    </Link>
-                  )}
-                </motion.div>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {notification.sender_id && (
+                        <Link
+                          href={`/user/${notification.sender_id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (unread) markAsRead(notification.id);
+                          }}
+                          className="text-xs font-semibold text-purple-300 hover:text-purple-200 px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 transition"
+                        >
+                          View →
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        aria-label="Remove notification"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteNotification(notification.id);
+                        }}
+                        className="text-xs text-white/40 hover:text-red-300 px-2 py-1 rounded-lg hover:bg-red-500/10 transition cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
         )}
       </div>
     </main>

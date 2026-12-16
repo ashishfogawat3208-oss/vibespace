@@ -216,7 +216,7 @@ export default function HomePage() {
                 href="/explore"
                 className="w-full sm:w-auto glass-card hover:bg-white/10 px-7 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
               >
-                Explore Vibes →
+                Explore Preview (Read-Only) →
               </Link>
             </div>
           )}

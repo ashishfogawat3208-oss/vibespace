@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
+import { removeStorageFile } from "@/lib/storage";
+import { createNotification, getCurrentActorName } from "@/lib/notifications";
+import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
 import {
@@ -19,21 +22,32 @@ type Profile = {
   username: string;
   avatar: string;
   bio: string;
+  cover_url?: string | null;
 };
 
 type Post = {
   id: number;
+  user_id: string;
   text: string;
   mood?: string;
   image_url: string | null;
-  heart?: number;
-  cry?: number;
-  fire?: number;
-  hug?: number;
-  moon?: number;
+  post_reactions?: Array<{ user_id: string; reaction: string }>;
+  post_comments?: Array<{ id: number }>;
 };
 
 export default function UserPage() {
+  return (
+    <AuthGate
+      icon="👤"
+      title="Sign in to view profiles"
+      description="User profiles, followers, and posts are only visible after signing in with Google."
+    >
+      <UserProfileContent />
+    </AuthGate>
+  );
+}
+
+function UserProfileContent() {
   const params = useParams();
   const id = params.id as string;
 
@@ -47,12 +61,24 @@ export default function UserPage() {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const [isOwnProfile, setIsOwnProfile] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState("");
 
-  const [bio, setBio] = useState("");
-  const [editingBio, setEditingBio] = useState(false);
-  const [savingBio, setSavingBio] = useState(false);
-  const [bioSaved, setBioSaved] = useState(false);
+  const [usernameDraft, setUsernameDraft] = useState("");
+  const [bioDraft, setBioDraft] = useState("");
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
   const [previewPost, setPreviewPost] = useState<Post | null>(null);
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
+
+  const showStatus = (msg: string) => {
+    setStatusBanner(msg);
+    setTimeout(() => setStatusBanner(null), 2600);
+  };
 
   const loadUser = useCallback(async () => {
     if (!id) return;
@@ -61,6 +87,7 @@ export default function UserPage() {
       data: { user },
     } = await supabase.auth.getUser();
 
+    setCurrentUserId(user?.id || "");
     setIsOwnProfile(user?.id === id);
 
     const [
@@ -72,7 +99,7 @@ export default function UserPage() {
       supabase.from("profiles").select("*").eq("id", id).single(),
       supabase
         .from("posts")
-        .select("*")
+        .select("*, post_reactions(user_id, reaction), post_comments(id)")
         .eq("user_id", id)
         .order("id", { ascending: false }),
       supabase
@@ -87,12 +114,13 @@ export default function UserPage() {
 
     if (profileData) {
       setProfile(profileData);
-      setBio(profileData.bio || "");
+      setUsernameDraft(profileData.username || "");
+      setBioDraft(profileData.bio || "");
     } else {
       setProfile(null);
     }
 
-    setPosts(userPosts || []);
+    setPosts((userPosts as Post[]) || []);
     setFollowers(followersCount || 0);
     setFollowing(followingCount || 0);
 
@@ -132,16 +160,13 @@ export default function UserPage() {
       },
     ]);
 
-    await supabase.from("notifications").insert([
-      {
-        sender_id: user.id,
-        receiver_id: id,
-        type: "follow",
-        text: `${
-          user.user_metadata?.full_name || user.email
-        } started following you 👤`,
-      },
-    ]);
+    const actorName = await getCurrentActorName(user.id);
+    await createNotification({
+      senderId: user.id,
+      receiverId: id,
+      type: "follow",
+      text: `${actorName} started following you 👤`,
+    });
 
     await loadUser();
     setFollowBusy(false);
@@ -168,20 +193,140 @@ export default function UserPage() {
     setFollowBusy(false);
   };
 
-  const saveBio = async () => {
-    if (!profile) return;
-    setSavingBio(true);
+  const uploadProfileImage = async (
+    file: File | null,
+    kind: "avatar" | "cover"
+  ) => {
+    if (!file || !profile || !isOwnProfile || !currentUserId) return;
+    setProfileError(null);
 
-    await supabase
+    if (!file.type.startsWith("image/")) {
+      setProfileError("Please choose a valid image file.");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setProfileError("Image must be under 10 MB.");
+      return;
+    }
+
+    if (kind === "avatar") setUploadingAvatar(true);
+    else setUploadingCover(true);
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${currentUserId}/${kind}-${Date.now()}-${safeName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("post-images")
+      .upload(path, file, {
+        contentType: file.type,
+        cacheControl: "3600",
+      });
+
+    if (uploadError) {
+      setProfileError(uploadError.message);
+      setUploadingAvatar(false);
+      setUploadingCover(false);
+      return;
+    }
+
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("post-images").getPublicUrl(path);
+
+    if (kind === "avatar") {
+      const prevAvatar = profile.avatar;
+      const { error: dbErr } = await supabase
+        .from("profiles")
+        .update({ avatar: publicUrl })
+        .eq("id", profile.id);
+
+      if (dbErr) {
+        setProfileError(dbErr.message);
+      } else {
+        await supabase
+          .from("posts")
+          .update({ avatar: publicUrl })
+          .eq("user_id", profile.id);
+        await removeStorageFile(prevAvatar, "post-images");
+        setProfile({ ...profile, avatar: publicUrl });
+        showStatus("✓ Avatar updated");
+      }
+      setUploadingAvatar(false);
+    } else {
+      const prevCover = profile.cover_url;
+      const { error: dbErr } = await supabase
+        .from("profiles")
+        .update({ cover_url: publicUrl })
+        .eq("id", profile.id);
+
+      if (dbErr) {
+        setProfileError(dbErr.message);
+      } else {
+        await removeStorageFile(prevCover, "post-images");
+        setProfile({ ...profile, cover_url: publicUrl });
+        showStatus("✓ Cover photo updated");
+      }
+      setUploadingCover(false);
+    }
+  };
+
+  const saveProfileDetails = async () => {
+    if (!profile) return;
+    setProfileError(null);
+    const trimmedName = usernameDraft.trim();
+    if (!trimmedName) {
+      setProfileError("Username cannot be empty.");
+      return;
+    }
+
+    setSavingProfile(true);
+    const { error: updateError } = await supabase
       .from("profiles")
-      .update({ bio })
+      .update({
+        username: trimmedName,
+        bio: bioDraft.trim(),
+      })
       .eq("id", profile.id);
 
-    setProfile({ ...profile, bio });
-    setSavingBio(false);
-    setEditingBio(false);
-    setBioSaved(true);
-    setTimeout(() => setBioSaved(false), 2500);
+    if (updateError) {
+      setProfileError(updateError.message);
+      setSavingProfile(false);
+      return;
+    }
+
+    await supabase
+      .from("posts")
+      .update({ username: trimmedName })
+      .eq("user_id", profile.id);
+
+    setProfile({
+      ...profile,
+      username: trimmedName,
+      bio: bioDraft.trim(),
+    });
+    setSavingProfile(false);
+    setEditingProfile(false);
+    showStatus("✓ Profile updated");
+  };
+
+  const deleteOwnPost = async (post: Post) => {
+    if (!isOwnProfile || !currentUserId) return;
+    setDeletingPostId(post.id);
+
+    const { error } = await supabase
+      .from("posts")
+      .delete()
+      .eq("id", post.id)
+      .eq("user_id", currentUserId);
+
+    if (!error) {
+      await removeStorageFile(post.image_url, "post-images");
+      setPreviewPost(null);
+      await loadUser();
+    }
+
+    setDeletingPostId(null);
   };
 
   return (
@@ -191,7 +336,7 @@ export default function UserPage() {
 
         {loading ? (
           <div className="glass-card rounded-3xl p-8 animate-pulse space-y-6">
-            <div className="h-28 rounded-2xl bg-white/10" />
+            <div className="h-32 rounded-2xl bg-white/10" />
             <div className="flex flex-col items-center gap-3 -mt-16">
               <div className="h-28 w-28 rounded-full bg-white/15 ring-4 ring-black" />
               <div className="h-7 w-44 rounded-lg bg-white/10" />
@@ -214,60 +359,148 @@ export default function UserPage() {
           </FadeIn>
         ) : (
           <>
-            {/* Profile Hero Card */}
             <FadeIn>
               <div className="glass-card rounded-3xl overflow-hidden shadow-2xl shadow-black/40">
-                <div className="h-28 sm:h-36 bg-gradient-to-r from-purple-600/40 via-fuchsia-600/30 to-pink-600/35 relative">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.16),transparent_60%)]" />
+                {/* Cover Banner */}
+                <div className="h-32 sm:h-44 bg-gradient-to-r from-purple-600/40 via-fuchsia-600/30 to-pink-600/35 relative overflow-hidden">
+                  {profile.cover_url ? (
+                    <img
+                      src={profile.cover_url}
+                      alt="Profile cover"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.16),transparent_60%)]" />
+                  )}
+
+                  {isOwnProfile && (
+                    <>
+                      <input
+                        id="cover-upload-input"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          uploadProfileImage(
+                            e.target.files?.[0] || null,
+                            "cover"
+                          );
+                          e.currentTarget.value = "";
+                        }}
+                      />
+                      <label
+                        htmlFor="cover-upload-input"
+                        className="absolute top-3 right-3 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer transition"
+                      >
+                        {uploadingCover ? "Uploading..." : "📷 Edit Cover"}
+                      </label>
+                    </>
+                  )}
                 </div>
 
                 <div className="px-5 sm:px-8 pb-8 -mt-12 sm:-mt-16 flex flex-col items-center text-center relative">
+                  {/* Avatar + Upload Trigger */}
                   <motion.div
                     initial={{ scale: 0.9, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={springSnappy}
-                    className="rounded-full p-1 bg-black/70 backdrop-blur-md mb-4"
+                    className="relative rounded-full p-1 bg-black/70 backdrop-blur-md mb-4"
                   >
                     <Avatar
                       src={profile.avatar}
                       name={profile.username}
                       size="xl"
                     />
+
+                    {isOwnProfile && (
+                      <>
+                        <input
+                          id="avatar-upload-input"
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            uploadProfileImage(
+                              e.target.files?.[0] || null,
+                              "avatar"
+                            );
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                        <label
+                          htmlFor="avatar-upload-input"
+                          title="Change profile photo"
+                          className="absolute bottom-1 right-1 h-8 w-8 rounded-full bg-purple-600 hover:bg-purple-500 border-2 border-black flex items-center justify-center text-xs cursor-pointer shadow-lg transition"
+                        >
+                          {uploadingAvatar ? "…" : "📷"}
+                        </label>
+                      </>
+                    )}
                   </motion.div>
 
                   <h1 className="text-2xl sm:text-4xl font-black tracking-tight mb-2">
                     {profile.username}
                   </h1>
 
-                  {/* Bio Section */}
+                  <AnimatePresence>
+                    {profileError && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200"
+                      >
+                        {profileError}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
                   {isOwnProfile ? (
                     <div className="w-full max-w-lg mb-6">
-                      {editingBio ? (
+                      {editingProfile ? (
                         <motion.div
                           initial={{ opacity: 0, y: -6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="space-y-3"
+                          className="space-y-3 text-left"
                         >
-                          <textarea
-                            value={bio}
-                            onChange={(e) => setBio(e.target.value)}
-                            rows={3}
-                            className="w-full bg-black/40 border border-white/15 rounded-2xl p-4 text-sm sm:text-base resize-none focus:border-purple-400/60 outline-none"
-                            placeholder="Tell people about yourself..."
-                          />
+                          <div>
+                            <label className="block text-xs text-white/55 mb-1">
+                              Display Name
+                            </label>
+                            <input
+                              value={usernameDraft}
+                              onChange={(e) => setUsernameDraft(e.target.value)}
+                              className="w-full bg-black/40 border border-white/15 rounded-xl px-4 py-2.5 text-sm sm:text-base focus:border-purple-400/60 outline-none"
+                              placeholder="Your username"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs text-white/55 mb-1">
+                              Bio
+                            </label>
+                            <textarea
+                              value={bioDraft}
+                              onChange={(e) => setBioDraft(e.target.value)}
+                              rows={3}
+                              className="w-full bg-black/40 border border-white/15 rounded-2xl p-4 text-sm sm:text-base resize-none focus:border-purple-400/60 outline-none"
+                              placeholder="Tell people about yourself..."
+                            />
+                          </div>
                           <div className="flex justify-center gap-2">
                             <motion.button
                               whileTap={{ scale: 0.96 }}
-                              disabled={savingBio}
-                              onClick={saveBio}
+                              disabled={savingProfile}
+                              onClick={saveProfileDetails}
                               className="bg-purple-500 hover:bg-purple-400 px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60"
                             >
-                              {savingBio ? "Saving..." : "Save Bio"}
+                              {savingProfile ? "Saving..." : "Save Profile"}
                             </motion.button>
                             <button
                               onClick={() => {
-                                setBio(profile.bio || "");
-                                setEditingBio(false);
+                                setUsernameDraft(profile.username || "");
+                                setBioDraft(profile.bio || "");
+                                setEditingProfile(false);
+                                setProfileError(null);
                               }}
                               className="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-xl text-sm transition cursor-pointer"
                             >
@@ -278,24 +511,25 @@ export default function UserPage() {
                       ) : (
                         <div className="flex flex-col items-center gap-2">
                           <p className="text-sm sm:text-base text-white/65 max-w-md">
-                            {profile.bio || "No bio yet. Add a short intro about your vibe."}
+                            {profile.bio ||
+                              "No bio yet. Add a short intro about your vibe."}
                           </p>
                           <div className="flex items-center gap-3">
                             <button
-                              onClick={() => setEditingBio(true)}
+                              onClick={() => setEditingProfile(true)}
                               className="text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/15 border border-purple-400/25 px-3.5 py-1.5 rounded-full transition cursor-pointer"
                             >
-                              ✏️ Edit Bio
+                              ✏️ Edit Profile
                             </button>
                             <AnimatePresence>
-                              {bioSaved && (
+                              {statusBanner && (
                                 <motion.span
                                   initial={{ opacity: 0, scale: 0.9 }}
                                   animate={{ opacity: 1, scale: 1 }}
                                   exit={{ opacity: 0 }}
                                   className="text-xs text-emerald-300 font-medium"
                                 >
-                                  ✓ Bio updated
+                                  {statusBanner}
                                 </motion.span>
                               )}
                             </AnimatePresence>
@@ -309,7 +543,6 @@ export default function UserPage() {
                     </p>
                   )}
 
-                  {/* Stats Row */}
                   <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-md rounded-2xl bg-white/[0.03] border border-white/10 px-4 py-3.5 mb-6">
                     <div>
                       <div className="font-black text-lg sm:text-2xl tabular-nums">
@@ -335,7 +568,6 @@ export default function UserPage() {
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
                   {!isOwnProfile ? (
                     <div className="flex flex-wrap justify-center gap-3 w-full sm:w-auto">
                       {isFollowing ? (
@@ -377,7 +609,6 @@ export default function UserPage() {
               </div>
             </FadeIn>
 
-            {/* Posts Grid */}
             <div className="mt-10">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl sm:text-3xl font-black">📸 Posts</h2>
@@ -393,12 +624,8 @@ export default function UserPage() {
               ) : (
                 <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                   {posts.map((post) => {
-                    const reactions =
-                      (post.heart || 0) +
-                      (post.cry || 0) +
-                      (post.fire || 0) +
-                      (post.hug || 0) +
-                      (post.moon || 0);
+                    const reactionsCount = post.post_reactions?.length ?? 0;
+                    const commentsCount = post.post_comments?.length ?? 0;
 
                     return (
                       <StaggerItem key={post.id}>
@@ -437,7 +664,9 @@ export default function UserPage() {
                               {post.text || "Shared a moment"}
                             </p>
                             <div className="text-xs text-white/45 flex items-center justify-between pt-2 border-t border-white/10">
-                              <span>❤️ {reactions} reactions</span>
+                              <span>
+                                ❤️ {reactionsCount} · 💬 {commentsCount}
+                              </span>
                               <span className="text-purple-300 opacity-0 group-hover:opacity-100 transition">
                                 View →
                               </span>
@@ -479,17 +708,31 @@ export default function UserPage() {
                   className="w-full max-h-[60vh] object-cover"
                 />
               )}
-              <div className="p-6 space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-semibold text-purple-300 bg-purple-500/15 border border-purple-400/25 px-3 py-1 rounded-full">
                     {previewPost.mood || "✨ Vibe"}
                   </span>
-                  <button
-                    onClick={() => setPreviewPost(null)}
-                    className="text-sm text-white/60 hover:text-white cursor-pointer"
-                  >
-                    ✕ Close
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {isOwnProfile && (
+                      <button
+                        type="button"
+                        disabled={deletingPostId === previewPost.id}
+                        onClick={() => deleteOwnPost(previewPost)}
+                        className="text-xs font-semibold text-red-300 bg-red-500/15 border border-red-500/30 px-3 py-1 rounded-full hover:bg-red-500/25 transition cursor-pointer disabled:opacity-50"
+                      >
+                        {deletingPostId === previewPost.id
+                          ? "Deleting..."
+                          : "🗑️ Delete Post"}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setPreviewPost(null)}
+                      className="text-sm text-white/60 hover:text-white cursor-pointer"
+                    >
+                      ✕ Close
+                    </button>
+                  </div>
                 </div>
                 <p className="text-base sm:text-lg text-white/95 whitespace-pre-wrap">
                   {previewPost.text}

@@ -4,32 +4,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
-import ChatBubble from "@/components/chat/ChatBubble";
-import ChatInput from "@/components/chat/ChatInput";
+import ChatBubble, {
+  type ChatMessage,
+  type MessageReaction,
+} from "@/components/chat/ChatBubble";
+import ChatInput, {
+  type SelectedChatMedia,
+} from "@/components/chat/ChatInput";
 import MessageMenu from "@/components/chat/MessageMenu";
 import { supabase } from "@/lib/supabase";
+import { removeStorageFile } from "@/lib/storage";
 import { FadeIn, springSnappy } from "@/components/MotionPrimitives";
+
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 type ReplyPreview = {
   id: number;
   message: string;
-};
-
-type Message = {
-  id: number;
-  sender_id: string;
-  receiver_id: string;
-  message: string;
-  image_url: string | null;
-  created_at: string;
-  seen: boolean;
-  seen_at: string | null;
-  edited: boolean;
-  deleted: boolean;
-  reply_to: number | null;
-  reply: ReplyPreview | null;
+  media_type?: "image" | "video" | "audio" | null;
 };
 
 type OtherProfile = {
@@ -38,25 +33,57 @@ type OtherProfile = {
   avatar: string;
 };
 
+function getRemainingMinutes(createdAt: string, nowMs: number) {
+  const remaining = EDIT_WINDOW_MS - (nowMs - new Date(createdAt).getTime());
+  if (remaining <= 0) return 0;
+  return Math.ceil(remaining / 60000);
+}
+
 export default function ChatPage() {
+  return (
+    <AuthGate
+      icon="💬"
+      title="Sign in to chat"
+      description="Personal messages are private. Sign in with Google to send or view messages."
+    >
+      <ChatContent />
+    </AuthGate>
+  );
+}
+
+function ChatContent() {
   const params = useParams();
   const otherUser = params.id as string;
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [otherProfile, setOtherProfile] = useState<OtherProfile | null>(null);
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
 
-  const [editingMsg, setEditingMsg] = useState<Message | null>(null);
+  const [editingMsg, setEditingMsg] = useState<ChatMessage | null>(null);
   const [editText, setEditText] = useState("");
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [unsendingId, setUnsendingId] = useState<number | null>(null);
   const [replyingTo, setReplyingTo] = useState<ReplyPreview | null>(null);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [otherOnline, setOtherOnline] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const bottomRef = useRef<HTMLDivElement>(null);
+  const roomChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(
+    null
+  );
+  const lastTypingSentRef = useRef(0);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
 
   const markSeen = useCallback(
-    async (list: Message[], currentUser: string) => {
+    async (list: ChatMessage[], currentUser: string) => {
       const unseen = list
         .filter(
           (m) =>
@@ -94,7 +121,7 @@ export default function ChatPage() {
     const [{ data }, { data: profileData }] = await Promise.all([
       supabase
         .from("messages")
-        .select("*")
+        .select("*, message_reactions(id, user_id, emoji)")
         .or(
           `and(sender_id.eq.${user.id},receiver_id.eq.${otherUser}),and(sender_id.eq.${otherUser},receiver_id.eq.${user.id})`
         )
@@ -110,19 +137,20 @@ export default function ChatPage() {
       setOtherProfile(profileData);
     }
 
-    const rows = (data || []).filter((m) => !m.deleted);
+    const rows = ((data as ChatMessage[]) || []).filter((m) => !m.deleted);
 
-    const replyMap = new Map(
+    const replyMap = new Map<number, ReplyPreview>(
       rows.map((m) => [
         m.id,
         {
           id: m.id,
           message: m.message,
+          media_type: m.media_type || (m.image_url ? "image" : null),
         },
       ])
     );
 
-    const list: Message[] = rows.map((m) => ({
+    const list: ChatMessage[] = rows.map((m) => ({
       ...m,
       reply: m.reply_to ? replyMap.get(m.reply_to) || null : null,
     }));
@@ -139,14 +167,13 @@ export default function ChatPage() {
       .channel(`chat-${otherUser}`)
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "messages",
-        },
-        () => {
-          loadMessages();
-        }
+        { event: "*", schema: "public", table: "messages" },
+        () => loadMessages()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "message_reactions" },
+        () => loadMessages()
       )
       .subscribe();
 
@@ -157,26 +184,82 @@ export default function ChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, otherTyping]);
 
-  async function uploadImage(file: File, currentUserId: string) {
+  useEffect(() => {
+    if (!userId || !otherUser) return;
+
+    const pairKey = [userId, otherUser].sort().join("-");
+    const roomChannel = supabase.channel(`dm-room-${pairKey}`, {
+      config: { presence: { key: userId } },
+    });
+
+    roomChannel
+      .on("presence", { event: "sync" }, () => {
+        const state = roomChannel.presenceState();
+        setOtherOnline(Boolean(state[otherUser]?.length));
+      })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload?.senderId === otherUser) {
+          setOtherTyping(true);
+          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = setTimeout(() => {
+            setOtherTyping(false);
+          }, 2600);
+        }
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await roomChannel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    roomChannelRef.current = roomChannel;
+
+    return () => {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      roomChannelRef.current = null;
+      supabase.removeChannel(roomChannel);
+    };
+  }, [otherUser, userId]);
+
+  const notifyTyping = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTypingSentRef.current < 1200) return;
+    lastTypingSentRef.current = now;
+    roomChannelRef.current?.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { senderId: userId },
+    });
+  }, [userId]);
+
+  async function uploadMedia(file: File, currentUserId: string) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const fileName = `${currentUserId}/${Date.now()}-${Math.random()
       .toString(36)
       .substring(2, 8)}-${safeName}`;
 
+    const cleanContentType = file.type ? file.type.split(";")[0] : undefined;
+
     const { error } = await supabase.storage
-      .from("post-images")
-      .upload(fileName, file);
+      .from("chat-media")
+      .upload(fileName, file, {
+        contentType: cleanContentType,
+        cacheControl: "3600",
+      });
 
-    if (error) return null;
+    if (error) {
+      throw new Error(error.message);
+    }
 
-    return supabase.storage.from("post-images").getPublicUrl(fileName).data
+    return supabase.storage.from("chat-media").getPublicUrl(fileName).data
       .publicUrl;
   }
 
-  async function sendMessage(text: string, image: File | null) {
-    if (!text.trim() && !image) return;
+  async function sendMessage(text: string, media: SelectedChatMedia | null) {
+    if (!text.trim() && !media) return;
+    setChatError(null);
     setSending(true);
 
     try {
@@ -184,19 +267,27 @@ export default function ChatPage() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) return;
-
-      let imageUrl: string | null = null;
-      if (image) {
-        imageUrl = await uploadImage(image, user.id);
+      if (!user) {
+        setChatError("Please sign in to send messages.");
+        return;
       }
 
-      const optimistic: Message = {
+      let mediaUrl: string | null = null;
+      let mediaType: "image" | "video" | "audio" | null = null;
+
+      if (media) {
+        mediaUrl = await uploadMedia(media.file, user.id);
+        mediaType = media.type;
+      }
+
+      const optimistic: ChatMessage = {
         id: Date.now(),
         sender_id: user.id,
         receiver_id: otherUser,
-        message: text,
-        image_url: imageUrl,
+        message: text.trim(),
+        image_url: mediaType === "image" ? mediaUrl : null,
+        media_url: mediaUrl,
+        media_type: mediaType,
         created_at: new Date().toISOString(),
         seen: false,
         seen_at: null,
@@ -204,6 +295,7 @@ export default function ChatPage() {
         deleted: false,
         reply_to: replyingTo?.id ?? null,
         reply: replyingTo,
+        message_reactions: [],
       };
 
       setMessages((prev) => [...prev, optimistic]);
@@ -212,8 +304,10 @@ export default function ChatPage() {
         {
           sender_id: user.id,
           receiver_id: otherUser,
-          message: text,
-          image_url: imageUrl,
+          message: text.trim(),
+          image_url: mediaType === "image" ? mediaUrl : null,
+          media_url: mediaUrl,
+          media_type: mediaType,
           reply_to: replyingTo?.id ?? null,
           seen: false,
           edited: false,
@@ -223,10 +317,14 @@ export default function ChatPage() {
 
       if (error) {
         setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
-        console.error(error);
+        setChatError(error.message);
       } else {
         setReplyingTo(null);
       }
+    } catch (err) {
+      setChatError(
+        err instanceof Error ? err.message : "Failed to upload media."
+      );
     } finally {
       setSending(false);
     }
@@ -237,7 +335,15 @@ export default function ChatPage() {
     const trimmed = editText.trim();
     if (!trimmed) return;
 
+    if (getRemainingMinutes(editingMsg.created_at, Date.now()) <= 0) {
+      setChatError("Messages can only be edited within 15 minutes.");
+      setEditingMsg(null);
+      setEditText("");
+      return;
+    }
+
     const targetId = editingMsg.id;
+    setChatError(null);
 
     setMessages((prev) =>
       prev.map((m) =>
@@ -253,35 +359,119 @@ export default function ChatPage() {
         message: trimmed,
         edited: true,
       })
-      .eq("id", targetId);
+      .eq("id", targetId)
+      .eq("sender_id", userId);
 
     if (error) {
-      console.error(error);
+      setChatError(error.message);
       loadMessages();
     }
   }
 
-  async function confirmDelete(id: number) {
-    setDeletingId(null);
-    setMessages((prev) => prev.filter((m) => m.id !== id));
+  async function confirmUnsend(msg: ChatMessage) {
+    setUnsendingId(null);
+    setChatError(null);
+    setMessages((prev) => prev.filter((m) => m.id !== msg.id));
 
     const { error } = await supabase
       .from("messages")
-      .update({ deleted: true })
-      .eq("id", id);
+      .update({
+        deleted: true,
+        message: "",
+        image_url: null,
+        media_url: null,
+        media_type: null,
+      })
+      .eq("id", msg.id)
+      .eq("sender_id", userId);
 
     if (error) {
-      console.error(error);
+      setChatError(error.message);
       loadMessages();
+      return;
+    }
+
+    await removeStorageFile(msg.media_url, "chat-media");
+    await removeStorageFile(msg.image_url, "post-images");
+  }
+
+  async function toggleReaction(messageId: number, emoji: string) {
+    if (!userId) return;
+    setChatError(null);
+
+    const target = messages.find((m) => m.id === messageId);
+    const currentReactions = target?.message_reactions || [];
+    const alreadyReacted = currentReactions.some(
+      (r) => r.user_id === userId && r.emoji === emoji
+    );
+
+    if (alreadyReacted) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                message_reactions: (m.message_reactions || []).filter(
+                  (r) => !(r.user_id === userId && r.emoji === emoji)
+                ),
+              }
+            : m
+        )
+      );
+
+      const { error } = await supabase
+        .from("message_reactions")
+        .delete()
+        .eq("message_id", messageId)
+        .eq("user_id", userId)
+        .eq("emoji", emoji);
+
+      if (error) {
+        setChatError(error.message);
+        loadMessages();
+      }
+    } else {
+      const optimisticReaction: MessageReaction = {
+        user_id: userId,
+        emoji,
+      };
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                message_reactions: [
+                  ...(m.message_reactions || []),
+                  optimisticReaction,
+                ],
+              }
+            : m
+        )
+      );
+
+      const { error } = await supabase.from("message_reactions").insert([
+        {
+          message_id: messageId,
+          user_id: userId,
+          emoji,
+        },
+      ]);
+
+      if (error) {
+        setChatError(error.message);
+        loadMessages();
+      }
     }
   }
+
+  const unsendingMessage =
+    unsendingId !== null ? messages.find((m) => m.id === unsendingId) : null;
 
   return (
     <main className="min-h-dvh px-3 sm:px-6 pt-3 sm:pt-6 pb-24 md:pb-10">
       <div className="max-w-3xl mx-auto flex flex-col">
         <Navbar />
 
-        {/* Chat Header */}
         <FadeIn>
           <div className="glass-card rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -306,8 +496,20 @@ export default function ChatPage() {
                   <h1 className="font-bold text-base sm:text-lg truncate">
                     {otherProfile?.username || "Direct Chat"}
                   </h1>
-                  <p className="text-[11px] text-emerald-300/80">
-                    ● Realtime active
+                  <p
+                    className={`text-[11px] ${
+                      otherTyping
+                        ? "text-purple-300 font-medium"
+                        : otherOnline
+                        ? "text-emerald-300"
+                        : "text-white/45"
+                    }`}
+                  >
+                    {otherTyping
+                      ? "✍️ Typing..."
+                      : otherOnline
+                      ? "● Online now"
+                      : "● Realtime active"}
                   </p>
                 </div>
               </Link>
@@ -322,7 +524,6 @@ export default function ChatPage() {
           </div>
         </FadeIn>
 
-        {/* Messages Window */}
         <div className="glass-card rounded-3xl p-4 sm:p-6 h-[56dvh] sm:h-[60dvh] overflow-y-auto flex flex-col">
           {loading ? (
             <div className="space-y-3 my-auto">
@@ -346,51 +547,133 @@ export default function ChatPage() {
           ) : (
             messages.map((msg) => {
               const isOwn = msg.sender_id === userId;
+              const minsLeft = getRemainingMinutes(msg.created_at, nowMs);
+              const canEdit = Boolean(
+                isOwn && msg.message && minsLeft > 0
+              );
 
               return (
                 <div
                   key={msg.id}
                   id={`message-${msg.id}`}
-                  className="group relative"
+                  className={`group mb-3.5 flex items-start gap-2 ${
+                    isOwn ? "justify-end" : "justify-start"
+                  }`}
                 >
-                  <ChatBubble
-                    message={msg}
-                    isOwn={isOwn}
-                    onReplyClick={() => {
-                      if (!msg.reply) return;
-                      document
-                        .getElementById(`message-${msg.reply.id}`)
-                        ?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "center",
-                        });
-                    }}
-                  />
+                  {isOwn && (
+                    <div className="pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
+                      <MessageMenu
+                        isOwn={isOwn}
+                        canEdit={canEdit}
+                        editMinutesLeft={minsLeft}
+                        onReact={(emoji) => toggleReaction(msg.id, emoji)}
+                        onReply={() =>
+                          setReplyingTo({
+                            id: msg.id,
+                            message: msg.message,
+                            media_type:
+                              msg.media_type || (msg.image_url ? "image" : null),
+                          })
+                        }
+                        onEdit={() => {
+                          setEditingMsg(msg);
+                          setEditText(msg.message);
+                        }}
+                        onUnsend={() => setUnsendingId(msg.id)}
+                      />
+                    </div>
+                  )}
 
-                  <div
-                    className={`absolute top-2 ${
-                      isOwn ? "right-2" : "left-2"
-                    } opacity-100 md:opacity-0 md:group-hover:opacity-100 transition`}
-                  >
-                    <MessageMenu
+                  <div className="max-w-[82%] sm:max-w-[74%]">
+                    <ChatBubble
+                      message={msg}
                       isOwn={isOwn}
-                      onReply={() =>
-                        setReplyingTo({ id: msg.id, message: msg.message })
+                      currentUserId={userId}
+                      onToggleReaction={(emoji) =>
+                        toggleReaction(msg.id, emoji)
                       }
-                      onEdit={() => {
-                        setEditingMsg(msg);
-                        setEditText(msg.message);
+                      onReplyClick={() => {
+                        if (!msg.reply) return;
+                        document
+                          .getElementById(`message-${msg.reply.id}`)
+                          ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
                       }}
-                      onDelete={() => setDeletingId(msg.id)}
                     />
                   </div>
+
+                  {!isOwn && (
+                    <div className="pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
+                      <MessageMenu
+                        isOwn={isOwn}
+                        canEdit={canEdit}
+                        editMinutesLeft={minsLeft}
+                        onReact={(emoji) => toggleReaction(msg.id, emoji)}
+                        onReply={() =>
+                          setReplyingTo({
+                            id: msg.id,
+                            message: msg.message,
+                            media_type:
+                              msg.media_type || (msg.image_url ? "image" : null),
+                          })
+                        }
+                        onEdit={() => {
+                          setEditingMsg(msg);
+                          setEditText(msg.message);
+                        }}
+                        onUnsend={() => setUnsendingId(msg.id)}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })
           )}
 
+          <AnimatePresence>
+            {otherTyping && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                className="flex justify-start mb-2"
+              >
+                <div className="rounded-2xl rounded-bl-sm bg-white/10 border border-white/10 px-4 py-2.5 text-xs text-purple-200 flex items-center gap-2">
+                  <span className="flex gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-purple-300 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-purple-300 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-purple-300 animate-bounce" />
+                  </span>
+                  <span>{otherProfile?.username || "User"} is typing</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div ref={bottomRef} />
         </div>
+
+        <AnimatePresence>
+          {chatError && (
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200 flex items-center justify-between"
+            >
+              <span>{chatError}</span>
+              <button
+                type="button"
+                onClick={() => setChatError(null)}
+                className="cursor-pointer"
+              >
+                ✕
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Inline Edit Banner */}
         <AnimatePresence>
@@ -433,9 +716,9 @@ export default function ChatPage() {
           )}
         </AnimatePresence>
 
-        {/* Inline Delete Confirmation */}
+        {/* Inline Unsend Confirmation */}
         <AnimatePresence>
-          {deletingId !== null && (
+          {unsendingMessage && (
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -443,17 +726,17 @@ export default function ChatPage() {
               className="mt-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3"
             >
               <span className="text-xs sm:text-sm text-red-200">
-                Delete this message?
+                Unsend this message for everyone?
               </span>
               <div className="flex gap-2">
                 <button
-                  onClick={() => confirmDelete(deletingId)}
+                  onClick={() => confirmUnsend(unsendingMessage)}
                   className="bg-red-500 hover:bg-red-400 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
-                  Delete
+                  Unsend
                 </button>
                 <button
-                  onClick={() => setDeletingId(null)}
+                  onClick={() => setUnsendingId(null)}
                   className="bg-white/10 px-3 py-1.5 rounded-xl text-xs cursor-pointer"
                 >
                   Cancel
@@ -465,6 +748,7 @@ export default function ChatPage() {
 
         <ChatInput
           onSend={sendMessage}
+          onTyping={notifyTyping}
           sending={sending}
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}

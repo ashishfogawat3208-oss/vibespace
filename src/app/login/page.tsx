@@ -178,26 +178,17 @@ export default function LoginPage() {
 
             <div className="my-6 flex items-center gap-3 text-xs text-white/35">
               <div className="h-px flex-1 bg-white/10" />
-              <span>OR BROWSE FIRST</span>
+              <span>GUEST PREVIEW</span>
               <div className="h-px flex-1 bg-white/10" />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Link
-                href="/explore"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
-              >
-                <span>📈</span>
-                <span>Trending</span>
-              </Link>
-              <Link
-                href="/search"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
-              >
-                <span>🔎</span>
-                <span>Find People</span>
-              </Link>
-            </div>
+            <Link
+              href="/explore"
+              className="w-full flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
+            >
+              <span>📈</span>
+              <span>Explore Trending (Limited Read-Only)</span>
+            </Link>
 
             <p className="mt-6 text-center text-xs text-white/40">
               One-click Google sign-in creates your VibeSpace profile automatically.

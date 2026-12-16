@@ -4,32 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
-import FeedPost from "./FeedPost";
+import FeedPost, { type FeedPostItem } from "./FeedPost";
 import { FadeIn } from "./MotionPrimitives";
 
-type DbPost = {
-  id: number;
-  user_id: string;
-  text: string;
-  mood: string;
-  username: string;
-  avatar: string;
-  email: string;
-  image_url: string | null;
-  comments: string[];
-  heart: number;
-  cry: number;
-  fire: number;
-  hug: number;
-  moon: number;
-};
-
 export default function FeedList() {
-  const [posts, setPosts] = useState<DbPost[]>([]);
+  const [posts, setPosts] = useState<FeedPostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(true);
   const [currentUserId, setCurrentUserId] = useState("");
-  const [currentUserEmail, setCurrentUserEmail] = useState("");
 
   const loadPosts = useCallback(async () => {
     const {
@@ -44,7 +26,6 @@ export default function FeedList() {
 
     setIsSignedIn(true);
     setCurrentUserId(user.id);
-    setCurrentUserEmail(user.email || "");
 
     const { data: follows } = await supabase
       .from("follows")
@@ -56,11 +37,13 @@ export default function FeedList() {
 
     const { data } = await supabase
       .from("posts")
-      .select("*")
+      .select(
+        "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+      )
       .in("user_id", ids)
       .order("id", { ascending: false });
 
-    setPosts(data || []);
+    setPosts((data as FeedPostItem[]) || []);
     setLoading(false);
   }, []);
 
@@ -68,17 +51,21 @@ export default function FeedList() {
     loadPosts();
 
     const channel = supabase
-      .channel("posts-realtime")
+      .channel("feed-realtime")
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "posts",
-        },
-        () => {
-          loadPosts();
-        }
+        { event: "*", schema: "public", table: "posts" },
+        () => loadPosts()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_reactions" },
+        () => loadPosts()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_comments" },
+        () => loadPosts()
       )
       .subscribe();
 
@@ -157,7 +144,6 @@ export default function FeedList() {
             key={post.id}
             post={post}
             currentUserId={currentUserId}
-            currentUserEmail={currentUserEmail}
             refreshPosts={loadPosts}
           />
         ))}

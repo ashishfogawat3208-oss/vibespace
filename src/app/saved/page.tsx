@@ -1,3 +1,159 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence } from "framer-motion";
+import AuthGate from "@/components/AuthGate";
+import Navbar from "@/components/Navbar";
+import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
+import { FadeIn } from "@/components/MotionPrimitives";
+import { supabase } from "@/lib/supabase";
+
+type SavedRow = {
+  id: number;
+  post_id: number;
+  posts: FeedPostItem | null;
+};
+
 export default function SavedPage() {
-  return <div>Saved Posts</div>;
+  return (
+    <AuthGate
+      icon="🔖"
+      title="Sign in to view saved vibes"
+      description="Your saved bookmarks are private to your account."
+    >
+      <SavedContent />
+    </AuthGate>
+  );
+}
+
+function SavedContent() {
+  const [posts, setPosts] = useState<FeedPostItem[]>([]);
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [isSignedIn, setIsSignedIn] = useState(true);
+
+  const loadSaved = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      setIsSignedIn(false);
+      setLoading(false);
+      return;
+    }
+
+    setIsSignedIn(true);
+    setCurrentUserId(user.id);
+
+    const { data } = await supabase
+      .from("saved_posts")
+      .select(
+        "id, post_id, posts(*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id))"
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    const items = ((data as unknown as SavedRow[]) || [])
+      .map((row) => row.posts)
+      .filter((p): p is FeedPostItem => Boolean(p));
+
+    setPosts(items);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadSaved();
+
+    const channel = supabase
+      .channel("saved-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "saved_posts" },
+        () => loadSaved()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_reactions" },
+        () => loadSaved()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [loadSaved]);
+
+  return (
+    <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+      <div className="max-w-3xl mx-auto">
+        <Navbar />
+
+        <FadeIn>
+          <h1 className="text-3xl sm:text-5xl font-black mb-2">
+            🔖 Saved Vibes
+          </h1>
+          <p className="text-sm sm:text-base text-white/50 mb-8">
+            Your personal collection of bookmarked posts.
+          </p>
+        </FadeIn>
+
+        {loading ? (
+          <div className="space-y-5">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className="glass-card rounded-3xl p-6 animate-pulse space-y-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-11 w-11 rounded-full bg-white/10" />
+                  <div className="h-4 w-32 rounded bg-white/10" />
+                </div>
+                <div className="h-4 w-4/5 rounded bg-white/10" />
+              </div>
+            ))}
+          </div>
+        ) : !isSignedIn ? (
+          <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
+            <div className="text-4xl">🔐</div>
+            <p className="text-white/60">Sign in to view your saved posts.</p>
+            <Link
+              href="/login"
+              className="inline-block bg-white text-black px-6 py-3 rounded-xl font-bold text-sm"
+            >
+              Sign In
+            </Link>
+          </FadeIn>
+        ) : posts.length === 0 ? (
+          <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
+            <div className="text-4xl">🔖</div>
+            <h2 className="text-xl font-bold">No saved vibes yet</h2>
+            <p className="text-sm text-white/55">
+              Tap &ldquo;Save&rdquo; on any post in your Feed or Explore to bookmark it here.
+            </p>
+            <Link
+              href="/explore"
+              className="inline-block bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-xl text-sm font-semibold transition"
+            >
+              📈 Browse Explore
+            </Link>
+          </FadeIn>
+        ) : (
+          <div className="space-y-5">
+            <AnimatePresence initial={false}>
+              {posts.map((post) => (
+                <FeedPost
+                  key={post.id}
+                  post={post}
+                  currentUserId={currentUserId}
+                  refreshPosts={loadSaved}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+      </div>
+    </main>
+  );
 }

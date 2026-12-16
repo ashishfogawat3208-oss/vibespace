@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import CommentSection from "./CommentSection";
 
 type Post = {
   id: string;
@@ -33,13 +32,15 @@ export default function PostCard({
   deletePost,
 }: Props) {
   const [showComments, setShowComments] = useState(false);
+  const [draftComment, setDraftComment] = useState("");
 
   const addComment = (comment: string) => {
+    const trimmed = comment.trim();
+    if (!trimmed) return;
     const updated = [...posts];
-
-    updated[index].comments.push(comment);
-
+    updated[index].comments.push(trimmed);
     savePosts(updated);
+    setDraftComment("");
   };
 
   return (
@@ -134,10 +135,27 @@ export default function PostCard({
       </button>
 
       {showComments && (
-        <CommentSection
-          comments={post.comments}
-          onAddComment={addComment}
-        />
+        <div className="mt-4 border-t border-white/10 pt-4 space-y-3">
+          {post.comments.map((c, idx) => (
+            <div key={idx} className="bg-white/5 rounded-xl p-3 text-sm">
+              {c}
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <input
+              value={draftComment}
+              onChange={(e) => setDraftComment(e.target.value)}
+              placeholder="Write a comment..."
+              className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-2"
+            />
+            <button
+              onClick={() => addComment(draftComment)}
+              className="bg-purple-500 hover:bg-purple-400 px-4 py-2 rounded-xl"
+            >
+              Send
+            </button>
+          </div>
+        </div>
       )}
 
     </div>

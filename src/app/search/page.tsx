@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
+import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
 import {
@@ -21,6 +22,18 @@ type Profile = {
 };
 
 export default function SearchPage() {
+  return (
+    <AuthGate
+      icon="🔎"
+      title="Sign in to search people"
+      description="Searching usernames and browsing member profiles requires signing in with Google."
+    >
+      <SearchContent />
+    </AuthGate>
+  );
+}
+
+function SearchContent() {
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(false);

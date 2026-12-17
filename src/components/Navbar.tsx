@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { vibrateTap } from "@/lib/haptics";
+import { useAuth } from "@/components/AuthProvider";
 import { springSnappy } from "@/components/MotionPrimitives";
 import VibeLogo from "@/components/VibeLogo";
 
@@ -59,89 +60,11 @@ const mobileDockItems: NavItem[] = [
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
-  const [unreadAlerts, setUnreadAlerts] = useState(0);
-  const [unreadMessages, setUnreadMessages] = useState(0);
-
-  const loadBadges = useCallback(async (uid: string) => {
-    const [{ count: alertCount }, { count: msgCount }] = await Promise.all([
-      supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("receiver_id", uid)
-        .eq("is_read", false),
-      supabase
-        .from("messages")
-        .select("*", { count: "exact", head: true })
-        .eq("receiver_id", uid)
-        .eq("seen", false)
-        .eq("deleted", false),
-    ]);
-
-    setUnreadAlerts(alertCount || 0);
-    setUnreadMessages(msgCount || 0);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
-    const subscribeForUser = (uid: string) => {
-      if (channel) supabase.removeChannel(channel);
-      loadBadges(uid);
-
-      channel = supabase
-        .channel(`nav-badges-${uid}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "notifications" },
-          () => loadBadges(uid)
-        )
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "messages" },
-          () => loadBadges(uid)
-        )
-        .subscribe();
-    };
-
-    getSafeUser()
-      .then((user) => {
-        if (!active) return;
-        setIsLoggedIn(!!user);
-        if (user) {
-          subscribeForUser(user.id);
-        }
-      })
-      .catch(() => {
-        if (active) setIsLoggedIn(false);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setIsLoggedIn(!!session?.user);
-      if (session?.user) {
-        subscribeForUser(session.user.id);
-      } else {
-        setUnreadAlerts(0);
-        setUnreadMessages(0);
-        if (channel) {
-          supabase.removeChannel(channel);
-          channel = null;
-        }
-      }
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-      if (channel) supabase.removeChannel(channel);
-    };
-  }, [loadBadges]);
+  const { user, unreadAlerts, unreadMessages } = useAuth();
+  const isLoggedIn = Boolean(user);
 
   const logout = async () => {
+    vibrateTap(12);
     await supabase.auth.signOut();
     router.push("/");
   };
@@ -158,7 +81,7 @@ export default function Navbar() {
     return 0;
   };
 
-  const visibleDesktopItems = isLoggedIn === true ? navItems : guestNavItems;
+  const visibleDesktopItems = isLoggedIn ? navItems : guestNavItems;
 
   return (
     <>
@@ -168,7 +91,10 @@ export default function Navbar() {
             href="/"
             className="flex items-center gap-2 text-lg sm:text-xl font-black tracking-tight text-white hover:opacity-90 transition shrink-0"
           >
-            <VibeLogo size={32} className="rounded-xl shadow-lg shadow-purple-500/25 shrink-0" />
+            <VibeLogo
+              size={32}
+              className="rounded-xl shadow-lg shadow-purple-500/25 shrink-0"
+            />
             <span className="bg-gradient-to-r from-white via-purple-100 to-purple-300 bg-clip-text text-transparent">
               VibeSpace
             </span>
@@ -184,6 +110,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
                   className={`relative shrink-0 px-2 lg:px-2.5 py-2 rounded-xl text-xs lg:text-sm font-medium transition-colors whitespace-nowrap flex items-center gap-1 ${
                     active
                       ? "text-white"
@@ -211,10 +138,11 @@ export default function Navbar() {
 
           {/* Right actions */}
           <div className="flex items-center gap-2 shrink-0">
-            {isLoggedIn === true && (
+            {isLoggedIn ? (
               <>
                 <Link
                   href="/saved"
+                  prefetch
                   aria-label="Saved Posts"
                   className={`md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition ${
                     pathname === "/saved"
@@ -227,6 +155,7 @@ export default function Navbar() {
 
                 <Link
                   href="/notifications"
+                  prefetch
                   aria-label="Notifications"
                   className={`relative md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition ${
                     pathname === "/notifications"
@@ -250,9 +179,7 @@ export default function Navbar() {
                   Logout
                 </button>
               </>
-            )}
-
-            {isLoggedIn !== true && (
+            ) : (
               <Link
                 href="/login"
                 className="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-black hover:bg-white/90 transition"
@@ -265,7 +192,7 @@ export default function Navbar() {
       </header>
 
       {/* Mobile Bottom Dock (Authenticated Users Only) */}
-      {isLoggedIn === true && (
+      {isLoggedIn && (
         <nav
           aria-label="Mobile Navigation"
           className="md:hidden fixed bottom-3 inset-x-3 z-50 glass-card rounded-2xl px-2 py-1.5 shadow-2xl shadow-black/70 border border-white/15"
@@ -279,6 +206,8 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
+                  onClick={() => vibrateTap(8)}
                   className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
                     active ? "text-white" : "text-white/55 hover:text-white/85"
                   }`}

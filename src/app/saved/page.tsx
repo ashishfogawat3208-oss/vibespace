@@ -6,8 +6,9 @@ import { AnimatePresence } from "framer-motion";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
+import { useAuth } from "@/components/AuthProvider";
 import { FadeIn } from "@/components/MotionPrimitives";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 
 type SavedRow = {
   id: number;
@@ -28,15 +29,15 @@ export default function SavedPage() {
 }
 
 function SavedContent() {
+  const { user, authReady } = useAuth();
   const [posts, setPosts] = useState<FeedPostItem[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(true);
 
   const loadSaved = useCallback(async () => {
+    if (!authReady) return;
     try {
-      const user = await getSafeUser();
-
       if (!user) {
         setIsSignedIn(false);
         return;
@@ -61,26 +62,35 @@ function SavedContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authReady, user]);
 
   useEffect(() => {
     loadSaved();
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReload = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadSaved();
+      }, 300);
+    };
 
     const channel = supabase
       .channel("saved-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "saved_posts" },
-        () => loadSaved()
+        scheduleReload
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "post_reactions" },
-        () => loadSaved()
+        scheduleReload
       )
       .subscribe();
 
     return () => {
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [loadSaved]);

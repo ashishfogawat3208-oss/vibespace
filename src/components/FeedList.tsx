@@ -1,82 +1,94 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
+import { vibrateTap } from "@/lib/haptics";
 import FeedPost, { type FeedPostItem } from "./FeedPost";
 import { FadeIn } from "./MotionPrimitives";
 
 export default function FeedList() {
+  const { user, authReady } = useAuth();
   const [posts, setPosts] = useState<FeedPostItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isSignedIn, setIsSignedIn] = useState(true);
-  const [currentUserId, setCurrentUserId] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<"following" | "foryou">("foryou");
   const [selectedMood, setSelectedMood] = useState("All");
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const loadPosts = useCallback(async () => {
-    try {
-      const user = await getSafeUser();
-
+  const loadPosts = useCallback(
+    async (silent = false) => {
+      if (!authReady) return;
       if (!user) {
-        setIsSignedIn(false);
+        setLoading(false);
         return;
       }
 
-      setIsSignedIn(true);
-      setCurrentUserId(user.id);
+      if (!silent) setRefreshing(true);
 
-      let query = supabase
-        .from("posts")
-        .select(
-          "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
-        )
-        .order("id", { ascending: false })
-        .limit(50);
+      try {
+        let query = supabase
+          .from("posts")
+          .select(
+            "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+          )
+          .order("id", { ascending: false })
+          .limit(50);
 
-      if (tab === "following") {
-        const { data: follows } = await supabase
-          .from("follows")
-          .select("following_id")
-          .eq("follower_id", user.id);
+        if (tab === "following") {
+          const { data: follows } = await supabase
+            .from("follows")
+            .select("following_id")
+            .eq("follower_id", user.id);
 
-        const ids = follows?.map((item) => item.following_id) || [];
-        ids.push(user.id);
-        query = query.in("user_id", ids);
+          const ids = follows?.map((item) => item.following_id) || [];
+          ids.push(user.id);
+          query = query.in("user_id", ids);
+        }
+
+        const { data } = await query;
+        setPosts((data as FeedPostItem[]) || []);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      const { data } = await query;
-      setPosts((data as FeedPostItem[]) || []);
-    } finally {
-      setLoading(false);
-    }
-  }, [tab]);
+    },
+    [authReady, tab, user]
+  );
 
   useEffect(() => {
-    loadPosts();
+    loadPosts(true);
+
+    const scheduleReload = () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        loadPosts(true);
+      }, 350);
+    };
 
     const channel = supabase
       .channel("feed-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "posts" },
-        () => loadPosts()
+        scheduleReload
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "post_reactions" },
-        () => loadPosts()
+        scheduleReload
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "post_comments" },
-        () => loadPosts()
+        scheduleReload
       )
       .subscribe();
 
     return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
       supabase.removeChannel(channel);
     };
   }, [loadPosts]);
@@ -86,7 +98,7 @@ export default function FeedList() {
       ? posts
       : posts.filter((p) => p.mood === selectedMood);
 
-  if (loading) {
+  if (loading || !authReady) {
     return (
       <div className="space-y-5">
         {[1, 2].map((i) => (
@@ -106,7 +118,7 @@ export default function FeedList() {
     );
   }
 
-  if (!isSignedIn) {
+  if (!user) {
     return (
       <FadeIn className="glass-card rounded-3xl p-8 text-center space-y-4">
         <div className="text-4xl">🔐</div>
@@ -126,30 +138,50 @@ export default function FeedList() {
 
   return (
     <div className="space-y-5">
-      {/* Feed Mode + Mood Filter Bar */}
+      {/* Feed Mode + Refresh + Mood Filter Bar */}
       <div className="space-y-3">
-        <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1">
+        <div className="flex items-center justify-between gap-3">
+          <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap(8);
+                setTab("foryou");
+              }}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                tab === "foryou"
+                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                  : "text-white/60 hover:text-white"
+              }`}
+            >
+              ✨ For You
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap(8);
+                setTab("following");
+              }}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                tab === "following"
+                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                  : "text-white/60 hover:text-white"
+              }`}
+            >
+              👥 Following
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setTab("foryou")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              tab === "foryou"
-                ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
-                : "text-white/60 hover:text-white"
-            }`}
+            disabled={refreshing}
+            onClick={() => {
+              vibrateTap(8);
+              loadPosts(false);
+            }}
+            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2 text-xs font-semibold text-white/75 active:scale-95 transition cursor-pointer disabled:opacity-50"
           >
-            ✨ For You
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("following")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              tab === "following"
-                ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
-                : "text-white/60 hover:text-white"
-            }`}
-          >
-            👥 Following
+            {refreshing ? "↻ Syncing..." : "↻ Refresh"}
           </button>
         </div>
 
@@ -208,16 +240,14 @@ export default function FeedList() {
         </FadeIn>
       )}
 
-      <AnimatePresence initial={false}>
-        {filteredPosts.map((post) => (
-          <FeedPost
-            key={post.id}
-            post={post}
-            currentUserId={currentUserId}
-            refreshPosts={loadPosts}
-          />
-        ))}
-      </AnimatePresence>
+      {filteredPosts.map((post) => (
+        <FeedPost
+          key={post.id}
+          post={post}
+          currentUserId={user.id}
+          refreshPosts={() => loadPosts(true)}
+        />
+      ))}
     </div>
   );
 }

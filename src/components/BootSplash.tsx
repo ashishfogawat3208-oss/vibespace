@@ -18,7 +18,7 @@ export default function BootSplash() {
     }
 
     const showTimer = setTimeout(() => setVisible(true), 0);
-    const hideTimer = setTimeout(() => setVisible(false), 1150);
+    const hideTimer = setTimeout(() => setVisible(false), 550);
 
     return () => {
       clearTimeout(showTimer);
@@ -31,8 +31,8 @@ export default function BootSplash() {
       {visible && (
         <motion.div
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.03 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, scale: 1.02 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-[200] bg-[#050508] flex flex-col items-center justify-center px-6 select-none pointer-events-none"
         >
           {/* Ambient radial glow */}
@@ -72,7 +72,7 @@ export default function BootSplash() {
             <motion.div
               initial={{ x: "-100%" }}
               animate={{ x: "0%" }}
-              transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="h-full w-full rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500"
             />
           </div>

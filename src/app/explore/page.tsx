@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
@@ -13,22 +13,25 @@ const GUEST_PREVIEW_LIMIT = 6;
 const exploreMoods = ["All", ...MOOD_OPTIONS];
 
 export default function ExplorePage() {
+  const { user, authReady } = useAuth();
   const [posts, setPosts] = useState<FeedPostItem[]>([]);
-  const [currentUserId, setCurrentUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedMood, setSelectedMood] = useState("All");
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadPosts = useCallback(async () => {
+    if (!authReady) return;
     try {
-      const user = await getSafeUser();
       const uid = user?.id || "";
-      setCurrentUserId(uid);
 
       const selectCols = uid
         ? "id, user_id, text, mood, username, avatar, image_url, created_at, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
         : "id, user_id, text, mood, username, avatar, image_url, created_at, post_reactions(user_id, reaction)";
 
-      const { data, error } = await supabase.from("posts").select(selectCols);
+      const { data, error } = await supabase
+        .from("posts")
+        .select(selectCols)
+        .limit(60);
 
       if (!error && data) {
         const sortedPosts = [...(data as unknown as FeedPostItem[])].sort(
@@ -45,31 +48,40 @@ export default function ExplorePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authReady, user?.id]);
 
   useEffect(() => {
     loadPosts();
+
+    const scheduleReload = () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        loadPosts();
+      }, 400);
+    };
 
     const channel = supabase
       .channel("explore-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "posts" },
-        () => loadPosts()
+        scheduleReload
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "post_reactions" },
-        () => loadPosts()
+        scheduleReload
       )
       .subscribe();
 
     return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
       supabase.removeChannel(channel);
     };
   }, [loadPosts]);
 
-  const isGuest = !loading && !currentUserId;
+  const currentUserId = user?.id || "";
+  const isGuest = authReady && !loading && !currentUserId;
 
   const filteredPosts =
     isGuest || selectedMood === "All"
@@ -142,7 +154,7 @@ export default function ExplorePage() {
           )}
         </FadeIn>
 
-        {loading ? (
+        {loading || !authReady ? (
           <div className="space-y-5">
             {[1, 2, 3].map((i) => (
               <div
@@ -164,18 +176,16 @@ export default function ExplorePage() {
           </FadeIn>
         ) : (
           <div className="space-y-5">
-            <AnimatePresence initial={false}>
-              {filteredPosts.map((post, index) => (
-                <FeedPost
-                  key={post.id}
-                  post={post}
-                  currentUserId={currentUserId}
-                  refreshPosts={loadPosts}
-                  rankBadge={index + 1}
-                  readOnly={isGuest}
-                />
-              ))}
-            </AnimatePresence>
+            {filteredPosts.map((post, index) => (
+              <FeedPost
+                key={post.id}
+                post={post}
+                currentUserId={currentUserId}
+                refreshPosts={loadPosts}
+                rankBadge={index + 1}
+                readOnly={isGuest}
+              />
+            ))}
           </div>
         )}
       </div>

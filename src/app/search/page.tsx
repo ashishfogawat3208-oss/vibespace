@@ -1,18 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { vibrateTap } from "@/lib/haptics";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
-import {
-  FadeIn,
-  StaggerContainer,
-  StaggerItem,
-  springSnappy,
-} from "@/components/MotionPrimitives";
+import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
+import { FadeIn } from "@/components/MotionPrimitives";
 
 type Profile = {
   id: string;
@@ -21,12 +18,14 @@ type Profile = {
   bio?: string;
 };
 
+type SearchTab = "users" | "vibes";
+
 export default function SearchPage() {
   return (
     <AuthGate
       icon="🔎"
-      title="Sign in to search people"
-      description="Searching usernames and browsing member profiles requires signing in with Google."
+      title="Sign in to search VibeSpace"
+      description="Searching usernames, browsing member profiles, and finding vibes requires signing in with Google."
     >
       <SearchContent />
     </AuthGate>
@@ -34,32 +33,63 @@ export default function SearchPage() {
 }
 
 function SearchContent() {
+  const { user } = useAuth();
+  const [tab, setTab] = useState<SearchTab>("users");
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState<Profile[]>([]);
+  const [posts, setPosts] = useState<FeedPostItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  const runSearch = useCallback(async () => {
     const trimmed = search.trim();
     if (!trimmed) {
       setUsers([]);
+      setPosts([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    const timer = setTimeout(async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("*")
-        .ilike("username", `%${trimmed}%`)
-        .limit(25);
-
-      setUsers(data || []);
+    try {
+      if (tab === "users") {
+        const { data } = await supabase
+          .from("profiles")
+          .select("*")
+          .ilike("username", `%${trimmed}%`)
+          .limit(25);
+        setUsers(data || []);
+      } else {
+        const { data } = await supabase
+          .from("posts")
+          .select(
+            "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+          )
+          .or(`text.ilike.%${trimmed}%,mood.ilike.%${trimmed}%`)
+          .order("id", { ascending: false })
+          .limit(25);
+        setPosts((data as FeedPostItem[]) || []);
+      }
+    } finally {
       setLoading(false);
+    }
+  }, [search, tab]);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setUsers([]);
+      setPosts([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const timer = setTimeout(() => {
+      runSearch();
     }, 220);
 
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [runSearch, search, tab]);
 
   return (
     <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
@@ -68,11 +98,36 @@ function SearchContent() {
 
         <FadeIn>
           <h1 className="text-3xl sm:text-5xl font-black mb-2">
-            🔎 Search Users
+            🔎 Search VibeSpace
           </h1>
-          <p className="text-sm sm:text-base text-white/50 mb-6 sm:mb-8">
-            Find people to follow, view vibes, or start a conversation.
+          <p className="text-sm sm:text-base text-white/50 mb-5 sm:mb-6">
+            Find people to follow or discover vibes by keyword and mood.
           </p>
+
+          <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1 mb-5 gap-1">
+            {(
+              [
+                { id: "users", label: "👥 People" },
+                { id: "vibes", label: "✨ Vibes" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  vibrateTap(8);
+                  setTab(item.id);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                  tab === item.id
+                    ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
 
           <div className="relative mb-8">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none">
@@ -81,11 +136,16 @@ function SearchContent() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search usernames..."
-              className="w-full glass-card rounded-2xl pl-12 pr-12 py-4 text-sm sm:text-base text-white placeholder:text-white/35 focus:border-purple-400/60 outline-none transition"
+              placeholder={
+                tab === "users"
+                  ? "Search usernames..."
+                  : "Search vibes, captions, or moods..."
+              }
+              className="w-full glass-card rounded-2xl pl-12 pr-14 py-4 text-sm sm:text-base text-white placeholder:text-white/35 focus:border-purple-400/60 outline-none transition"
             />
             {search && (
               <button
+                type="button"
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-white/50 hover:text-white bg-white/10 px-2.5 py-1 rounded-full cursor-pointer"
@@ -113,47 +173,67 @@ function SearchContent() {
           </div>
         )}
 
-        {!loading && search.trim() && users.length === 0 && (
-          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50">
-            No users matching &ldquo;{search.trim()}&rdquo;
-          </FadeIn>
-        )}
+        {!loading &&
+          search.trim() &&
+          ((tab === "users" && users.length === 0) ||
+            (tab === "vibes" && posts.length === 0)) && (
+            <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50">
+              No {tab === "users" ? "people" : "vibes"} matching &ldquo;
+              {search.trim()}&rdquo;
+            </FadeIn>
+          )}
 
         {!loading && !search.trim() && (
           <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/45 text-sm sm:text-base">
-            Start typing a name to discover people on VibeSpace ✨
+            {tab === "users"
+              ? "Start typing a name to discover people on VibeSpace ✨"
+              : "Type a keyword or mood (e.g. chill, travel, music) to find vibes ✨"}
           </FadeIn>
         )}
 
-        {!loading && users.length > 0 && (
-          <StaggerContainer className="space-y-3">
-            {users.map((user) => (
-              <StaggerItem key={user.id}>
-                <Link href={`/user/${user.id}`}>
-                  <motion.div
-                    whileHover={{ x: 4 }}
-                    transition={springSnappy}
-                    className="glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <Avatar src={user.avatar} name={user.username} size="lg" />
-                      <div className="min-w-0">
-                        <div className="text-base sm:text-lg font-bold truncate">
-                          {user.username}
-                        </div>
-                        <p className="text-xs sm:text-sm text-white/50 truncate">
-                          {user.bio || "View profile"}
-                        </p>
-                      </div>
+        {!loading && tab === "users" && users.length > 0 && (
+          <div className="space-y-3">
+            {users.map((profile) => (
+              <Link
+                key={profile.id}
+                href={`/user/${profile.id}`}
+                onClick={() => vibrateTap(6)}
+                className="block glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4 active:scale-[0.99] transition"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <Avatar
+                    src={profile.avatar}
+                    name={profile.username}
+                    size="lg"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-base sm:text-lg font-bold truncate">
+                      {profile.username}
                     </div>
-                    <span className="text-xs font-semibold text-purple-300 shrink-0">
-                      Profile →
-                    </span>
-                  </motion.div>
-                </Link>
-              </StaggerItem>
+                    <p className="text-xs sm:text-sm text-white/50 truncate">
+                      {profile.bio || "View profile"}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-semibold text-purple-300 shrink-0">
+                  Profile →
+                </span>
+              </Link>
             ))}
-          </StaggerContainer>
+          </div>
+        )}
+
+        {!loading && tab === "vibes" && posts.length > 0 && (
+          <div className="space-y-6">
+            {posts.map((post) => (
+              <FeedPost
+                key={post.id}
+                post={post}
+                currentUserId={user?.id || ""}
+                refreshPosts={runSearch}
+              />
+            ))}
+          </div>
         )}
       </div>
     </main>

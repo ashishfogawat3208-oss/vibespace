@@ -5,7 +5,9 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { vibrateTap } from "@/lib/haptics";
+import { supabase } from "@/lib/supabase";
 import {
   FadeIn,
   springSnappy,
@@ -42,14 +44,14 @@ export default function NotificationsPage() {
 }
 
 function NotificationsContent() {
+  const { user, authReady, refreshBadges } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
 
   const loadNotifications = useCallback(async () => {
+    if (!authReady) return;
     try {
-      const user = await getSafeUser();
-
       if (!user) return;
 
       setUserId(user.id);
@@ -64,26 +66,36 @@ function NotificationsContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authReady, user]);
 
   useEffect(() => {
     loadNotifications();
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReload = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadNotifications();
+      }, 300);
+    };
 
     const channel = supabase
       .channel("notifications-page-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "notifications" },
-        () => loadNotifications()
+        scheduleReload
       )
       .subscribe();
 
     return () => {
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [loadNotifications]);
 
   const markAsRead = async (id: number) => {
+    vibrateTap(8);
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     );
@@ -92,25 +104,30 @@ function NotificationsContent() {
       .update({ is_read: true })
       .eq("id", id)
       .eq("receiver_id", userId);
+    refreshBadges();
   };
 
   const markAllRead = async () => {
     if (!userId) return;
+    vibrateTap(10);
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     await supabase
       .from("notifications")
       .update({ is_read: true })
       .eq("receiver_id", userId)
       .eq("is_read", false);
+    refreshBadges();
   };
 
   const deleteNotification = async (id: number) => {
+    vibrateTap(8);
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     await supabase
       .from("notifications")
       .delete()
       .eq("id", id)
       .eq("receiver_id", userId);
+    refreshBadges();
   };
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;

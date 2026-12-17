@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { vibrateTap } from "@/lib/haptics";
+import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import AuthGate from "@/components/AuthGate";
@@ -50,6 +52,7 @@ export default function UserPage() {
 function UserProfileContent() {
   const params = useParams();
   const id = params.id as string;
+  const { user: authUser, authReady, refreshProfile } = useAuth();
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -85,9 +88,10 @@ function UserProfileContent() {
       setLoading(false);
       return;
     }
+    if (!authReady) return;
 
     try {
-      const user = await getSafeUser();
+      const user = authUser;
 
       setCurrentUserId(user?.id || "");
       setIsOwnProfile(user?.id === id);
@@ -139,17 +143,16 @@ function UserProfileContent() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [authReady, authUser, id]);
 
   useEffect(() => {
     loadUser();
   }, [loadUser]);
 
   const follow = async () => {
+    vibrateTap(12);
     setFollowBusy(true);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = authUser;
 
     if (!user || !profile) {
       setFollowBusy(false);
@@ -176,10 +179,9 @@ function UserProfileContent() {
   };
 
   const unfollow = async () => {
+    vibrateTap(10);
     setFollowBusy(true);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = authUser;
 
     if (!user) {
       setFollowBusy(false);
@@ -253,6 +255,7 @@ function UserProfileContent() {
           .eq("user_id", profile.id);
         await removeStorageFile(prevAvatar, "post-images");
         setProfile({ ...profile, avatar: publicUrl });
+        await refreshProfile();
         showStatus("✓ Avatar updated");
       }
       setUploadingAvatar(false);
@@ -308,6 +311,7 @@ function UserProfileContent() {
       username: trimmedName,
       bio: bioDraft.trim(),
     });
+    await refreshProfile();
     setSavingProfile(false);
     setEditingProfile(false);
     showStatus("✓ Profile updated");
@@ -370,6 +374,8 @@ function UserProfileContent() {
                     <img
                       src={profile.cover_url}
                       alt="Profile cover"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -643,6 +649,8 @@ function UserProfileContent() {
                               <img
                                 src={post.image_url}
                                 alt="post"
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover transition duration-500 group-hover:scale-105"
                               />
                               {post.mood && (
@@ -708,6 +716,8 @@ function UserProfileContent() {
                 <img
                   src={previewPost.image_url}
                   alt="post preview"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full max-h-[60vh] object-cover"
                 />
               )}

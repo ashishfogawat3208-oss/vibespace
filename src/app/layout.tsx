@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk } from "next/font/google";
 import { AmbientBackdrop, MotionProvider } from "@/components/MotionPrimitives";
+import { AuthProvider } from "@/components/AuthProvider";
 import BootSplash from "@/components/BootSplash";
 import InstallAppBanner from "@/components/InstallAppBanner";
 import NativeDeepLinkHandler from "@/components/NativeDeepLinkHandler";
@@ -45,11 +46,13 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${space.className} antialiased relative`}>
         <MotionProvider>
-          <NativeDeepLinkHandler />
-          <BootSplash />
-          <AmbientBackdrop />
-          <div className="relative z-10 min-h-dvh">{children}</div>
-          <InstallAppBanner />
+          <AuthProvider>
+            <NativeDeepLinkHandler />
+            <BootSplash />
+            <AmbientBackdrop />
+            <div className="relative z-10 min-h-dvh">{children}</div>
+            <InstallAppBanner />
+          </AuthProvider>
         </MotionProvider>
       </body>
     </html>

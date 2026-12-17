@@ -16,7 +16,9 @@ import ChatInput, {
 } from "@/components/chat/ChatInput";
 import MessageMenu from "@/components/chat/MessageMenu";
 import ChatThemeModal from "@/components/chat/ChatThemeModal";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { vibrateTap } from "@/lib/haptics";
+import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { getChatTheme, type ChatPattern } from "@/lib/chatThemes";
 import { FadeIn } from "@/components/MotionPrimitives";
@@ -56,10 +58,11 @@ export default function ChatPage() {
 function ChatContent() {
   const params = useParams();
   const otherUser = params.id as string;
+  const { user, refreshBadges } = useAuth();
+  const userId = user?.id || "";
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [otherProfile, setOtherProfile] = useState<OtherProfile | null>(null);
-  const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
 
@@ -68,6 +71,7 @@ function ChatContent() {
   const [unsendingId, setUnsendingId] = useState<number | null>(null);
   const [replyingTo, setReplyingTo] = useState<ReplyPreview | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [copiedNotice, setCopiedNotice] = useState(false);
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -84,6 +88,7 @@ function ChatContent() {
   );
   const lastTypingSentRef = useRef(0);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressRealtimeUntilRef = useRef(0);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 15000);
@@ -103,6 +108,8 @@ function ChatContent() {
 
       if (!unseen.length) return;
 
+      suppressRealtimeUntilRef.current = Date.now() + 1200;
+
       await supabase
         .from("messages")
         .update({
@@ -110,8 +117,10 @@ function ChatContent() {
           seen_at: new Date().toISOString(),
         })
         .in("id", unseen);
+
+      refreshBadges();
     },
-    [otherUser]
+    [otherUser, refreshBadges]
   );
 
   const loadTheme = useCallback(
@@ -135,19 +144,18 @@ function ChatContent() {
   );
 
   const loadMessages = useCallback(async () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
     try {
-      const user = await getSafeUser();
-
-      if (!user) return;
-
-      setUserId(user.id);
-
       const [{ data }, { data: profileData }] = await Promise.all([
         supabase
           .from("messages")
           .select("*, message_reactions(id, user_id, emoji)")
           .or(
-            `and(sender_id.eq.${user.id},receiver_id.eq.${otherUser}),and(sender_id.eq.${otherUser},receiver_id.eq.${user.id})`
+            `and(sender_id.eq.${userId},receiver_id.eq.${otherUser}),and(sender_id.eq.${otherUser},receiver_id.eq.${userId})`
           )
           .order("created_at", { ascending: true }),
         supabase
@@ -155,7 +163,7 @@ function ChatContent() {
           .select("id,username,avatar")
           .eq("id", otherUser)
           .single(),
-        loadTheme(user.id),
+        loadTheme(userId),
       ]);
 
       if (profileData) {
@@ -181,30 +189,40 @@ function ChatContent() {
       }));
 
       setMessages(list);
-      await markSeen(list, user.id);
+      await markSeen(list, userId);
     } finally {
       setLoading(false);
     }
-  }, [loadTheme, markSeen, otherUser]);
+  }, [loadTheme, markSeen, otherUser, userId]);
 
   useEffect(() => {
     loadMessages();
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReload = () => {
+      if (Date.now() < suppressRealtimeUntilRef.current) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadMessages();
+      }, 200);
+    };
 
     const channel = supabase
       .channel(`chat-${otherUser}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages" },
-        () => loadMessages()
+        scheduleReload
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "message_reactions" },
-        () => loadMessages()
+        scheduleReload
       )
       .subscribe();
 
     return () => {
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [loadMessages, otherUser]);
@@ -335,30 +353,27 @@ function ChatContent() {
 
   async function sendMessage(text: string, media: SelectedChatMedia | null) {
     if (!text.trim() && !media) return;
+    if (!userId) {
+      setChatError("Please sign in to send messages.");
+      return;
+    }
+
+    vibrateTap(10);
     setChatError(null);
     setSending(true);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setChatError("Please sign in to send messages.");
-        return;
-      }
-
       let mediaUrl: string | null = null;
       let mediaType: "image" | "video" | "audio" | null = null;
 
       if (media) {
-        mediaUrl = await uploadMedia(media.file, user.id);
+        mediaUrl = await uploadMedia(media.file, userId);
         mediaType = media.type;
       }
 
       const optimistic: ChatMessage = {
         id: Date.now(),
-        sender_id: user.id,
+        sender_id: userId,
         receiver_id: otherUser,
         message: text.trim(),
         image_url: mediaType === "image" ? mediaUrl : null,
@@ -378,7 +393,7 @@ function ChatContent() {
 
       const { error } = await supabase.from("messages").insert([
         {
-          sender_id: user.id,
+          sender_id: userId,
           receiver_id: otherUser,
           message: text.trim(),
           image_url: mediaType === "image" ? mediaUrl : null,
@@ -473,6 +488,7 @@ function ChatContent() {
 
   async function toggleReaction(messageId: number, emoji: string) {
     if (!userId) return;
+    vibrateTap(10);
     setChatError(null);
 
     const target = messages.find((m) => m.id === messageId);
@@ -688,6 +704,15 @@ function ChatContent() {
                               msg.media_type || (msg.image_url ? "image" : null),
                           })
                         }
+                        onCopy={
+                          msg.message
+                            ? () => {
+                                navigator.clipboard?.writeText(msg.message);
+                                setCopiedNotice(true);
+                                setTimeout(() => setCopiedNotice(false), 1600);
+                              }
+                            : undefined
+                        }
                         onEdit={() => {
                           setEditingMsg(msg);
                           setEditText(msg.message);
@@ -733,6 +758,15 @@ function ChatContent() {
                               msg.media_type || (msg.image_url ? "image" : null),
                           })
                         }
+                        onCopy={
+                          msg.message
+                            ? () => {
+                                navigator.clipboard?.writeText(msg.message);
+                                setCopiedNotice(true);
+                                setTimeout(() => setCopiedNotice(false), 1600);
+                              }
+                            : undefined
+                        }
                         onEdit={() => {
                           setEditingMsg(msg);
                           setEditText(msg.message);
@@ -770,6 +804,19 @@ function ChatContent() {
 
           <div ref={bottomRef} />
         </div>
+
+        <AnimatePresence>
+          {copiedNotice && (
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-2 self-center rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-200"
+            >
+              ✓ Message copied to clipboard
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {chatError && (

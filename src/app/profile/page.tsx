@@ -2,25 +2,22 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getSafeUser } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { user, authReady } = useAuth();
 
   useEffect(() => {
-    const redirectToOwnProfile = async () => {
-      const user = await getSafeUser();
+    if (!authReady) return;
 
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
 
-      router.replace(`/user/${user.id}`);
-    };
-
-    redirectToOwnProfile();
-  }, [router]);
+    router.replace(`/user/${user.id}`);
+  }, [authReady, router, user]);
 
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center gap-4 px-4">

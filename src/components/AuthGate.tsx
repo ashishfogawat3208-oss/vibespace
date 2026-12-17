@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
+import { startGoogleSignIn } from "@/lib/supabase";
+import { useAuth } from "./AuthProvider";
 import Navbar from "./Navbar";
 import { FadeIn } from "./MotionPrimitives";
 
@@ -19,42 +20,9 @@ export default function AuthGate({
   title = "Sign in with Google to continue",
   description = "Guests only have limited read-only access to Explore. Sign in with Google to unlock search, profiles, posting, and personal messages.",
 }: AuthGateProps) {
-  const [status, setStatus] = useState<"checking" | "authed" | "guest">(
-    "checking"
-  );
+  const { user, authReady } = useAuth();
   const [signingIn, setSigningIn] = useState(false);
-
   const [authError, setAuthError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    const fallbackTimer = setTimeout(() => {
-      if (active) {
-        setStatus((prev) => (prev === "checking" ? "guest" : prev));
-      }
-    }, 2200);
-
-    getSafeUser()
-      .then((user) => {
-        if (active) setStatus(user ? "authed" : "guest");
-      })
-      .catch(() => {
-        if (active) setStatus("guest");
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) setStatus(session?.user ? "authed" : "guest");
-    });
-
-    return () => {
-      active = false;
-      clearTimeout(fallbackTimer);
-      subscription.unsubscribe();
-    };
-  }, []);
 
   const signInWithGoogle = async () => {
     setAuthError(null);
@@ -66,21 +34,21 @@ export default function AuthGate({
     }
   };
 
-  if (status === "checking") {
+  if (!authReady) {
     return (
       <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
         <div className="max-w-3xl mx-auto">
           <Navbar />
           <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center gap-4">
             <div className="h-9 w-9 rounded-full border-2 border-purple-400/30 border-t-purple-400 animate-spin" />
-            <p className="text-sm text-white/55">Checking access...</p>
+            <p className="text-sm text-white/55">Loading VibeSpace...</p>
           </div>
         </div>
       </main>
     );
   }
 
-  if (status === "guest") {
+  if (!user) {
     return (
       <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
         <div className="max-w-2xl mx-auto">

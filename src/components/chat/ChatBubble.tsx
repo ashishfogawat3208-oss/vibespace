@@ -108,6 +108,8 @@ export default function ChatBubble({
           <img
             src={mediaSrc}
             alt="Chat photo"
+            loading="lazy"
+            decoding="async"
             className="mb-2 w-full max-h-72 rounded-xl object-cover border border-white/10"
           />
         )}

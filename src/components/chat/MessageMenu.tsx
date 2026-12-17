@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { springSnappy } from "@/components/MotionPrimitives";
+import { vibrateTap } from "@/lib/haptics";
 
 const QUICK_EMOJIS = ["❤️", "😂", "😮", "😢", "🔥", "👍"];
 const MENU_WIDTH = 224;
@@ -14,6 +15,7 @@ type Props = {
   editMinutesLeft?: number;
   onReact: (emoji: string) => void;
   onReply: () => void;
+  onCopy?: () => void;
   onEdit: () => void;
   onUnsend: () => void;
 };
@@ -31,6 +33,7 @@ export default function MessageMenu({
   editMinutesLeft,
   onReact,
   onReply,
+  onCopy,
   onEdit,
   onUnsend,
 }: Props) {
@@ -76,6 +79,7 @@ export default function MessageMenu({
 
   const toggleMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    vibrateTap(8);
 
     if (!open && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -108,6 +112,7 @@ export default function MessageMenu({
   };
 
   const run = (fn: () => void) => {
+    vibrateTap(8);
     setOpen(false);
     fn();
   };
@@ -154,6 +159,17 @@ export default function MessageMenu({
               <span>↩️</span>
               <span>Reply</span>
             </button>
+
+            {onCopy && (
+              <button
+                type="button"
+                onClick={() => run(onCopy)}
+                className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 transition cursor-pointer"
+              >
+                <span>📋</span>
+                <span>Copy text</span>
+              </button>
+            )}
 
             {isOwn && canEdit && (
               <button

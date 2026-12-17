@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { vibrateTap } from "@/lib/haptics";
+import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
 import Avatar from "./Avatar";
 
 const MAX_CHARS = 500;
 
 export default function PostComposer() {
+  const { user, profile } = useAuth();
   const [text, setText] = useState("");
   const [mood, setMood] = useState<Mood>("🌙 Midnight Thoughts");
   const [image, setImage] = useState<File | null>(null);
@@ -16,27 +19,14 @@ export default function PostComposer() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [postedBanner, setPostedBanner] = useState(false);
-  const [me, setMe] = useState<{ name: string; avatar: string } | null>(null);
 
-  useEffect(() => {
-    getSafeUser().then(async (user) => {
-      if (!user) return;
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("username,avatar")
-        .eq("id", user.id)
-        .single();
-
-      setMe({
-        name:
-          profile?.username ||
-          user.user_metadata?.full_name ||
-          user.email ||
-          "You",
-        avatar: profile?.avatar || user.user_metadata?.avatar_url || "",
-      });
-    });
-  }, []);
+  const displayName =
+    profile?.username ||
+    user?.user_metadata?.full_name ||
+    user?.email ||
+    "Share a Vibe";
+  const displayAvatar =
+    profile?.avatar || user?.user_metadata?.avatar_url || "";
 
   useEffect(() => {
     if (!image) {
@@ -71,10 +61,6 @@ export default function PostComposer() {
 
   const handlePost = async () => {
     setError(null);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
     if (!user) {
       setError("Please sign in to share a vibe.");
       return;
@@ -85,6 +71,7 @@ export default function PostComposer() {
       return;
     }
 
+    vibrateTap(12);
     setUploading(true);
     let imageUrl: string | null = null;
 
@@ -114,8 +101,8 @@ export default function PostComposer() {
         text: text.trim(),
         mood,
         user_id: user.id,
-        username: me?.name || user.user_metadata?.full_name || user.email,
-        avatar: me?.avatar || user.user_metadata?.avatar_url || "",
+        username: displayName,
+        avatar: displayAvatar,
         email: user.email,
         image_url: imageUrl,
         comments: [],
@@ -153,10 +140,10 @@ export default function PostComposer() {
         {/* Studio Header */}
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar src={me?.avatar} name={me?.name || "V"} size="md" />
+            <Avatar src={displayAvatar} name={displayName} size="md" />
             <div className="min-w-0">
               <div className="text-sm font-bold text-white truncate">
-                {me?.name || "Share a Vibe"}
+                {displayName}
               </div>
               <div className="text-xs text-white/45">
                 Pick a mood & express your moment

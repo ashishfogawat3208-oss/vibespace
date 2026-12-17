@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import { getMoodStyle } from "@/lib/moods";
+import { vibrateTap } from "@/lib/haptics";
 import Avatar from "./Avatar";
 import CommentSection from "./CommentSection";
 import { easeOutExpo } from "./MotionPrimitives";
@@ -76,6 +77,7 @@ export default function FeedPost({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [reactions, setReactions] = useState<PostReactionRow[]>(
     post.post_reactions || []
   );
@@ -116,6 +118,8 @@ export default function FeedPost({
       setActionError("Please sign in to like or react to posts.");
       return;
     }
+
+    vibrateTap(10);
 
     const alreadyReacted = reactions.some(
       (r) => r.user_id === currentUserId && r.reaction === reaction
@@ -178,6 +182,8 @@ export default function FeedPost({
       return;
     }
 
+    vibrateTap(10);
+
     if (isSaved) {
       setIsSaved(false);
       const { error } = await supabase
@@ -205,6 +211,33 @@ export default function FeedPost({
         setIsSaved(false);
         setActionError(error.message);
       }
+    }
+  };
+
+  const sharePost = async () => {
+    vibrateTap(8);
+    const shareUrl = `${window.location.origin}/post/${post.id}`;
+    const shareText = `${post.username} (${post.mood}): ${post.text || "Check out this vibe on VibeSpace"}`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "VibeSpace Vibe",
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or native share unsupported -> fallback to copy
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      // Ignore clipboard error
     }
   };
 
@@ -254,14 +287,7 @@ export default function FeedPost({
 
   return (
     <>
-      <motion.article
-        layout
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96 }}
-        transition={{ duration: 0.3, ease: easeOutExpo }}
-        className="glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden"
-      >
+      <article className="animate-vibe-fade glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${moodStyle.cardGlow}`}
         />
@@ -279,44 +305,53 @@ export default function FeedPost({
               {readOnly ? (
                 authorMeta
               ) : (
-                <Link
-                  href={`/user/${post.user_id}`}
-                  className="min-w-0 group"
-                >
+                <Link href={`/user/${post.user_id}`} className="min-w-0 group">
                   {authorMeta}
                 </Link>
               )}
             </div>
 
-            {!readOnly && isOwner && (
-              <div className="flex items-center gap-2 shrink-0">
-                {confirmDelete ? (
+            {!readOnly && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Link
+                  href={`/post/${post.id}`}
+                  aria-label="Open post"
+                  className="text-xs text-white/40 hover:text-purple-300 px-2 py-1.5 rounded-xl hover:bg-white/5 transition"
+                >
+                  ↗
+                </Link>
+
+                {isOwner && (
                   <>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={deletePost}
-                      className="text-xs font-semibold bg-red-500/20 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-full hover:bg-red-500/30 transition cursor-pointer disabled:opacity-50"
-                    >
-                      {deleting ? "Deleting..." : "Confirm"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="text-xs text-white/50 hover:text-white px-2 py-1 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
+                    {confirmDelete ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={deletePost}
+                          className="text-xs font-semibold bg-red-500/20 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-full hover:bg-red-500/30 transition cursor-pointer disabled:opacity-50"
+                        >
+                          {deleting ? "Deleting..." : "Confirm"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(false)}
+                          className="text-xs text-white/50 hover:text-white px-2 py-1 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(true)}
+                        aria-label="Delete post"
+                        className="text-xs text-white/45 hover:text-red-300 px-2 py-1.5 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
+                      >
+                        🗑️
+                      </button>
+                    )}
                   </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    aria-label="Delete post"
-                    className="text-xs text-white/45 hover:text-red-300 px-2.5 py-1.5 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
-                  >
-                    🗑️
-                  </button>
                 )}
               </div>
             )}
@@ -339,6 +374,8 @@ export default function FeedPost({
               <img
                 src={post.image_url}
                 alt="post"
+                loading="lazy"
+                decoding="async"
                 className="w-full max-h-[480px] object-cover transition duration-500 group-hover:scale-[1.02]"
               />
             </button>
@@ -350,8 +387,8 @@ export default function FeedPost({
             </div>
           )}
 
-          {/* Reactions + Comments + Save */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-white/10">
+          {/* Reactions + Comments + Save + Share */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 mt-5 pt-4 border-t border-white/10">
             {readOnly ? (
               <>
                 <div className="flex gap-1.5 sm:gap-2 flex-wrap">
@@ -411,7 +448,15 @@ export default function FeedPost({
                   })}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <button
+                    type="button"
+                    onClick={sharePost}
+                    className="text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/15 text-white/75 px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                  >
+                    {copiedShare ? "✓ Copied" : "✈️ Share"}
+                  </button>
+
                   <button
                     type="button"
                     aria-pressed={isSaved}
@@ -422,13 +467,16 @@ export default function FeedPost({
                         : "bg-white/5 hover:bg-white/15 border-white/10 text-white/75"
                     }`}
                   >
-                    {isSaved ? "🔖 Saved" : "🔖 Save"}
+                    {isSaved ? "🔖" : "🔖 Save"}
                   </button>
 
                   <button
                     type="button"
                     className="text-xs sm:text-sm font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
-                    onClick={() => setOpenComments(!openComments)}
+                    onClick={() => {
+                      vibrateTap(6);
+                      setOpenComments(!openComments);
+                    }}
                   >
                     💬 {commentCount}
                   </button>
@@ -444,7 +492,7 @@ export default function FeedPost({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.25, ease: easeOutExpo }}
+                transition={{ duration: 0.2, ease: easeOutExpo }}
                 className="overflow-hidden"
               >
                 <CommentSection
@@ -457,7 +505,7 @@ export default function FeedPost({
             )}
           </AnimatePresence>
         </div>
-      </motion.article>
+      </article>
 
       {/* Fullscreen Image Lightbox */}
       <AnimatePresence>

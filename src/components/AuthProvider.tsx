@@ -1,0 +1,185 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { User } from "@supabase/supabase-js";
+import { getSafeUser, supabase } from "@/lib/supabase";
+
+export type AuthProfile = {
+  id: string;
+  username: string;
+  avatar: string;
+  bio?: string;
+};
+
+type AuthContextValue = {
+  user: User | null;
+  profile: AuthProfile | null;
+  authReady: boolean;
+  unreadAlerts: number;
+  unreadMessages: number;
+  refreshBadges: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue>({
+  user: null,
+  profile: null,
+  authReady: false,
+  unreadAlerts: 0,
+  unreadMessages: 0,
+  refreshBadges: async () => {},
+  refreshProfile: async () => {},
+});
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<AuthProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadProfileFor = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, username, avatar, bio")
+      .eq("id", uid)
+      .single();
+
+    if (data) {
+      setProfile(data);
+    }
+  }, []);
+
+  const loadBadgesFor = useCallback(async (uid: string) => {
+    const [{ count: alertCount }, { count: msgCount }] = await Promise.all([
+      supabase
+        .from("notifications")
+        .select("*", { count: "exact", head: true })
+        .eq("receiver_id", uid)
+        .eq("is_read", false),
+      supabase
+        .from("messages")
+        .select("*", { count: "exact", head: true })
+        .eq("receiver_id", uid)
+        .eq("seen", false)
+        .eq("deleted", false),
+    ]);
+
+    setUnreadAlerts(alertCount || 0);
+    setUnreadMessages(msgCount || 0);
+  }, []);
+
+  const refreshBadges = useCallback(async () => {
+    if (user?.id) await loadBadgesFor(user.id);
+  }, [loadBadgesFor, user?.id]);
+
+  const refreshProfile = useCallback(async () => {
+    if (user?.id) await loadProfileFor(user.id);
+  }, [loadProfileFor, user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const setupForUser = (nextUser: User | null) => {
+      if (!active) return;
+      setUser(nextUser);
+      setAuthReady(true);
+
+      if (channel) {
+        supabase.removeChannel(channel);
+        channel = null;
+      }
+
+      if (!nextUser) {
+        setProfile(null);
+        setUnreadAlerts(0);
+        setUnreadMessages(0);
+        return;
+      }
+
+      loadProfileFor(nextUser.id);
+      loadBadgesFor(nextUser.id);
+
+      const scheduleBadgeSync = () => {
+        if (badgeTimerRef.current) clearTimeout(badgeTimerRef.current);
+        badgeTimerRef.current = setTimeout(() => {
+          loadBadgesFor(nextUser.id);
+        }, 300);
+      };
+
+      channel = supabase
+        .channel(`global-user-${nextUser.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "notifications",
+            filter: `receiver_id=eq.${nextUser.id}`,
+          },
+          scheduleBadgeSync
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "messages",
+            filter: `receiver_id=eq.${nextUser.id}`,
+          },
+          scheduleBadgeSync
+        )
+        .subscribe();
+    };
+
+    getSafeUser()
+      .then((u) => setupForUser(u))
+      .catch(() => {
+        if (active) setAuthReady(true);
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setupForUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      if (badgeTimerRef.current) clearTimeout(badgeTimerRef.current);
+      subscription.unsubscribe();
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [loadBadgesFor, loadProfileFor]);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        authReady,
+        unreadAlerts,
+        unreadMessages,
+        refreshBadges,
+        refreshProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

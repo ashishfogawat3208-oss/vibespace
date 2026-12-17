@@ -2,25 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
-import { springSnappy } from "@/components/MotionPrimitives";
+import { getSafeUser, supabase } from "@/lib/supabase";
+import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
+import Avatar from "./Avatar";
 
-type Mood =
-  | "💔 Heartbroken"
-  | "😌 Peaceful"
-  | "🔥 Motivated"
-  | "🌙 Midnight Thoughts"
-  | "😂 Funny"
-  | "😤 Frustrated";
-
-const moods: Mood[] = [
-  "🌙 Midnight Thoughts",
-  "🔥 Motivated",
-  "😌 Peaceful",
-  "😂 Funny",
-  "💔 Heartbroken",
-  "😤 Frustrated",
-];
+const MAX_CHARS = 500;
 
 export default function PostComposer() {
   const [text, setText] = useState("");
@@ -30,6 +16,27 @@ export default function PostComposer() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [postedBanner, setPostedBanner] = useState(false);
+  const [me, setMe] = useState<{ name: string; avatar: string } | null>(null);
+
+  useEffect(() => {
+    getSafeUser().then(async (user) => {
+      if (!user) return;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("username,avatar")
+        .eq("id", user.id)
+        .single();
+
+      setMe({
+        name:
+          profile?.username ||
+          user.user_metadata?.full_name ||
+          user.email ||
+          "You",
+        avatar: profile?.avatar || user.user_metadata?.avatar_url || "",
+      });
+    });
+  }, []);
 
   useEffect(() => {
     if (!image) {
@@ -107,8 +114,8 @@ export default function PostComposer() {
         text: text.trim(),
         mood,
         user_id: user.id,
-        username: user.user_metadata?.full_name || user.email,
-        avatar: user.user_metadata?.avatar_url || "",
+        username: me?.name || user.user_metadata?.full_name || user.email,
+        avatar: me?.avatar || user.user_metadata?.avatar_url || "",
         email: user.email,
         image_url: imageUrl,
         comments: [],
@@ -134,129 +141,156 @@ export default function PostComposer() {
     setTimeout(() => setPostedBanner(false), 2500);
   };
 
+  const activeMoodStyle = getMoodStyle(mood);
+
   return (
-    <div className="glass-card rounded-3xl p-4 sm:p-6 shadow-2xl shadow-black/30">
-      {/* Mood Pills */}
-      <div className="mb-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-white/45 mb-2.5">
-          Select your vibe
-        </p>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-1">
-          {moods.map((item) => {
+    <div className="glass-card rounded-3xl p-4 sm:p-6 relative overflow-hidden">
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b ${activeMoodStyle.cardGlow} transition-colors duration-300`}
+      />
+
+      <div className="relative">
+        {/* Studio Header */}
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Avatar src={me?.avatar} name={me?.name || "V"} size="md" />
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-white truncate">
+                {me?.name || "Share a Vibe"}
+              </div>
+              <div className="text-xs text-white/45">
+                Pick a mood & express your moment
+              </div>
+            </div>
+          </div>
+          <span
+            className={`hidden sm:inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${activeMoodStyle.badge}`}
+          >
+            {mood}
+          </span>
+        </div>
+
+        {/* Mood Pills */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-2 mb-3">
+          {MOOD_OPTIONS.map((item) => {
             const active = mood === item;
+            const style = getMoodStyle(item);
             return (
               <button
                 key={item}
                 type="button"
                 onClick={() => setMood(item)}
-                className={`relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap border transition cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap border active:scale-95 transition cursor-pointer ${
                   active
-                    ? "border-purple-400/50 text-white"
-                    : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
+                    ? style.activePill
+                    : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="composer-mood-pill"
-                    transition={springSnappy}
-                    className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-500/50 to-pink-500/40 -z-10"
-                  />
-                )}
                 {item}
               </button>
             );
           })}
         </div>
-      </div>
 
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="What's on your mind?"
-        rows={4}
-        className="w-full bg-black/35 border border-white/10 rounded-2xl p-4 sm:p-5 text-sm sm:text-base resize-none placeholder:text-white/35 focus:border-purple-400/60 outline-none transition"
-      />
-
-      {/* Image Preview */}
-      <AnimatePresence>
-        {previewUrl && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            className="relative mt-4 rounded-2xl overflow-hidden border border-white/15 bg-black/40"
-          >
-            <img
-              src={previewUrl}
-              alt="preview"
-              className="w-full max-h-72 object-cover"
-            />
-            <button
-              type="button"
-              onClick={() => setImage(null)}
-              className="absolute top-3 right-3 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500/80 transition cursor-pointer"
-            >
-              ✕ Remove
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200"
-          >
-            {error}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
-        <div className="flex items-center gap-3">
-          <input
-            id="composer-image"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => handleImagePick(e.target.files?.[0] || null)}
+        <div className="relative">
+          <textarea
+            value={text}
+            maxLength={MAX_CHARS}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="What's on your mind right now?"
+            rows={3}
+            className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 sm:p-5 text-sm sm:text-base resize-none placeholder:text-white/35 focus:border-purple-400/60 focus:bg-black/55 outline-none transition"
           />
-          <label
-            htmlFor="composer-image"
-            className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 px-4 py-2.5 text-xs sm:text-sm font-medium transition"
+          <span
+            className={`absolute bottom-3 right-3.5 text-[11px] tabular-nums ${
+              text.length > MAX_CHARS - 50 ? "text-amber-300" : "text-white/35"
+            }`}
           >
-            <span>📷</span>
-            <span>{image ? "Change Photo" : "Add Photo"}</span>
-          </label>
-
-          <AnimatePresence>
-            {postedBanner && (
-              <motion.span
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0 }}
-                className="text-xs sm:text-sm text-emerald-300 font-medium"
-              >
-                ✓ Vibe posted!
-              </motion.span>
-            )}
-          </AnimatePresence>
+            {text.length}/{MAX_CHARS}
+          </span>
         </div>
 
-        <button
-          type="button"
-          disabled={uploading || (!text.trim() && !image)}
-          onClick={handlePost}
-          className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 px-6 py-2.5 sm:py-3 rounded-full text-sm font-bold shadow-lg shadow-purple-500/25 transition cursor-pointer flex items-center gap-2"
-        >
-          {uploading && (
-            <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+        {/* Image Preview */}
+        <AnimatePresence>
+          {previewUrl && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="relative mt-4 rounded-2xl overflow-hidden border border-white/15 bg-black/40"
+            >
+              <img
+                src={previewUrl}
+                alt="preview"
+                className="w-full max-h-72 object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setImage(null)}
+                className="absolute top-3 right-3 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500/80 transition cursor-pointer"
+              >
+                ✕ Remove
+              </button>
+            </motion.div>
           )}
-          <span>{uploading ? "Posting..." : "Post Vibe ✨"}</span>
-        </button>
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200"
+            >
+              {error}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-white/10">
+          <div className="flex items-center gap-3">
+            <input
+              id="composer-image"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleImagePick(e.target.files?.[0] || null)}
+            />
+            <label
+              htmlFor="composer-image"
+              className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/10 px-4 py-2.5 text-xs sm:text-sm font-medium active:scale-95 transition"
+            >
+              <span>📷</span>
+              <span>{image ? "Change Photo" : "Add Photo"}</span>
+            </label>
+
+            <AnimatePresence>
+              {postedBanner && (
+                <motion.span
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="text-xs sm:text-sm text-emerald-300 font-medium"
+                >
+                  ✓ Vibe posted!
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <button
+            type="button"
+            disabled={uploading || (!text.trim() && !image)}
+            onClick={handlePost}
+            className="bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 px-6 py-2.5 sm:py-3 rounded-full text-sm font-bold shadow-lg shadow-purple-500/25 transition cursor-pointer flex items-center gap-2"
+          >
+            {uploading && (
+              <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+            )}
+            <span>{uploading ? "Posting..." : "Post Vibe ✨"}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

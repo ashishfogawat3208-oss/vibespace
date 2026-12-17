@@ -20,6 +20,7 @@ type Props = {
   sending: boolean;
   replyingTo: ReplyMessage | null;
   onCancelReply: () => void;
+  sendButtonClass?: string;
 };
 
 const MAX_VIDEO_SECONDS = 60;
@@ -135,6 +136,7 @@ export default function ChatInput({
   sending,
   replyingTo,
   onCancelReply,
+  sendButtonClass = "from-purple-500 to-pink-500 text-white",
 }: Props) {
   const [text, setText] = useState("");
   const [media, setMedia] = useState<SelectedChatMedia | null>(null);
@@ -573,7 +575,7 @@ export default function ChatInput({
             type="button"
             disabled={sending || (!text.trim() && !media)}
             onClick={send}
-            className="rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-4 sm:px-6 py-3 text-sm font-bold hover:opacity-95 active:scale-95 disabled:opacity-45 transition cursor-pointer shrink-0"
+            className={`rounded-xl bg-gradient-to-r ${sendButtonClass} px-4 sm:px-6 py-3 text-sm font-bold hover:opacity-95 active:scale-95 disabled:opacity-45 transition cursor-pointer shrink-0`}
           >
             {sending ? "..." : "Send"}
           </button>

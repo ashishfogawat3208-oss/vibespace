@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
+import { getMoodStyle } from "@/lib/moods";
 import Avatar from "./Avatar";
 import CommentSection from "./CommentSection";
 import { easeOutExpo } from "./MotionPrimitives";
@@ -52,6 +53,18 @@ const reactionButtons: Array<{
   { key: "moon", emoji: "🌙", label: "Moon" },
 ];
 
+function formatRelativeTime(iso?: string) {
+  if (!iso) return "";
+  const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (diffSec < 60) return "Just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return new Date(iso).toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export default function FeedPost({
   post,
   currentUserId,
@@ -62,6 +75,7 @@ export default function FeedPost({
   const [openComments, setOpenComments] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reactions, setReactions] = useState<PostReactionRow[]>(
     post.post_reactions || []
   );
@@ -94,6 +108,7 @@ export default function FeedPost({
   }, [currentUserId, post.saved_posts]);
 
   const isOwner = Boolean(currentUserId && currentUserId === post.user_id);
+  const moodStyle = getMoodStyle(post.mood);
 
   const toggleReaction = async (reaction: ReactionType) => {
     setActionError(null);
@@ -214,231 +229,262 @@ export default function FeedPost({
     refreshPosts();
   };
 
-  return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.35, ease: easeOutExpo }}
-      className="glass-card glass-card-hover rounded-3xl p-5 sm:p-6"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-3 min-w-0">
-          {rankBadge !== undefined && (
-            <span className="inline-flex items-center justify-center h-8 px-3 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-xs font-black tabular-nums shrink-0">
-              #{rankBadge}
+  const authorMeta = (
+    <div className="flex items-center gap-3 min-w-0">
+      <Avatar src={post.avatar} name={post.username} size="md" />
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-bold text-sm sm:text-base truncate group-hover:text-purple-300 transition">
+            {post.username}
+          </span>
+          {post.created_at && (
+            <span className="text-[11px] text-white/40 shrink-0">
+              · {formatRelativeTime(post.created_at)}
             </span>
           )}
-
-          {readOnly ? (
-            <div className="flex items-center gap-3 min-w-0">
-              <Avatar src={post.avatar} name={post.username} size="md" />
-              <div className="min-w-0">
-                <div className="font-bold text-sm sm:text-base truncate">
-                  {post.username}
-                </div>
-                <div className="text-xs text-purple-300/80 flex items-center gap-2">
-                  <span>{post.mood}</span>
-                  {post.created_at && (
-                    <span className="text-white/35">
-                      ·{" "}
-                      {new Date(post.created_at).toLocaleDateString([], {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <Link
-              href={`/user/${post.user_id}`}
-              className="flex items-center gap-3 min-w-0 group"
-            >
-              <Avatar src={post.avatar} name={post.username} size="md" />
-              <div className="min-w-0">
-                <div className="font-bold text-sm sm:text-base truncate group-hover:text-purple-300 transition">
-                  {post.username}
-                </div>
-                <div className="text-xs text-purple-300/80 flex items-center gap-2">
-                  <span>{post.mood}</span>
-                  {post.created_at && (
-                    <span className="text-white/35">
-                      ·{" "}
-                      {new Date(post.created_at).toLocaleDateString([], {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Link>
-          )}
         </div>
+        <span
+          className={`mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${moodStyle.badge}`}
+        >
+          {post.mood}
+        </span>
+      </div>
+    </div>
+  );
 
-        {!readOnly && isOwner && (
-          <div className="flex items-center gap-2 shrink-0">
-            {confirmDelete ? (
-              <>
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={deletePost}
-                  className="text-xs font-semibold bg-red-500/20 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-full hover:bg-red-500/30 transition cursor-pointer disabled:opacity-50"
+  return (
+    <>
+      <motion.article
+        layout
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: 0.3, ease: easeOutExpo }}
+        className="glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden"
+      >
+        <div
+          className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${moodStyle.cardGlow}`}
+        />
+
+        <div className="relative">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3 min-w-0">
+              {rankBadge !== undefined && (
+                <span className="inline-flex items-center justify-center h-8 px-3 rounded-full bg-gradient-to-r from-purple-500/25 to-pink-500/20 border border-purple-400/35 text-purple-200 text-xs font-black tabular-nums shrink-0">
+                  #{rankBadge}
+                </span>
+              )}
+
+              {readOnly ? (
+                authorMeta
+              ) : (
+                <Link
+                  href={`/user/${post.user_id}`}
+                  className="min-w-0 group"
                 >
-                  {deleting ? "Deleting..." : "Confirm"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="text-xs text-white/50 hover:text-white px-2 py-1 cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                aria-label="Delete post"
-                className="text-xs text-white/45 hover:text-red-300 px-2.5 py-1.5 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
-              >
-                🗑️ Delete
-              </button>
+                  {authorMeta}
+                </Link>
+              )}
+            </div>
+
+            {!readOnly && isOwner && (
+              <div className="flex items-center gap-2 shrink-0">
+                {confirmDelete ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={deletePost}
+                      className="text-xs font-semibold bg-red-500/20 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-full hover:bg-red-500/30 transition cursor-pointer disabled:opacity-50"
+                    >
+                      {deleting ? "Deleting..." : "Confirm"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="text-xs text-white/50 hover:text-white px-2 py-1 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    aria-label="Delete post"
+                    className="text-xs text-white/45 hover:text-red-300 px-2.5 py-1.5 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
+                  >
+                    🗑️
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Text */}
-      {post.text && (
-        <p className="text-base sm:text-lg text-white/95 leading-relaxed whitespace-pre-wrap">
-          {post.text}
-        </p>
-      )}
+          {/* Text */}
+          {post.text && (
+            <p className="text-base sm:text-[17px] text-white/95 leading-relaxed whitespace-pre-wrap">
+              {post.text}
+            </p>
+          )}
 
-      {/* Image */}
-      {post.image_url && (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black/40">
-          <img
-            src={post.image_url}
-            alt="post"
-            className="w-full max-h-[480px] object-cover"
-          />
-        </div>
-      )}
-
-      {actionError && (
-        <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
-          {actionError}
-        </div>
-      )}
-
-      {/* Reactions + Comments + Save */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-white/10">
-        {readOnly ? (
-          <>
-            <div className="flex gap-2 flex-wrap">
-              {reactionButtons.map(({ key, emoji }) => {
-                const count = reactions.filter((r) => r.reaction === key).length;
-                return (
-                  <span
-                    key={key}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs sm:text-sm tabular-nums text-white/65"
-                  >
-                    <span>{emoji}</span>
-                    <span>{count}</span>
-                  </span>
-                );
-              })}
-            </div>
-            <Link
-              href="/login"
-              className="text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full transition"
+          {/* Image with Lightbox */}
+          {post.image_url && (
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              className="mt-4 block w-full overflow-hidden rounded-2xl border border-white/10 bg-black/40 group cursor-zoom-in"
             >
-              🔒 Sign in to interact
-            </Link>
-          </>
-        ) : (
-          <>
-            <div className="flex gap-2 flex-wrap">
-              {reactionButtons.map(({ key, emoji, label }) => {
-                const count = reactions.filter((r) => r.reaction === key).length;
-                const active =
-                  Boolean(currentUserId) &&
-                  reactions.some(
-                    (r) => r.user_id === currentUserId && r.reaction === key
-                  );
+              <img
+                src={post.image_url}
+                alt="post"
+                className="w-full max-h-[480px] object-cover transition duration-500 group-hover:scale-[1.02]"
+              />
+            </button>
+          )}
 
-                return (
+          {actionError && (
+            <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+              {actionError}
+            </div>
+          )}
+
+          {/* Reactions + Comments + Save */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-white/10">
+            {readOnly ? (
+              <>
+                <div className="flex gap-1.5 sm:gap-2 flex-wrap">
+                  {reactionButtons.map(({ key, emoji }) => {
+                    const count = reactions.filter(
+                      (r) => r.reaction === key
+                    ).length;
+                    return (
+                      <span
+                        key={key}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs sm:text-sm tabular-nums text-white/65"
+                      >
+                        <span>{emoji}</span>
+                        <span>{count}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+                <Link
+                  href="/login"
+                  className="text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full transition"
+                >
+                  🔒 Sign in to interact
+                </Link>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-1.5 sm:gap-2 flex-wrap">
+                  {reactionButtons.map(({ key, emoji, label }) => {
+                    const count = reactions.filter(
+                      (r) => r.reaction === key
+                    ).length;
+                    const active =
+                      Boolean(currentUserId) &&
+                      reactions.some(
+                        (r) =>
+                          r.user_id === currentUserId && r.reaction === key
+                      );
+
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-label={label}
+                        aria-pressed={active}
+                        onClick={() => toggleReaction(key)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:text-sm tabular-nums active:scale-90 transition cursor-pointer ${
+                          active
+                            ? "bg-purple-500/25 border-purple-400/55 text-white shadow-sm shadow-purple-500/25"
+                            : "bg-white/5 hover:bg-white/15 border-white/10 text-white/80"
+                        }`}
+                      >
+                        <span>{emoji}</span>
+                        <span>{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2">
                   <button
-                    key={key}
                     type="button"
-                    aria-label={label}
-                    aria-pressed={active}
-                    onClick={() => toggleReaction(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:text-sm tabular-nums active:scale-90 transition cursor-pointer ${
-                      active
-                        ? "bg-purple-500/25 border-purple-400/50 text-white shadow-sm shadow-purple-500/20"
-                        : "bg-white/5 hover:bg-white/15 border-white/10 text-white/80"
+                    aria-pressed={isSaved}
+                    onClick={toggleSave}
+                    className={`text-xs sm:text-sm font-semibold border px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
+                      isSaved
+                        ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
+                        : "bg-white/5 hover:bg-white/15 border-white/10 text-white/75"
                     }`}
                   >
-                    <span>{emoji}</span>
-                    <span>{count}</span>
+                    {isSaved ? "🔖 Saved" : "🔖 Save"}
                   </button>
-                );
-              })}
-            </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={isSaved}
-                onClick={toggleSave}
-                className={`text-xs sm:text-sm font-semibold border px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
-                  isSaved
-                    ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
-                    : "bg-white/5 hover:bg-white/15 border-white/10 text-white/75"
-                }`}
+                  <button
+                    type="button"
+                    className="text-xs sm:text-sm font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                    onClick={() => setOpenComments(!openComments)}
+                  >
+                    💬 {commentCount}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Expandable Comments */}
+          <AnimatePresence>
+            {!readOnly && openComments && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25, ease: easeOutExpo }}
+                className="overflow-hidden"
               >
-                {isSaved ? "🔖 Saved" : "🔖 Save"}
-              </button>
+                <CommentSection
+                  postId={post.id}
+                  postOwnerId={post.user_id}
+                  currentUserId={currentUserId}
+                  onCountChange={setCommentCount}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.article>
 
-              <button
-                type="button"
-                className="text-xs sm:text-sm font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full transition cursor-pointer"
-                onClick={() => setOpenComments(!openComments)}
-              >
-                💬 {commentCount} {commentCount === 1 ? "comment" : "comments"}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Expandable Comments */}
+      {/* Fullscreen Image Lightbox */}
       <AnimatePresence>
-        {!readOnly && openComments && (
+        {lightboxOpen && post.image_url && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: easeOutExpo }}
-            className="overflow-hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxOpen(false)}
+            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
           >
-            <CommentSection
-              postId={post.id}
-              postOwnerId={post.user_id}
-              currentUserId={currentUserId}
-              onCountChange={setCommentCount}
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              className="fixed top-4 right-4 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              ✕ Close
+            </button>
+            <img
+              src={post.image_url}
+              alt="Full post"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[85dvh] max-w-full rounded-2xl object-contain shadow-2xl"
             />
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.article>
+    </>
   );
 }

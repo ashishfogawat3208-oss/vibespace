@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { easeOutExpo } from "@/components/MotionPrimitives";
+import { getChatTheme, type ChatTheme } from "@/lib/chatThemes";
 
 export type MessageReaction = {
   id?: number;
@@ -37,6 +38,7 @@ type Props = {
   message: ChatMessage;
   isOwn: boolean;
   currentUserId: string;
+  theme?: ChatTheme;
   onReplyClick?: () => void;
   onToggleReaction?: (emoji: string) => void;
 };
@@ -45,9 +47,11 @@ export default function ChatBubble({
   message,
   isOwn,
   currentUserId,
+  theme,
   onReplyClick,
   onToggleReaction,
 }: Props) {
+  const activeTheme = theme || getChatTheme();
   const mediaSrc = message.media_url || message.image_url;
   const mediaKind =
     message.media_type || (message.image_url ? "image" : null);
@@ -76,17 +80,17 @@ export default function ChatBubble({
       <div
         className={`max-w-full rounded-2xl px-4 py-3 shadow-lg ${
           isOwn
-            ? "bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white rounded-br-sm"
-            : "bg-white/10 border border-white/10 text-white rounded-bl-sm"
+            ? `${activeTheme.ownBubble} rounded-br-sm`
+            : `${activeTheme.otherBubble} rounded-bl-sm`
         }`}
       >
         {message.reply && (
           <button
             type="button"
             onClick={onReplyClick}
-            className="mb-2.5 w-full rounded-xl border-l-4 border-purple-300 bg-black/25 px-3 py-2 text-left transition hover:bg-black/35 cursor-pointer"
+            className={`mb-2.5 w-full rounded-xl border-l-4 ${activeTheme.replyBorder} bg-black/25 px-3 py-2 text-left transition hover:bg-black/35 cursor-pointer`}
           >
-            <div className="text-[11px] font-semibold text-purple-200">
+            <div className={`text-[11px] font-semibold ${activeTheme.accentText}`}>
               ↩ Reply
             </div>
             <div className="truncate text-xs opacity-80">
@@ -120,7 +124,7 @@ export default function ChatBubble({
 
         {mediaSrc && mediaKind === "audio" && (
           <div className="mb-2 rounded-xl bg-black/30 border border-white/10 p-2">
-            <div className="text-[11px] text-white/70 mb-1 flex items-center gap-1.5">
+            <div className="text-[11px] opacity-80 mb-1 flex items-center gap-1.5">
               <span>🎙️</span>
               <span>Voice note</span>
             </div>

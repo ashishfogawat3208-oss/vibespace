@@ -15,8 +15,10 @@ import ChatInput, {
   type SelectedChatMedia,
 } from "@/components/chat/ChatInput";
 import MessageMenu from "@/components/chat/MessageMenu";
+import ChatThemeModal from "@/components/chat/ChatThemeModal";
 import { getSafeUser, supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
+import { getChatTheme, type ChatPattern } from "@/lib/chatThemes";
 import { FadeIn } from "@/components/MotionPrimitives";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
@@ -70,6 +72,12 @@ function ChatContent() {
   const [otherTyping, setOtherTyping] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  // Chat theme state
+  const [themeId, setThemeId] = useState("midnight-violet");
+  const [pattern, setPattern] = useState<ChatPattern>("glow");
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [savingTheme, setSavingTheme] = useState(false);
+
   const bottomRef = useRef<HTMLDivElement>(null);
   const roomChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(
     null
@@ -106,6 +114,26 @@ function ChatContent() {
     [otherUser]
   );
 
+  const loadTheme = useCallback(
+    async (uid: string) => {
+      if (!uid || !otherUser) return;
+      const [userA, userB] = [uid, otherUser].sort();
+      const pairKey = `${userA}:${userB}`;
+
+      const { data } = await supabase
+        .from("chat_themes")
+        .select("theme_id, pattern")
+        .eq("pair_key", pairKey)
+        .single();
+
+      if (data) {
+        setThemeId(data.theme_id);
+        setPattern((data.pattern as ChatPattern) || "glow");
+      }
+    },
+    [otherUser]
+  );
+
   const loadMessages = useCallback(async () => {
     try {
       const user = await getSafeUser();
@@ -127,6 +155,7 @@ function ChatContent() {
           .select("id,username,avatar")
           .eq("id", otherUser)
           .single(),
+        loadTheme(user.id),
       ]);
 
       if (profileData) {
@@ -156,7 +185,7 @@ function ChatContent() {
     } finally {
       setLoading(false);
     }
-  }, [markSeen, otherUser]);
+  }, [loadTheme, markSeen, otherUser]);
 
   useEffect(() => {
     loadMessages();
@@ -187,8 +216,9 @@ function ChatContent() {
   useEffect(() => {
     if (!userId || !otherUser) return;
 
-    const pairKey = [userId, otherUser].sort().join("-");
-    const roomChannel = supabase.channel(`dm-room-${pairKey}`, {
+    const [userA, userB] = [userId, otherUser].sort();
+    const pairKey = `${userA}:${userB}`;
+    const roomChannel = supabase.channel(`dm-room-${userA}-${userB}`, {
       config: { presence: { key: userId } },
     });
 
@@ -206,6 +236,23 @@ function ChatContent() {
           }, 2600);
         }
       })
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "chat_themes",
+          filter: `pair_key=eq.${pairKey}`,
+        },
+        (payload) => {
+          const next = payload.new as {
+            theme_id?: string;
+            pattern?: ChatPattern;
+          };
+          if (next?.theme_id) setThemeId(next.theme_id);
+          if (next?.pattern) setPattern(next.pattern);
+        }
+      )
       .subscribe(async (status) => {
         if (status === "SUBSCRIBED") {
           await roomChannel.track({ online_at: new Date().toISOString() });
@@ -231,6 +278,37 @@ function ChatContent() {
       payload: { senderId: userId },
     });
   }, [userId]);
+
+  const saveThemeSettings = async (
+    nextThemeId: string,
+    nextPattern: ChatPattern
+  ) => {
+    if (!userId || !otherUser) return;
+    setThemeId(nextThemeId);
+    setPattern(nextPattern);
+    setSavingTheme(true);
+
+    const [userA, userB] = [userId, otherUser].sort();
+    const pairKey = `${userA}:${userB}`;
+
+    const { error } = await supabase.from("chat_themes").upsert(
+      {
+        pair_key: pairKey,
+        user_a: userA,
+        user_b: userB,
+        theme_id: nextThemeId,
+        pattern: nextPattern,
+        updated_by: userId,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "pair_key" }
+    );
+
+    if (error) {
+      setChatError(error.message);
+    }
+    setSavingTheme(false);
+  };
 
   async function uploadMedia(file: File, currentUserId: string) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -462,6 +540,14 @@ function ChatContent() {
     }
   }
 
+  const activeTheme = getChatTheme(themeId);
+  const patternClass =
+    pattern === "dots"
+      ? "chat-pattern-dots"
+      : pattern === "grid"
+      ? "chat-pattern-grid"
+      : "";
+
   const unsendingMessage =
     unsendingId !== null ? messages.find((m) => m.id === unsendingId) : null;
 
@@ -471,7 +557,9 @@ function ChatContent() {
         <Navbar />
 
         <FadeIn>
-          <div className="glass-card rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3">
+          <div
+            className={`glass-card rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3 ${activeTheme.headerBorder}`}
+          >
             <div className="flex items-center gap-3 min-w-0">
               <Link
                 href="/messages"
@@ -497,7 +585,7 @@ function ChatContent() {
                   <p
                     className={`text-[11px] ${
                       otherTyping
-                        ? "text-purple-300 font-medium"
+                        ? `${activeTheme.accentText} font-medium`
                         : otherOnline
                         ? "text-emerald-300"
                         : "text-white/45"
@@ -513,16 +601,45 @@ function ChatContent() {
               </Link>
             </div>
 
-            <Link
-              href={`/user/${otherUser}`}
-              className="text-xs font-semibold text-purple-300 bg-purple-500/15 border border-purple-400/25 px-3 py-1.5 rounded-full hover:bg-purple-500/25 transition shrink-0"
-            >
-              Profile
-            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setThemeModalOpen(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+              >
+                <span>🎨</span>
+                <span className="hidden sm:inline">Theme</span>
+              </button>
+
+              <Link
+                href={`/user/${otherUser}`}
+                className={`text-xs font-semibold bg-white/10 hover:bg-white/15 border ${activeTheme.headerBorder} ${activeTheme.accentText} px-3 py-1.5 rounded-full transition`}
+              >
+                Profile
+              </Link>
+            </div>
           </div>
         </FadeIn>
 
-        <div className="glass-card rounded-3xl p-4 sm:p-6 h-[56dvh] sm:h-[60dvh] overflow-y-auto flex flex-col">
+        {/* Themed Messages Window */}
+        <div
+          style={{
+            background:
+              pattern === "none" ? "rgba(10, 10, 16, 0.85)" : activeTheme.windowGradient,
+          }}
+          className={`rounded-3xl border ${activeTheme.headerBorder} p-4 sm:p-6 h-[56dvh] sm:h-[60dvh] overflow-y-auto flex flex-col shadow-2xl transition-all duration-300 ${patternClass}`}
+        >
+          {/* Active Theme Pill */}
+          <div className="flex justify-center mb-4">
+            <button
+              type="button"
+              onClick={() => setThemeModalOpen(true)}
+              className="rounded-full bg-black/35 hover:bg-black/55 border border-white/10 px-3 py-1 text-[11px] text-white/60 hover:text-white transition cursor-pointer"
+            >
+              {activeTheme.emoji} {activeTheme.name} theme · Tap to customize
+            </button>
+          </div>
+
           {loading ? (
             <div className="space-y-3 my-auto">
               {[1, 2, 3].map((i) => (
@@ -535,8 +652,8 @@ function ChatContent() {
               ))}
             </div>
           ) : messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center text-white/45 gap-2">
-              <span className="text-3xl">👋</span>
+            <div className="h-full flex flex-col items-center justify-center text-center text-white/50 gap-2">
+              <span className="text-3xl">{activeTheme.emoji}</span>
               <p className="text-sm sm:text-base">
                 Start your conversation with{" "}
                 {otherProfile?.username || "this user"}
@@ -546,9 +663,7 @@ function ChatContent() {
             messages.map((msg) => {
               const isOwn = msg.sender_id === userId;
               const minsLeft = getRemainingMinutes(msg.created_at, nowMs);
-              const canEdit = Boolean(
-                isOwn && msg.message && minsLeft > 0
-              );
+              const canEdit = Boolean(isOwn && msg.message && minsLeft > 0);
 
               return (
                 <div
@@ -587,6 +702,7 @@ function ChatContent() {
                       message={msg}
                       isOwn={isOwn}
                       currentUserId={userId}
+                      theme={activeTheme}
                       onToggleReaction={(emoji) =>
                         toggleReaction(msg.id, emoji)
                       }
@@ -638,11 +754,13 @@ function ChatContent() {
                 exit={{ opacity: 0, y: 6 }}
                 className="flex justify-start mb-2"
               >
-                <div className="rounded-2xl rounded-bl-sm bg-white/10 border border-white/10 px-4 py-2.5 text-xs text-purple-200 flex items-center gap-2">
+                <div
+                  className={`rounded-2xl rounded-bl-sm px-4 py-2.5 text-xs ${activeTheme.otherBubble} ${activeTheme.accentText} flex items-center gap-2`}
+                >
                   <span className="flex gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-purple-300 animate-bounce [animation-delay:-0.3s]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-purple-300 animate-bounce [animation-delay:-0.15s]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-purple-300 animate-bounce" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.3s]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.15s]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-current animate-bounce" />
                   </span>
                   <span>{otherProfile?.username || "User"} is typing</span>
                 </div>
@@ -700,6 +818,7 @@ function ChatContent() {
                   Save
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setEditingMsg(null);
                     setEditText("");
@@ -727,12 +846,14 @@ function ChatContent() {
               </span>
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => confirmUnsend(unsendingMessage)}
                   className="bg-red-500 hover:bg-red-400 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   Unsend
                 </button>
                 <button
+                  type="button"
                   onClick={() => setUnsendingId(null)}
                   className="bg-white/10 px-3 py-1.5 rounded-xl text-xs cursor-pointer"
                 >
@@ -749,8 +870,19 @@ function ChatContent() {
           sending={sending}
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
+          sendButtonClass={activeTheme.sendButton}
         />
       </div>
+
+      <ChatThemeModal
+        open={themeModalOpen}
+        activeThemeId={themeId}
+        activePattern={pattern}
+        saving={savingTheme}
+        onSelectTheme={(id) => saveThemeSettings(id, pattern)}
+        onSelectPattern={(pat) => saveThemeSettings(themeId, pat)}
+        onClose={() => setThemeModalOpen(false)}
+      />
     </main>
   );
 }

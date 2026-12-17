@@ -2,41 +2,67 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import type { User } from "@supabase/supabase-js";
 import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
+import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
 import Avatar from "@/components/Avatar";
 import {
   FadeIn,
   StaggerContainer,
   StaggerItem,
-  springSnappy,
 } from "@/components/MotionPrimitives";
 
-const moods = [
-  "💔 Heartbroken",
-  "😌 Peaceful",
-  "🔥 Motivated",
-  "🌙 Midnight Thoughts",
-  "😂 Funny",
-  "😤 Frustrated",
-];
+const moodShowcase: Record<
+  Mood,
+  { author: string; text: string; stats: string }
+> = {
+  "🌙 Midnight Thoughts": {
+    author: "Aarav · 2:14 AM",
+    text: "City lights, lo-fi beats, and finally feeling at peace with how fast this year moved.",
+    stats: "❤️ 84 · 🔥 29 · 🌙 46",
+  },
+  "🔥 Motivated": {
+    author: "Maya · 7:40 AM",
+    text: "Day 12 of showing up before everyone else wakes up. Small wins stack fast.",
+    stats: "🔥 112 · ❤️ 61 · 🫂 19",
+  },
+  "😌 Peaceful": {
+    author: "Kabir · Golden Hour",
+    text: "Phone on silent, chai on the balcony, watching the sky turn violet.",
+    stats: "❤️ 95 · 🌙 31 · 🫂 24",
+  },
+  "😂 Funny": {
+    author: "Riya · 5 mins ago",
+    text: "Told myself 'one quick nap' and woke up wondering what century it was.",
+    stats: "😂 143 · ❤️ 72 · 🔥 18",
+  },
+  "💔 Heartbroken": {
+    author: "Anonymous Vibe",
+    text: "Crazy how someone goes from your daily notification to a stranger you scroll past.",
+    stats: "🫂 98 · ❤️ 64 · 😭 41",
+  },
+  "😤 Frustrated": {
+    author: "Dev · Late Night",
+    text: "Fixed one bug, unlocked three secret boss bugs. We go again tomorrow.",
+    stats: "🫂 53 · 🔥 28 · 😂 34",
+  },
+};
 
 const highlights = [
   {
     icon: "🎭",
-    title: "Mood-First Posts",
-    desc: "Tag every post with how you actually feel and filter trending vibes by mood.",
+    title: "Mood-Coded Feeds",
+    desc: "Every vibe carries its own mood aura. Filter For You, Following, and Trending moods effortlessly.",
   },
   {
-    icon: "📸",
-    title: "Visual Moments",
-    desc: "Upload photos directly to your feed or drop snapshots right inside chats.",
+    icon: "🎨",
+    title: "Custom DM Themes",
+    desc: "Personalize every 1-on-1 chat with 8 luxury themes, custom wallpapers, voice notes, and 1-min video clips.",
   },
   {
     icon: "⚡",
-    title: "Realtime DMs",
-    desc: "Instant replies, edits, seen receipts, and live feed updates powered by Supabase.",
+    title: "Realtime Everything",
+    desc: "Live typing indicators, online presence, instant reactions, 15-min edit windows, and saved bookmarks.",
   },
 ];
 
@@ -44,6 +70,7 @@ export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [activeMood, setActiveMood] = useState<Mood>("🌙 Midnight Thoughts");
 
   useEffect(() => {
     let active = true;
@@ -119,44 +146,79 @@ export default function HomePage() {
   const displayName =
     user?.user_metadata?.full_name || user?.email || "Vibe Explorer";
 
+  const activeShowcase = moodShowcase[activeMood];
+  const activeMoodStyle = getMoodStyle(activeMood);
+
   return (
     <main className="min-h-dvh flex flex-col justify-center px-4 sm:px-6 py-12 sm:py-16">
-      <div className="max-w-4xl mx-auto w-full text-center">
+      <div className="max-w-5xl mx-auto w-full text-center">
         <FadeIn>
           <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-1.5 text-xs sm:text-sm font-medium text-purple-200 mb-6">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Your mood-driven social space</span>
+            <span>Your mood-driven social universe</span>
           </div>
 
-          <h1 className="text-5xl sm:text-7xl font-black tracking-tight mb-5">
+          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight mb-5 leading-[1.03]">
             <span className="bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent">
               VibeSpace
             </span>{" "}
             <span className="inline-block">✨</span>
           </h1>
 
-          <p className="text-lg sm:text-2xl text-white/75 mb-3 max-w-xl mx-auto">
-            Share your vibes without fear.
+          <p className="text-lg sm:text-2xl text-white/80 mb-3 max-w-2xl mx-auto font-medium">
+            Share real moods. Connect in custom-themed chats.
           </p>
 
           <p className="text-sm sm:text-base text-white/45 mb-8 max-w-lg mx-auto">
-            Express emotions, share moments with friends, and discover trending moods in real time.
+            Tap any mood below to preview the feed, or sign in with Google to post, react, and message in real time.
           </p>
         </FadeIn>
 
-        <StaggerContainer className="flex justify-center gap-2 sm:gap-3 flex-wrap mb-10">
-          {moods.map((mood) => (
-            <StaggerItem key={mood}>
-              <motion.span
-                whileHover={{ y: -3, scale: 1.05 }}
-                transition={springSnappy}
-                className="inline-block glass-card px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm text-white/85 cursor-default"
-              >
-                {mood}
-              </motion.span>
-            </StaggerItem>
-          ))}
-        </StaggerContainer>
+        {/* Interactive Mood Selector + Live Preview Card */}
+        <FadeIn delay={0.08}>
+          <div className="flex justify-center gap-2 sm:gap-2.5 flex-wrap mb-6">
+            {MOOD_OPTIONS.map((mood) => {
+              const active = activeMood === mood;
+              const style = getMoodStyle(mood);
+              return (
+                <button
+                  key={mood}
+                  type="button"
+                  onClick={() => setActiveMood(mood)}
+                  className={`px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium border active:scale-95 transition cursor-pointer ${
+                    active
+                      ? style.activePill
+                      : "glass-card text-white/75 hover:text-white"
+                  }`}
+                >
+                  {mood}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 max-w-xl mx-auto mb-10 text-left relative overflow-hidden">
+            <div
+              className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${activeMoodStyle.cardGlow}`}
+            />
+            <div className="relative">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span
+                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${activeMoodStyle.badge}`}
+                >
+                  {activeMood}
+                </span>
+                <span className="text-xs text-white/45">
+                  {activeShowcase.author}
+                </span>
+              </div>
+              <p className="text-sm sm:text-base text-white/95 leading-relaxed mb-3">
+                &ldquo;{activeShowcase.text}&rdquo;
+              </p>
+              <div className="text-xs text-white/50">{activeShowcase.stats}</div>
+            </div>
+          </div>
+        </FadeIn>
 
         <FadeIn delay={0.15}>
           {authError && (
@@ -211,6 +273,7 @@ export default function HomePage() {
               </div>
 
               <button
+                type="button"
                 onClick={logout}
                 className="mt-4 text-xs text-red-300/80 hover:text-red-300 underline-offset-4 hover:underline cursor-pointer"
               >
@@ -248,17 +311,17 @@ export default function HomePage() {
         <StaggerContainer className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left mt-4">
           {highlights.map((item) => (
             <StaggerItem key={item.title}>
-              <motion.div
-                whileHover={{ y: -4 }}
-                transition={springSnappy}
-                className="glass-card glass-card-hover rounded-2xl p-5 h-full"
-              >
-                <div className="text-2xl mb-3">{item.icon}</div>
-                <h3 className="font-bold text-base mb-1">{item.title}</h3>
+              <div className="glass-card glass-card-hover rounded-3xl p-6 h-full">
+                <div className="h-11 w-11 rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-2xl mb-4">
+                  {item.icon}
+                </div>
+                <h3 className="font-bold text-base sm:text-lg mb-1.5">
+                  {item.title}
+                </h3>
                 <p className="text-sm text-white/55 leading-relaxed">
                   {item.desc}
                 </p>
-              </motion.div>
+              </div>
             </StaggerItem>
           ))}
         </StaggerContainer>

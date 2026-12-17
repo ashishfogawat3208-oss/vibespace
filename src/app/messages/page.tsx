@@ -2,16 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { getSafeUser, supabase } from "@/lib/supabase";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
-import { getSafeUser, supabase } from "@/lib/supabase";
 import {
   FadeIn,
   StaggerContainer,
   StaggerItem,
-  springSnappy,
 } from "@/components/MotionPrimitives";
 
 type Conversation = {
@@ -37,6 +35,7 @@ export default function MessagesPage() {
 
 function MessagesContent() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
 
   const loadConversations = useCallback(async () => {
@@ -56,41 +55,41 @@ function MessagesContent() {
         return;
       }
 
-    const latestByUser = new Map<
-      string,
-      { lastMessage: string; createdAt: string; unreadCount: number }
-    >();
+      const latestByUser = new Map<
+        string,
+        { lastMessage: string; createdAt: string; unreadCount: number }
+      >();
 
-    for (const msg of messages) {
-      if (msg.deleted) continue;
-      const otherUser =
-        msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
+      for (const msg of messages) {
+        if (msg.deleted) continue;
+        const otherUser =
+          msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
 
-      const isUnread = msg.receiver_id === user.id && !msg.seen;
+        const isUnread = msg.receiver_id === user.id && !msg.seen;
 
-      const existing = latestByUser.get(otherUser);
-      if (existing) {
-        if (isUnread) existing.unreadCount += 1;
-        continue;
+        const existing = latestByUser.get(otherUser);
+        if (existing) {
+          if (isUnread) existing.unreadCount += 1;
+          continue;
+        }
+
+        const mediaPreview =
+          msg.media_type === "video"
+            ? "🎬 Video"
+            : msg.media_type === "audio"
+            ? "🎙️ Voice note"
+            : msg.media_url || msg.image_url
+            ? "📷 Photo"
+            : "";
+
+        latestByUser.set(otherUser, {
+          lastMessage: msg.message || mediaPreview,
+          createdAt: msg.created_at,
+          unreadCount: isUnread ? 1 : 0,
+        });
       }
 
-      const mediaPreview =
-        msg.media_type === "video"
-          ? "🎬 Video"
-          : msg.media_type === "audio"
-          ? "🎙️ Voice note"
-          : msg.media_url || msg.image_url
-          ? "📷 Photo"
-          : "";
-
-      latestByUser.set(otherUser, {
-        lastMessage: msg.message || mediaPreview,
-        createdAt: msg.created_at,
-        unreadCount: isUnread ? 1 : 0,
-      });
-    }
-
-    const otherIds = Array.from(latestByUser.keys());
+      const otherIds = Array.from(latestByUser.keys());
       if (otherIds.length === 0) {
         setConversations([]);
         return;
@@ -139,28 +138,48 @@ function MessagesContent() {
     };
   }, [loadConversations]);
 
+  const filteredChats = filter.trim()
+    ? conversations.filter((c) =>
+        c.username.toLowerCase().includes(filter.trim().toLowerCase())
+      )
+    : conversations;
+
   return (
     <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 
         <FadeIn>
-          <div className="flex items-center justify-between gap-4 mb-8">
+          <div className="flex items-center justify-between gap-4 mb-6">
             <div>
               <h1 className="text-3xl sm:text-5xl font-black mb-1">
                 💬 Messages
               </h1>
               <p className="text-sm sm:text-base text-white/50">
-                Your direct conversations in real time.
+                Realtime DMs with voice notes, clips, and custom chat themes.
               </p>
             </div>
             <Link
               href="/search"
-              className="bg-white/10 hover:bg-white/15 border border-white/10 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition shrink-0"
+              className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-purple-500/20 transition shrink-0"
             >
               + New Chat
             </Link>
           </div>
+
+          {conversations.length > 0 && (
+            <div className="relative mb-6">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none">
+                🔎
+              </span>
+              <input
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter conversations..."
+                className="w-full glass-card rounded-2xl pl-11 pr-4 py-3.5 text-sm placeholder:text-white/35 focus:border-purple-400/60 outline-none"
+              />
+            </div>
+          )}
         </FadeIn>
 
         {loading ? (
@@ -178,26 +197,30 @@ function MessagesContent() {
               </div>
             ))}
           </div>
-        ) : conversations.length === 0 ? (
+        ) : filteredChats.length === 0 ? (
           <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
             <div className="text-4xl">💬</div>
-            <p className="text-white/55">No conversations yet.</p>
-            <Link
-              href="/search"
-              className="inline-block bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-xl text-sm font-semibold transition"
-            >
-              Find someone to message
-            </Link>
+            <p className="text-white/55">
+              {conversations.length === 0
+                ? "No conversations yet."
+                : "No chats match that name."}
+            </p>
+            {conversations.length === 0 && (
+              <Link
+                href="/search"
+                className="inline-block bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-xl text-sm font-semibold transition"
+              >
+                Find someone to message
+              </Link>
+            )}
           </FadeIn>
         ) : (
           <StaggerContainer className="space-y-3">
-            {conversations.map((chat) => (
+            {filteredChats.map((chat) => (
               <StaggerItem key={chat.id}>
                 <Link href={`/messages/${chat.id}`}>
-                  <motion.div
-                    whileHover={{ x: 4 }}
-                    transition={springSnappy}
-                    className={`glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4 ${
+                  <div
+                    className={`glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4 active:scale-[0.99] transition ${
                       chat.unreadCount > 0
                         ? "border-purple-400/45 bg-purple-500/10"
                         : ""
@@ -240,7 +263,7 @@ function MessagesContent() {
                         <div className="text-xs text-purple-300">Open →</div>
                       )}
                     </div>
-                  </motion.div>
+                  </div>
                 </Link>
               </StaggerItem>
             ))}

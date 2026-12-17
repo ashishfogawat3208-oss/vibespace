@@ -2,23 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { getSafeUser, supabase } from "@/lib/supabase";
+import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
-import { FadeIn, springSnappy } from "@/components/MotionPrimitives";
+import { FadeIn } from "@/components/MotionPrimitives";
 
 const GUEST_PREVIEW_LIMIT = 6;
-
-const moodOptions = [
-  "All",
-  "💔 Heartbroken",
-  "😌 Peaceful",
-  "🔥 Motivated",
-  "🌙 Midnight Thoughts",
-  "😂 Funny",
-  "😤 Frustrated",
-];
+const exploreMoods = ["All", ...MOOD_OPTIONS];
 
 export default function ExplorePage() {
   const [posts, setPosts] = useState<FeedPostItem[]>([]);
@@ -90,14 +82,22 @@ export default function ExplorePage() {
         <Navbar />
 
         <FadeIn>
-          <h1 className="text-3xl sm:text-5xl font-black mb-2">
-            Trending Vibes 📈
-          </h1>
-          <p className="text-sm sm:text-base text-white/50 mb-6">
-            {isGuest
-              ? "Limited read-only preview — sign in with Google for full access."
-              : "Discover, like, save, and comment on the top vibes across VibeSpace."}
-          </p>
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-purple-500/15 border border-purple-400/25 px-3 py-1 text-xs font-semibold text-purple-200 mb-3">
+                <span>🔥</span>
+                <span>Live Community Pulse</span>
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-1.5">
+                Trending Vibes
+              </h1>
+              <p className="text-sm sm:text-base text-white/50">
+                {isGuest
+                  ? "Limited read-only preview — sign in with Google for full access."
+                  : "Discover, like, save, and comment on the top vibes across VibeSpace."}
+              </p>
+            </div>
+          </div>
 
           {isGuest && (
             <div className="glass-card rounded-2xl border-purple-400/35 bg-purple-500/10 p-4 sm:p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -120,25 +120,20 @@ export default function ExplorePage() {
 
           {!isGuest && (
             <div className="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-2 mb-8">
-              {moodOptions.map((mood) => {
+              {exploreMoods.map((mood) => {
                 const active = selectedMood === mood;
+                const style = getMoodStyle(mood);
                 return (
                   <button
                     key={mood}
+                    type="button"
                     onClick={() => setSelectedMood(mood)}
-                    className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap border transition cursor-pointer ${
+                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap border active:scale-95 transition cursor-pointer ${
                       active
-                        ? "border-purple-400/50 text-white"
+                        ? style.activePill
                         : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="explore-mood-pill"
-                        transition={springSnappy}
-                        className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 -z-10 shadow-lg shadow-purple-500/25"
-                      />
-                    )}
                     {mood}
                   </button>
                 );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
+import VibeLogo from "@/components/VibeLogo";
 import {
   FadeIn,
   StaggerContainer,
@@ -126,9 +127,7 @@ export default function LoginPage() {
             <div className="absolute -top-20 -right-20 h-44 w-44 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
 
             <div className="flex items-center gap-3 mb-6">
-              <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xl shadow-lg shadow-purple-500/30">
-                ✨
-              </div>
+              <VibeLogo size={44} className="rounded-2xl shadow-lg shadow-purple-500/25 shrink-0" />
               <div>
                 <h2 className="text-2xl font-black">Welcome back</h2>
                 <p className="text-sm text-white/55">

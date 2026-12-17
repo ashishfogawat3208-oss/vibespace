@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bgGrad" cx="30%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#1b1033" />
+      <stop offset="55%" stop-color="#0b0816" />
+      <stop offset="100%" stop-color="#050508" />
+    </radialGradient>
+    <linearGradient id="vibeGrad" x1="110" y1="120" x2="410" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c084fc" />
+      <stop offset="50%" stop-color="#e879f9" />
+      <stop offset="100%" stop-color="#ec4899" />
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="76" y1="76" x2="436" y2="436" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#ec4899" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.7" />
+    </linearGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep obsidian base -->
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)" />
+
+  <!-- Subtle ambient glow -->
+  <circle cx="256" cy="256" r="168" fill="#a855f7" fill-opacity="0.12" />
+
+  <!-- Outer cosmic aura ring -->
+  <circle cx="256" cy="256" r="166" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="760 110" />
+
+  <!-- Stylized V + Cosmic Wave emblem -->
+  <g filter="url(#softGlow)">
+    <path
+      d="M156 178L238 342C245.5 357 266.5 357 274 342L356 178"
+      stroke="url(#vibeGrad)"
+      stroke-width="34"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Floating spark / vibe star -->
+    <path
+      d="M366 112L375 135L398 144L375 153L366 176L357 153L334 144L357 135L366 112Z"
+      fill="#f472b6"
+    />
+    <circle cx="150" cy="316" r="12" fill="#c084fc" />
+  </g>
+</svg>

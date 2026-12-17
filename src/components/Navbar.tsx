@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { getSafeUser, supabase } from "@/lib/supabase";
 import { springSnappy } from "@/components/MotionPrimitives";
+import VibeLogo from "@/components/VibeLogo";
 
 type NavItem = {
   href: string;
@@ -167,9 +168,7 @@ export default function Navbar() {
             href="/"
             className="flex items-center gap-2 text-lg sm:text-xl font-black tracking-tight text-white hover:opacity-90 transition shrink-0"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 text-sm shadow-lg shadow-purple-500/30">
-              ✨
-            </span>
+            <VibeLogo size={32} className="rounded-xl shadow-lg shadow-purple-500/25 shrink-0" />
             <span className="bg-gradient-to-r from-white via-purple-100 to-purple-300 bg-clip-text text-transparent">
               VibeSpace
             </span>

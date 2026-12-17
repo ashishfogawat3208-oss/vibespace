@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Capacitor } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
 import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
@@ -304,6 +305,15 @@ export default function HomePage() {
               >
                 Explore Preview (Read-Only) →
               </Link>
+
+              {!Capacitor.isNativePlatform() && (
+                <a
+                  href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
+                  className="w-full sm:w-auto border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
+                >
+                  📲 Download Android APK
+                </a>
+              )}
             </div>
           )}
         </FadeIn>

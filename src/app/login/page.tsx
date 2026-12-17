@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
 import { motion } from "framer-motion";
 import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
 import VibeLogo from "@/components/VibeLogo";
@@ -192,6 +193,16 @@ export default function LoginPage() {
               <span>📈</span>
               <span>Explore Trending (Limited Read-Only)</span>
             </Link>
+
+            {!Capacitor.isNativePlatform() && (
+              <a
+                href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
+                className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 py-3 text-sm font-semibold text-purple-200 hover:bg-purple-500/20 transition"
+              >
+                <span>📲</span>
+                <span>Download Android App (.apk)</span>
+              </a>
+            )}
 
             <p className="mt-6 text-center text-xs text-white/40">
               One-click Google sign-in creates your VibeSpace profile automatically.

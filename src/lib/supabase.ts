@@ -1,4 +1,6 @@
 import { createClient, type User } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
 
 export const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,12 +39,34 @@ export async function getSafeUser(timeoutMs = 2000): Promise<User | null> {
 
 /**
  * Starts Google OAuth with `prompt: "select_account"` so Google always
- * shows the Gmail account picker on both desktop and mobile.
+ * shows the Gmail account picker. On native Android (Capacitor), uses Chrome
+ * Custom Tabs + deep link (`com.vibespace.app://auth-callback`) because Google
+ * blocks OAuth inside embedded WebViews.
  */
 export async function startGoogleSignIn(redirectPath = "/post"): Promise<{
   error: string | null;
 }> {
   try {
+    if (Capacitor.isNativePlatform()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: "com.vibespace.app://auth-callback",
+          skipBrowserRedirect: true,
+          queryParams: {
+            prompt: "select_account",
+            access_type: "offline",
+          },
+        },
+      });
+
+      if (error) return { error: error.message };
+      if (data?.url) {
+        await Browser.open({ url: data.url });
+      }
+      return { error: null };
+    }
+
     const redirectTo = `${window.location.origin}${redirectPath}`;
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",

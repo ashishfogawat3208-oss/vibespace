@@ -3,6 +3,7 @@ import { Space_Grotesk } from "next/font/google";
 import { AmbientBackdrop, MotionProvider } from "@/components/MotionPrimitives";
 import BootSplash from "@/components/BootSplash";
 import InstallAppBanner from "@/components/InstallAppBanner";
+import NativeDeepLinkHandler from "@/components/NativeDeepLinkHandler";
 import "./globals.css";
 
 const space = Space_Grotesk({
@@ -44,6 +45,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${space.className} antialiased relative`}>
         <MotionProvider>
+          <NativeDeepLinkHandler />
           <BootSplash />
           <AmbientBackdrop />
           <div className="relative z-10 min-h-dvh">{children}</div>

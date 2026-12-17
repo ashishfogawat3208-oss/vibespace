@@ -1,6 +1,6 @@
 "use client";
 
-import { MotionConfig, motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import type { ReactNode } from "react";
 
 export const springSnappy = {
@@ -19,15 +19,21 @@ export function AmbientBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden hidden md:block"
     >
-      {/* Lightweight mobile-safe ambient glow */}
-      <div className="absolute -top-32 -left-24 h-72 w-72 sm:h-[26rem] sm:w-[26rem] rounded-full bg-purple-600/20 blur-[72px] sm:blur-[110px]" />
-      <div className="hidden sm:block absolute -bottom-32 -right-24 h-[26rem] w-[26rem] rounded-full bg-pink-600/15 blur-[115px]" />
-      <motion.div
-        animate={{ opacity: [0.35, 0.6, 0.35] }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-        className="hidden md:block absolute top-1/3 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-fuchsia-600/10 blur-[120px]"
+      <div
+        className="absolute -top-36 -left-24 h-[28rem] w-[28rem] rounded-full opacity-55"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(147,51,234,0.22) 0%, transparent 70%)",
+        }}
+      />
+      <div
+        className="absolute -bottom-36 -right-24 h-[28rem] w-[28rem] rounded-full opacity-50"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(219,39,119,0.18) 0%, transparent 70%)",
+        }}
       />
     </div>
   );

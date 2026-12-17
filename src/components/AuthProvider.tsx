@@ -48,16 +48,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const loadProfileFor = useCallback(async (uid: string) => {
+  const loadProfileFor = useCallback(async (targetUser: User) => {
     const { data } = await supabase
       .from("profiles")
       .select("id, username, avatar, bio")
-      .eq("id", uid)
+      .eq("id", targetUser.id)
       .single();
 
     if (data) {
       setProfile(data);
+      return;
     }
+
+    const fallbackProfile: AuthProfile = {
+      id: targetUser.id,
+      username:
+        (targetUser.user_metadata?.full_name as string | undefined) ||
+        targetUser.email ||
+        "Vibe Explorer",
+      avatar: (targetUser.user_metadata?.avatar_url as string | undefined) || "",
+      bio: "",
+    };
+
+    const { data: inserted } = await supabase
+      .from("profiles")
+      .upsert(fallbackProfile, { onConflict: "id" })
+      .select("id, username, avatar, bio")
+      .single();
+
+    setProfile(inserted || fallbackProfile);
   }, []);
 
   const loadBadgesFor = useCallback(async (uid: string) => {
@@ -84,8 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadBadgesFor, user?.id]);
 
   const refreshProfile = useCallback(async () => {
-    if (user?.id) await loadProfileFor(user.id);
-  }, [loadProfileFor, user?.id]);
+    if (user) await loadProfileFor(user);
+  }, [loadProfileFor, user]);
 
   useEffect(() => {
     let active = true;
@@ -108,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      loadProfileFor(nextUser.id);
+      loadProfileFor(nextUser);
       loadBadgesFor(nextUser.id);
 
       const scheduleBadgeSync = () => {

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
 import { vibrateTap } from "@/lib/haptics";
+import { hydratePostAuthors } from "@/lib/hydratePosts";
 import FeedPost, { type FeedPostItem } from "./FeedPost";
 import { FadeIn } from "./MotionPrimitives";
 
@@ -49,7 +50,10 @@ export default function FeedList() {
         }
 
         const { data } = await query;
-        setPosts((data as FeedPostItem[]) || []);
+        const hydrated = await hydratePostAuthors(
+          (data as FeedPostItem[]) || []
+        );
+        setPosts(hydrated);
       } finally {
         setLoading(false);
         setRefreshing(false);

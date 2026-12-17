@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { getSafeUser, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { vibrateTap } from "@/lib/haptics";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -34,14 +36,14 @@ export default function MessagesPage() {
 }
 
 function MessagesContent() {
+  const { user, authReady } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
 
   const loadConversations = useCallback(async () => {
+    if (!authReady) return;
     try {
-      const user = await getSafeUser();
-
       if (!user) return;
 
       const { data: messages } = await supabase
@@ -119,21 +121,30 @@ function MessagesContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authReady, user]);
 
   useEffect(() => {
     loadConversations();
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReload = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadConversations();
+      }, 300);
+    };
 
     const channel = supabase
       .channel("messages-inbox-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages" },
-        () => loadConversations()
+        scheduleReload
       )
       .subscribe();
 
     return () => {
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [loadConversations]);
@@ -218,7 +229,10 @@ function MessagesContent() {
           <StaggerContainer className="space-y-3">
             {filteredChats.map((chat) => (
               <StaggerItem key={chat.id}>
-                <Link href={`/messages/${chat.id}`}>
+                <Link
+                  href={`/messages/${chat.id}`}
+                  onClick={() => vibrateTap(8)}
+                >
                   <div
                     className={`glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4 active:scale-[0.99] transition ${
                       chat.unreadCount > 0

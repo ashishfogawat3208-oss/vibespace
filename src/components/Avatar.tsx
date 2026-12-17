@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type AvatarProps = {
   src?: string | null;
   name?: string | null;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
 };
 
 const sizeMap = {
+  xs: "w-6 h-6 text-[10px]",
   sm: "w-9 h-9 text-sm",
   md: "w-11 h-11 text-base",
   lg: "w-14 h-14 text-lg",
@@ -24,6 +25,11 @@ export default function Avatar({
 }: AvatarProps) {
   const [imgError, setImgError] = useState(false);
 
+  // Reset error flag whenever the avatar URL changes (e.g. Google fallback -> custom avatar)
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
   const initial = (name || "V").trim().charAt(0).toUpperCase();
   const showImage = Boolean(src && !imgError);
 
@@ -32,6 +38,8 @@ export default function Avatar({
       <img
         src={src!}
         alt={name || "avatar"}
+        referrerPolicy="no-referrer"
+        decoding="async"
         onError={() => setImgError(true)}
         className={`${sizeMap[size]} rounded-full object-cover ring-2 ring-white/15 shrink-0 ${className}`}
       />

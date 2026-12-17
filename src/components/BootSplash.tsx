@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { AnimatePresence, motion } from "framer-motion";
 import VibeLogo from "./VibeLogo";
 
@@ -9,6 +10,10 @@ export default function BootSplash() {
 
   useEffect(() => {
     try {
+      // Android APK already shows a native splash screen; skip double-splash lag
+      if (Capacitor.isNativePlatform()) {
+        return;
+      }
       if (sessionStorage.getItem("vibespace_booted")) {
         return;
       }
@@ -18,7 +23,7 @@ export default function BootSplash() {
     }
 
     const showTimer = setTimeout(() => setVisible(true), 0);
-    const hideTimer = setTimeout(() => setVisible(false), 550);
+    const hideTimer = setTimeout(() => setVisible(false), 400);
 
     return () => {
       clearTimeout(showTimer);

@@ -61,8 +61,11 @@ jobs:
         run: |
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
+            gh release edit android-latest \
+              --title "VibeSpace Android App v2.0 (Latest)" \
+              --notes "VibeSpace v2.0 Android APK with native app shell, fixed homepage profile avatars, faster navigation, and improved responsiveness."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App (Latest)" \
-              --notes "Download and install VibeSpace.apk on your Android device."
+              --title "VibeSpace Android App v2.0 (Latest)" \
+              --notes "VibeSpace v2.0 Android APK with native app shell, fixed homepage profile avatars, faster navigation, and improved responsiveness."
           fi

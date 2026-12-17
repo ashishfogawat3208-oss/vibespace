@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -51,6 +51,7 @@ export default function UserPage() {
 
 function UserProfileContent() {
   const params = useParams();
+  const router = useRouter();
   const id = params.id as string;
   const { user: authUser, authReady, refreshProfile } = useAuth();
 
@@ -607,12 +608,26 @@ function UserProfileContent() {
                       </Link>
                     </div>
                   ) : (
-                    <Link
-                      href="/post"
-                      className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-6 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/20 transition"
-                    >
-                      ➕ Create New Vibe
-                    </Link>
+                    <div className="flex flex-wrap justify-center gap-3">
+                      <Link
+                        href="/post"
+                        onClick={() => vibrateTap(8)}
+                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 active:scale-95 px-6 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/20 transition"
+                      >
+                        ➕ Create New Vibe
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          vibrateTap(12);
+                          await supabase.auth.signOut();
+                          router.replace("/");
+                        }}
+                        className="bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/25 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer"
+                      >
+                        Sign out
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

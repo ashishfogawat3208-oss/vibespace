@@ -9,6 +9,7 @@ html {
   scroll-behavior: smooth;
   color-scheme: dark;
   background-color: var(--background);
+  overscroll-behavior-y: contain;
 }
 
 body {
@@ -20,7 +21,17 @@ body {
   color: var(--foreground);
   min-height: 100dvh;
   overflow-x: clip;
+  overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.vibe-card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 340px;
 }
 
 @keyframes vibe-fade-up {
@@ -95,11 +106,23 @@ body {
   background-size: 28px 28px;
 }
 
-/* Mobile-first touch responsiveness */
+/* Mobile-first touch responsiveness & native app feel */
 button,
 a,
+nav,
 label,
-[role="button"],
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  -webkit-touch-callout: none;
+}
+
 input,
 select,
 textarea {

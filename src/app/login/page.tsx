@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { motion } from "framer-motion";
 import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
 import VibeLogo from "@/components/VibeLogo";
 import {
   FadeIn,
@@ -37,15 +38,27 @@ const sampleVibes = [
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user: authUser } = useAuth();
+  const [isNative, setIsNative] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsNative(Capacitor.isNativePlatform());
+  }, []);
+
+  useEffect(() => {
+    if (authUser) {
+      router.replace("/");
+    }
+  }, [authUser, router]);
 
   useEffect(() => {
     let active = true;
 
     getSafeUser().then((user) => {
       if (active && user) {
-        router.replace("/post");
+        router.replace("/");
       }
     });
 
@@ -53,7 +66,7 @@ export default function LoginPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active && session?.user) {
-        router.replace("/post");
+        router.replace("/");
       }
     });
 
@@ -194,13 +207,13 @@ export default function LoginPage() {
               <span>Explore Trending (Limited Read-Only)</span>
             </Link>
 
-            {!Capacitor.isNativePlatform() && (
+            {!isNative && (
               <a
                 href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
                 className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 py-3 text-sm font-semibold text-purple-200 hover:bg-purple-500/20 transition"
               >
                 <span>📲</span>
-                <span>Download Android App (.apk)</span>
+                <span>Download Android App v2.0 (.apk)</span>
               </a>
             )}
 

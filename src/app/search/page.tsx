@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
+import { hydratePostAuthors } from "@/lib/hydratePosts";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -67,7 +68,10 @@ function SearchContent() {
           .or(`text.ilike.%${trimmed}%,mood.ilike.%${trimmed}%`)
           .order("id", { ascending: false })
           .limit(25);
-        setPosts((data as FeedPostItem[]) || []);
+        const hydrated = await hydratePostAuthors(
+          (data as FeedPostItem[]) || []
+        );
+        setPosts(hydrated);
       }
     } finally {
       setLoading(false);

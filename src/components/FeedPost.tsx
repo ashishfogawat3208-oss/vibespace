@@ -287,7 +287,7 @@ export default function FeedPost({
 
   return (
     <>
-      <article className="animate-vibe-fade glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+      <article className="vibe-card-perf animate-vibe-fade glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${moodStyle.cardGlow}`}
         />

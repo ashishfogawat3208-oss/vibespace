@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { useAuth } from "@/components/AuthProvider";
 import { FadeIn } from "@/components/MotionPrimitives";
+import { hydratePostAuthors } from "@/lib/hydratePosts";
 import { supabase } from "@/lib/supabase";
 
 type SavedRow = {
@@ -58,7 +59,8 @@ function SavedContent() {
         .map((row) => row.posts)
         .filter((p): p is FeedPostItem => Boolean(p));
 
-      setPosts(items);
+      const hydrated = await hydratePostAuthors(items);
+      setPosts(hydrated);
     } finally {
       setLoading(false);
     }

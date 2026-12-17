@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { useAuth } from "@/components/AuthProvider";
 import { FadeIn } from "@/components/MotionPrimitives";
+import { hydratePostAuthors } from "@/lib/hydratePosts";
 import { supabase } from "@/lib/supabase";
 
 export default function SinglePostPage() {
@@ -48,7 +49,12 @@ function SinglePostContent() {
         .eq("id", numericId)
         .single();
 
-      setPost((data as FeedPostItem) || null);
+      if (data) {
+        const [hydrated] = await hydratePostAuthors([data as FeedPostItem]);
+        setPost(hydrated || (data as FeedPostItem));
+      } else {
+        setPost(null);
+      }
     } finally {
       setLoading(false);
     }

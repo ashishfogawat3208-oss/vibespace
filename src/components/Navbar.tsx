@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { vibrateTap } from "@/lib/haptics";
 import { useAuth } from "@/components/AuthProvider";
 import { springSnappy } from "@/components/MotionPrimitives";
+import Avatar from "@/components/Avatar";
 import VibeLogo from "@/components/VibeLogo";
 
 type NavItem = {
@@ -14,11 +15,12 @@ type NavItem = {
   label: string;
   icon: string;
   matchPrefix?: string;
+  matchAlso?: string[];
   badgeKey?: "messages" | "notifications";
 };
 
 const navItems: NavItem[] = [
-  { href: "/post", label: "Feed", icon: "✨" },
+  { href: "/post", label: "Feed", icon: "✨", matchAlso: ["/"] },
   { href: "/explore", label: "Explore", icon: "📈" },
   { href: "/saved", label: "Saved", icon: "🔖" },
   { href: "/search", label: "Search", icon: "🔎" },
@@ -44,7 +46,7 @@ const guestNavItems: NavItem[] = [
 ];
 
 const mobileDockItems: NavItem[] = [
-  { href: "/post", label: "Feed", icon: "✨" },
+  { href: "/", label: "Home", icon: "🏠", matchAlso: ["/post"] },
   { href: "/explore", label: "Explore", icon: "📈" },
   { href: "/search", label: "Search", icon: "🔎" },
   {
@@ -60,8 +62,16 @@ const mobileDockItems: NavItem[] = [
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, unreadAlerts, unreadMessages } = useAuth();
+  const { user, profile, unreadAlerts, unreadMessages } = useAuth();
   const isLoggedIn = Boolean(user);
+
+  const userName =
+    profile?.username ||
+    user?.user_metadata?.full_name ||
+    user?.email ||
+    "Me";
+  const userAvatar =
+    profile?.avatar || user?.user_metadata?.avatar_url || "";
 
   const logout = async () => {
     vibrateTap(12);
@@ -71,6 +81,7 @@ export default function Navbar() {
 
   const isActive = (item: NavItem) => {
     if (pathname === item.href) return true;
+    if (item.matchAlso?.includes(pathname)) return true;
     if (item.matchPrefix && pathname.startsWith(item.matchPrefix)) return true;
     return false;
   };
@@ -85,14 +96,15 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-3 z-40 mb-6 sm:mb-8">
-        <nav className="glass-card rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shadow-2xl shadow-black/50">
+      <header className="sticky top-0 sm:top-3 z-40 mb-5 sm:mb-8">
+        <nav className="-mx-3 sm:mx-0 bg-[#07070e]/92 sm:bg-transparent backdrop-blur-lg sm:backdrop-blur-none border-b border-white/10 sm:border-0 px-3 pt-[calc(env(safe-area-inset-top)+0.6rem)] pb-2.5 sm:p-0 sm:glass-card sm:rounded-2xl sm:px-4 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shadow-2xl shadow-black/50">
           <Link
             href="/"
+            onClick={() => vibrateTap(6)}
             className="flex items-center gap-2 text-lg sm:text-xl font-black tracking-tight text-white hover:opacity-90 transition shrink-0"
           >
             <VibeLogo
-              size={32}
+              size={30}
               className="rounded-xl shadow-lg shadow-purple-500/25 shrink-0"
             />
             <span className="bg-gradient-to-r from-white via-purple-100 to-purple-300 bg-clip-text text-transparent">
@@ -105,13 +117,14 @@ export default function Navbar() {
             {visibleDesktopItems.map((item) => {
               const active = isActive(item);
               const badge = getBadgeCount(item.badgeKey);
+              const isProfileItem = item.href === "/profile" && isLoggedIn;
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   prefetch
-                  className={`relative shrink-0 px-2 lg:px-2.5 py-2 rounded-xl text-xs lg:text-sm font-medium transition-colors whitespace-nowrap flex items-center gap-1 ${
+                  className={`relative shrink-0 px-2 lg:px-2.5 py-2 rounded-xl text-xs lg:text-sm font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                     active
                       ? "text-white"
                       : "text-white/65 hover:text-white hover:bg-white/5"
@@ -124,7 +137,11 @@ export default function Navbar() {
                       className="absolute inset-0 rounded-xl bg-gradient-to-r from-purple-500/30 to-pink-500/25 border border-purple-400/40 -z-10"
                     />
                   )}
-                  <span>{item.icon}</span>
+                  {isProfileItem ? (
+                    <Avatar src={userAvatar} name={userName} size="xs" />
+                  ) : (
+                    <span>{item.icon}</span>
+                  )}
                   <span>{item.label}</span>
                   {badge > 0 && (
                     <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white tabular-nums">
@@ -143,11 +160,12 @@ export default function Navbar() {
                 <Link
                   href="/saved"
                   prefetch
+                  onClick={() => vibrateTap(6)}
                   aria-label="Saved Posts"
-                  className={`md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition ${
+                  className={`md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition active:scale-95 ${
                     pathname === "/saved"
                       ? "bg-purple-500/25 border-purple-400/40 text-white"
-                      : "bg-white/5 border-white/10 text-white/75 hover:bg-white/10"
+                      : "bg-white/5 border-white/10 text-white/75"
                   }`}
                 >
                   🔖
@@ -156,11 +174,12 @@ export default function Navbar() {
                 <Link
                   href="/notifications"
                   prefetch
+                  onClick={() => vibrateTap(6)}
                   aria-label="Notifications"
-                  className={`relative md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition ${
+                  className={`relative md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition active:scale-95 ${
                     pathname === "/notifications"
                       ? "bg-purple-500/25 border-purple-400/40 text-white"
-                      : "bg-white/5 border-white/10 text-white/75 hover:bg-white/10"
+                      : "bg-white/5 border-white/10 text-white/75"
                   }`}
                 >
                   <span>🔔</span>
@@ -171,10 +190,21 @@ export default function Navbar() {
                   )}
                 </Link>
 
+                {/* Mobile live avatar quick-link to profile */}
+                <Link
+                  href="/profile"
+                  prefetch
+                  onClick={() => vibrateTap(6)}
+                  aria-label="Open Profile"
+                  className="md:hidden inline-flex items-center justify-center rounded-full active:scale-95 transition"
+                >
+                  <Avatar src={userAvatar} name={userName} size="sm" />
+                </Link>
+
                 <button
                   type="button"
                   onClick={logout}
-                  className="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-red-500/15 text-red-300 border border-red-500/25 hover:bg-red-500/25 active:scale-95 transition cursor-pointer"
+                  className="hidden md:inline-flex px-3.5 py-2 rounded-xl text-sm font-semibold bg-red-500/15 text-red-300 border border-red-500/25 hover:bg-red-500/25 active:scale-95 transition cursor-pointer"
                 >
                   Logout
                 </button>
@@ -182,25 +212,27 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-black hover:bg-white/90 transition"
+                onClick={() => vibrateTap(8)}
+                className="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-black hover:bg-white/90 active:scale-95 transition"
               >
-                Sign in with Google
+                Sign in
               </Link>
             )}
           </div>
         </nav>
       </header>
 
-      {/* Mobile Bottom Dock (Authenticated Users Only) */}
+      {/* Mobile Native-Style Bottom Tab Bar (Authenticated Users Only) */}
       {isLoggedIn && (
         <nav
           aria-label="Mobile Navigation"
-          className="md:hidden fixed bottom-3 inset-x-3 z-50 glass-card rounded-2xl px-2 py-1.5 shadow-2xl shadow-black/70 border border-white/15"
+          className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#07070f]/95 backdrop-blur-xl border-t border-white/10 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.4rem)] shadow-[0_-12px_32px_rgba(0,0,0,0.65)]"
         >
           <div className="grid grid-cols-5 gap-1">
             {mobileDockItems.map((item) => {
               const active = isActive(item);
               const badge = getBadgeCount(item.badgeKey);
+              const isProfileTab = item.href === "/profile";
 
               return (
                 <Link
@@ -208,19 +240,23 @@ export default function Navbar() {
                   href={item.href}
                   prefetch
                   onClick={() => vibrateTap(8)}
-                  className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                    active ? "text-white" : "text-white/55 hover:text-white/85"
+                  className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-transform active:scale-95 ${
+                    active
+                      ? "bg-purple-500/20 border border-purple-400/35 text-white"
+                      : "text-white/55 border border-transparent hover:text-white/85"
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="mobile-nav-pill"
-                      transition={springSnappy}
-                      className="absolute inset-0 rounded-xl bg-purple-500/25 border border-purple-400/35 -z-10"
-                    />
-                  )}
-                  <span className="relative text-base leading-none mb-1">
-                    {item.icon}
+                  <span className="relative text-base leading-none mb-1 flex items-center justify-center h-5">
+                    {isProfileTab ? (
+                      <Avatar
+                        src={userAvatar}
+                        name={userName}
+                        size="xs"
+                        className={active ? "ring-purple-400" : ""}
+                      />
+                    ) : (
+                      item.icon
+                    )}
                     {badge > 0 && (
                       <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-pink-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums">
                         {badge > 9 ? "9+" : badge}

@@ -13,7 +13,7 @@ export default function NativeDeepLinkHandler() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    const listenerPromise = App.addListener("appUrlOpen", async ({ url }) => {
+    const urlListener = App.addListener("appUrlOpen", async ({ url }) => {
       if (!url.startsWith("com.vibespace.app://auth-callback")) return;
 
       try {
@@ -28,7 +28,7 @@ export default function NativeDeepLinkHandler() {
 
         if (code) {
           await supabase.auth.exchangeCodeForSession(code);
-          router.replace("/post");
+          router.replace("/");
           return;
         }
 
@@ -41,7 +41,7 @@ export default function NativeDeepLinkHandler() {
               access_token: accessToken,
               refresh_token: refreshToken,
             });
-            router.replace("/post");
+            router.replace("/");
           }
         }
       } catch {
@@ -49,8 +49,17 @@ export default function NativeDeepLinkHandler() {
       }
     });
 
+    const backListener = App.addListener("backButton", ({ canGoBack }) => {
+      if (canGoBack && window.location.pathname !== "/") {
+        router.back();
+      } else {
+        App.exitApp();
+      }
+    });
+
     return () => {
-      listenerPromise.then((handle) => handle.remove());
+      urlListener.then((handle) => handle.remove());
+      backListener.then((handle) => handle.remove());
     };
   }, [router]);
 

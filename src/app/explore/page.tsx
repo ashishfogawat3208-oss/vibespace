@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
+import { hydratePostAuthors } from "@/lib/hydratePosts";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { FadeIn } from "@/components/MotionPrimitives";
@@ -43,7 +44,8 @@ export default function ExplorePage() {
           }
         );
 
-        setPosts(uid ? sortedPosts : sortedPosts.slice(0, GUEST_PREVIEW_LIMIT));
+        const hydrated = await hydratePostAuthors(sortedPosts);
+        setPosts(uid ? hydrated : hydrated.slice(0, GUEST_PREVIEW_LIMIT));
       }
     } finally {
       setLoading(false);

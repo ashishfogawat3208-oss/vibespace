@@ -7,7 +7,6 @@ import { startGoogleSignIn } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
-import Avatar from "@/components/Avatar";
 import FeedList from "@/components/FeedList";
 import Navbar from "@/components/Navbar";
 import PostComposer from "@/components/PostComposer";
@@ -74,7 +73,7 @@ const highlights = [
 ];
 
 export default function HomePage() {
-  const { user, profile, authReady } = useAuth();
+  const { user, authReady } = useAuth();
   const [isNative, setIsNative] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -101,15 +100,6 @@ export default function HomePage() {
       setAuthLoading(false);
     }
   };
-
-  const displayName =
-    profile?.username ||
-    user?.user_metadata?.full_name ||
-    user?.email ||
-    "Vibe Explorer";
-
-  const displayAvatar =
-    profile?.avatar || user?.user_metadata?.avatar_url || "";
 
   const activeShowcase = moodShowcase[activeMood];
   const activeMoodStyle = getMoodStyle(activeMood);
@@ -143,48 +133,6 @@ export default function HomePage() {
           <Navbar />
 
           <FadeIn>
-            <div className="glass-card rounded-3xl p-4 sm:p-5 mb-5 flex items-center justify-between gap-3">
-              <Link
-                href={user?.id ? `/user/${user.id}` : "/profile"}
-                prefetch
-                onClick={() => vibrateTap(8)}
-                className="flex items-center gap-3 min-w-0 group"
-              >
-                <Avatar src={displayAvatar} name={displayName} size="lg" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      v2.1.1 Live
-                    </span>
-                  </div>
-                  <h1 className="text-lg sm:text-xl font-black truncate mt-0.5 group-hover:text-purple-200 transition">
-                    {displayName}
-                  </h1>
-                  <p className="text-xs text-white/50 truncate">
-                    Tap to view or customize your profile
-                  </p>
-                </div>
-              </Link>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  href="/explore"
-                  onClick={() => vibrateTap(8)}
-                  className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 px-3 py-2 text-xs font-semibold text-white/85 active:scale-95 transition"
-                >
-                  📈 Explore
-                </Link>
-                <Link
-                  href="/messages"
-                  onClick={() => vibrateTap(8)}
-                  className="hidden sm:inline-flex rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 px-3 py-2 text-xs font-semibold text-purple-200 active:scale-95 transition"
-                >
-                  💬 Chat
-                </Link>
-              </div>
-            </div>
-
             <StoriesBar />
 
             <PostComposer />

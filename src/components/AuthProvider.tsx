@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Capacitor } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
 import { getSafeUser, supabase } from "@/lib/supabase";
 
@@ -24,6 +25,7 @@ type AuthContextValue = {
   user: User | null;
   profile: AuthProfile | null;
   authReady: boolean;
+  isNative: boolean;
   unreadAlerts: number;
   unreadMessages: number;
   refreshBadges: () => Promise<void>;
@@ -34,6 +36,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   profile: null,
   authReady: false,
+  isNative: false,
   unreadAlerts: 0,
   unreadMessages: 0,
   refreshBadges: async () => {},
@@ -44,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [isNative, setIsNative] = useState(false);
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
 
@@ -114,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const setupForUser = (nextUser: User | null) => {
       if (!active) return;
+      setIsNative(Capacitor.isNativePlatform());
       setUser(nextUser);
       setAuthReady(true);
 
@@ -190,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         authReady,
+        isNative,
         unreadAlerts,
         unreadMessages,
         refreshBadges,

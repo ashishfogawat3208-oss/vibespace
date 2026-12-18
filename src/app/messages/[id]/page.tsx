@@ -59,7 +59,7 @@ export default function ChatPage() {
 function ChatContent() {
   const params = useParams();
   const otherUser = params.id as string;
-  const { user, refreshBadges } = useAuth();
+  const { user, isNative, refreshBadges } = useAuth();
   const userId = user?.id || "";
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -706,11 +706,18 @@ function ChatContent() {
                   }`}
                 >
                   {isOwn && (
-                    <div className="pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
+                    <div
+                      className={
+                        isNative
+                          ? "contents"
+                          : "pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 focus-within:opacity-100 transition shrink-0"
+                      }
+                    >
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
                         editMinutesLeft={minsLeft}
+                        hideTriggerButton={isNative}
                         openTrigger={
                           holdTrigger?.msgId === msg.id ? holdTrigger : null
                         }
@@ -766,11 +773,18 @@ function ChatContent() {
                   </div>
 
                   {!isOwn && (
-                    <div className="pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
+                    <div
+                      className={
+                        isNative
+                          ? "contents"
+                          : "pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 focus-within:opacity-100 transition shrink-0"
+                      }
+                    >
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
                         editMinutesLeft={minsLeft}
+                        hideTriggerButton={isNative}
                         openTrigger={
                           holdTrigger?.msgId === msg.id ? holdTrigger : null
                         }

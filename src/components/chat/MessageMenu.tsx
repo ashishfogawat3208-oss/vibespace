@@ -18,6 +18,7 @@ type Props = {
   isOwn: boolean;
   canEdit: boolean;
   editMinutesLeft?: number;
+  hideTriggerButton?: boolean;
   openTrigger?: MenuOpenTrigger | null;
   onReact: (emoji: string) => void;
   onReply: () => void;
@@ -38,6 +39,7 @@ export default function MessageMenu({
   isOwn,
   canEdit,
   editMinutesLeft,
+  hideTriggerButton = false,
   openTrigger,
   onReact,
   onReply,
@@ -246,6 +248,10 @@ export default function MessageMenu({
       </AnimatePresence>,
       document.body
     );
+
+  if (hideTriggerButton) {
+    return <>{menuPortal}</>;
+  }
 
   return (
     <>

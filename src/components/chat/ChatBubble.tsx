@@ -52,7 +52,9 @@ type Props = {
   onLongPress?: (rect: DOMRect) => void;
 };
 
-const SWIPE_THRESHOLD = 46;
+const SWIPE_THRESHOLD = 40;
+const HOLD_DURATION_MS = 380;
+const HOLD_MOVE_TOLERANCE = 14;
 
 export default function ChatBubble({
   message,
@@ -112,7 +114,7 @@ export default function ChatBubble({
         if (bubbleRef.current) {
           onLongPress(bubbleRef.current.getBoundingClientRect());
         }
-      }, 420);
+      }, HOLD_DURATION_MS);
     }
   };
 
@@ -122,14 +124,14 @@ export default function ChatBubble({
     const dx = e.clientX - startRef.current.x;
     const dy = e.clientY - startRef.current.y;
 
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+    if (Math.abs(dx) > HOLD_MOVE_TOLERANCE || Math.abs(dy) > HOLD_MOVE_TOLERANCE) {
       clearLongPress();
     }
 
     if (
       onSwipeReply &&
-      dx > 10 &&
-      Math.abs(dx) > Math.abs(dy) * 1.25
+      dx > 8 &&
+      Math.abs(dx) > Math.abs(dy) * 1.1
     ) {
       const clamped = Math.min(68, dx);
       setSwipeX(clamped);

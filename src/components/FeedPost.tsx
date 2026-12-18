@@ -121,46 +121,44 @@ export default function FeedPost({
 
     vibrateTap(10);
 
-    const alreadyReacted = reactions.some(
+    const alreadySameReaction = reactions.some(
       (r) => r.user_id === currentUserId && r.reaction === reaction
     );
+    const hadAnyReaction = reactions.some((r) => r.user_id === currentUserId);
 
-    if (alreadyReacted) {
-      setReactions((prev) =>
-        prev.filter(
-          (r) => !(r.user_id === currentUserId && r.reaction === reaction)
-        )
-      );
+    if (alreadySameReaction) {
+      setReactions((prev) => prev.filter((r) => r.user_id !== currentUserId));
 
       const { error } = await supabase
         .from("post_reactions")
         .delete()
         .eq("post_id", post.id)
-        .eq("user_id", currentUserId)
-        .eq("reaction", reaction);
+        .eq("user_id", currentUserId);
 
       if (error) {
         setActionError(error.message);
         refreshPosts();
       }
     } else {
+      // One reaction per user per post: replace any previous reaction cleanly
       setReactions((prev) => [
-        ...prev,
+        ...prev.filter((r) => r.user_id !== currentUserId),
         { user_id: currentUserId, reaction },
       ]);
 
-      const { error } = await supabase.from("post_reactions").insert([
+      const { error } = await supabase.from("post_reactions").upsert(
         {
           post_id: post.id,
           user_id: currentUserId,
           reaction,
         },
-      ]);
+        { onConflict: "post_id,user_id" }
+      );
 
       if (error) {
         setActionError(error.message);
         refreshPosts();
-      } else if (post.user_id && post.user_id !== currentUserId) {
+      } else if (!hadAnyReaction && post.user_id && post.user_id !== currentUserId) {
         const emoji =
           reactionButtons.find((b) => b.key === reaction)?.emoji || "❤️";
         const actorName = await getCurrentActorName(currentUserId);

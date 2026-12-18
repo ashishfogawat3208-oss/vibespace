@@ -87,7 +87,7 @@ function GroupChatContent() {
   const params = useParams();
   const router = useRouter();
   const groupId = params.id as string;
-  const { user, profile } = useAuth();
+  const { user, profile, isNative } = useAuth();
   const userId = user?.id || "";
 
   const [group, setGroup] = useState<GroupInfo | null>(null);
@@ -632,11 +632,18 @@ function GroupChatContent() {
                   }`}
                 >
                   {isOwn && (
-                    <div className="pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 transition shrink-0">
+                    <div
+                      className={
+                        isNative
+                          ? "contents"
+                          : "pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 transition shrink-0"
+                      }
+                    >
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
                         editMinutesLeft={minsLeft}
+                        hideTriggerButton={isNative}
                         openTrigger={
                           holdTrigger?.msgId === msg.id ? holdTrigger : null
                         }
@@ -704,11 +711,18 @@ function GroupChatContent() {
                   </div>
 
                   {!isOwn && (
-                    <div className="pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 transition shrink-0">
+                    <div
+                      className={
+                        isNative
+                          ? "contents"
+                          : "pt-2 opacity-100 md:opacity-65 md:group-hover:opacity-100 transition shrink-0"
+                      }
+                    >
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
                         editMinutesLeft={minsLeft}
+                        hideTriggerButton={isNative}
                         openTrigger={
                           holdTrigger?.msgId === msg.id ? holdTrigger : null
                         }

@@ -32,6 +32,7 @@ export default function ExplorePage() {
       const { data, error } = await supabase
         .from("posts")
         .select(selectCols)
+        .eq("visibility", "public")
         .limit(60);
 
       if (!error && data) {
@@ -90,6 +91,16 @@ export default function ExplorePage() {
       ? posts
       : posts.filter((post) => post.mood === selectedMood);
 
+  // Unique VibeSpace Community Mood Weather calculation
+  const moodStats = MOOD_OPTIONS.map((mood) => {
+    const count = posts.filter((p) => p.mood === mood).length;
+    const pct = posts.length ? Math.round((count / posts.length) * 100) : 0;
+    return { mood, count, pct };
+  })
+    .filter((item) => item.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4);
+
   return (
     <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
       <div className="max-w-4xl mx-auto">
@@ -129,6 +140,44 @@ export default function ExplorePage() {
               >
                 Continue with Google
               </Link>
+            </div>
+          )}
+
+          {!loading && moodStats.length > 0 && (
+            <div className="glass-card rounded-3xl p-4 sm:p-5 mb-6 border border-purple-400/20">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="text-xs sm:text-sm font-bold text-purple-200 flex items-center gap-1.5">
+                  <span>🌤️</span>
+                  <span>Live Community Mood Weather</span>
+                </div>
+                <span className="text-[11px] text-white/45">
+                  {posts.length} active vibes
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {moodStats.map((stat) => (
+                  <button
+                    key={stat.mood}
+                    type="button"
+                    disabled={isGuest}
+                    onClick={() => setSelectedMood(stat.mood)}
+                    className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-2.5 text-left transition cursor-pointer disabled:cursor-default"
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold truncate mb-1.5">
+                      <span className="truncate">{stat.mood}</span>
+                      <span className="text-purple-200 tabular-nums ml-1">
+                        {stat.pct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        style={{ width: `${Math.max(8, stat.pct)}%` }}
+                        className="h-full rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500"
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

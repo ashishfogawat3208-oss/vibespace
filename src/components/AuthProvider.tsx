@@ -19,6 +19,8 @@ export type AuthProfile = {
   avatar: string;
   bio?: string;
   cover_url?: string | null;
+  is_private?: boolean;
+  hide_activity?: boolean;
 };
 
 type AuthContextValue = {
@@ -56,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfileFor = useCallback(async (targetUser: User) => {
     const { data } = await supabase
       .from("profiles")
-      .select("id, username, avatar, bio, cover_url")
+      .select("id, username, avatar, bio, cover_url, is_private, hide_activity")
       .eq("id", targetUser.id)
       .single();
 
@@ -74,12 +76,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       avatar: (targetUser.user_metadata?.avatar_url as string | undefined) || "",
       bio: "",
       cover_url: null,
+      is_private: false,
+      hide_activity: false,
     };
 
     const { data: inserted } = await supabase
       .from("profiles")
       .upsert(fallbackProfile, { onConflict: "id" })
-      .select("id, username, avatar, bio, cover_url")
+      .select("id, username, avatar, bio, cover_url, is_private, hide_activity")
       .single();
 
     setProfile(inserted || fallbackProfile);

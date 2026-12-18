@@ -59,7 +59,7 @@ export default function ChatPage() {
 function ChatContent() {
   const params = useParams();
   const otherUser = params.id as string;
-  const { user, isNative, refreshBadges } = useAuth();
+  const { user, profile: myProfile, isNative, refreshBadges } = useAuth();
   const userId = user?.id || "";
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -82,9 +82,10 @@ function ChatContent() {
   const [otherTyping, setOtherTyping] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // Chat theme state
+  // Chat theme & disappearing timer state
   const [themeId, setThemeId] = useState("midnight-violet");
   const [pattern, setPattern] = useState<ChatPattern>("glow");
+  const [disappearHours, setDisappearHours] = useState(0);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
 
@@ -137,13 +138,14 @@ function ChatContent() {
 
       const { data } = await supabase
         .from("chat_themes")
-        .select("theme_id, pattern")
+        .select("theme_id, pattern, disappear_hours")
         .eq("pair_key", pairKey)
         .single();
 
       if (data) {
         setThemeId(data.theme_id);
         setPattern((data.pattern as ChatPattern) || "glow");
+        setDisappearHours(data.disappear_hours || 0);
       }
     },
     [otherUser]
@@ -176,7 +178,12 @@ function ChatContent() {
         setOtherProfile(profileData);
       }
 
-      const rows = ((data as ChatMessage[]) || []).filter((m) => !m.deleted);
+      const nowTs = Date.now();
+      const rows = ((data as ChatMessage[]) || []).filter(
+        (m) =>
+          !m.deleted &&
+          (!m.expires_at || new Date(m.expires_at).getTime() > nowTs)
+      );
 
       const replyMap = new Map<number, ReplyPreview>(
         rows.map((m) => [
@@ -272,13 +279,17 @@ function ChatContent() {
           const next = payload.new as {
             theme_id?: string;
             pattern?: ChatPattern;
+            disappear_hours?: number;
           };
           if (next?.theme_id) setThemeId(next.theme_id);
           if (next?.pattern) setPattern(next.pattern);
+          if (typeof next?.disappear_hours === "number") {
+            setDisappearHours(next.disappear_hours);
+          }
         }
       )
       .subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
+        if (status === "SUBSCRIBED" && !myProfile?.hide_activity) {
           await roomChannel.track({ online_at: new Date().toISOString() });
         }
       });
@@ -290,9 +301,10 @@ function ChatContent() {
       roomChannelRef.current = null;
       supabase.removeChannel(roomChannel);
     };
-  }, [otherUser, userId]);
+  }, [myProfile?.hide_activity, otherUser, userId]);
 
   const notifyTyping = useCallback(() => {
+    if (myProfile?.hide_activity) return;
     const now = Date.now();
     if (now - lastTypingSentRef.current < 1200) return;
     lastTypingSentRef.current = now;
@@ -301,15 +313,17 @@ function ChatContent() {
       event: "typing",
       payload: { senderId: userId },
     });
-  }, [userId]);
+  }, [myProfile?.hide_activity, userId]);
 
   const saveThemeSettings = async (
     nextThemeId: string,
-    nextPattern: ChatPattern
+    nextPattern: ChatPattern,
+    nextDisappearHours = disappearHours
   ) => {
     if (!userId || !otherUser) return;
     setThemeId(nextThemeId);
     setPattern(nextPattern);
+    setDisappearHours(nextDisappearHours);
     setSavingTheme(true);
 
     const [userA, userB] = [userId, otherUser].sort();
@@ -322,6 +336,7 @@ function ChatContent() {
         user_b: userB,
         theme_id: nextThemeId,
         pattern: nextPattern,
+        disappear_hours: nextDisappearHours,
         updated_by: userId,
         updated_at: new Date().toISOString(),
       },
@@ -332,6 +347,21 @@ function ChatContent() {
       setChatError(error.message);
     }
     setSavingTheme(false);
+  };
+
+  const cycleDisappearMode = async () => {
+    vibrateTap(10);
+    const nextHours =
+      disappearHours === 0 ? 24 : disappearHours === 24 ? 168 : 0;
+    await saveThemeSettings(themeId, pattern, nextHours);
+    setNoticeBanner(
+      nextHours === 0
+        ? "⏱️ Disappearing messages turned off"
+        : nextHours === 24
+        ? "⏱️ Messages will auto-vanish after 24h"
+        : "⏱️ Messages will auto-vanish after 7 days"
+    );
+    setTimeout(() => setNoticeBanner(null), 2200);
   };
 
   async function uploadMedia(file: File, currentUserId: string) {
@@ -377,6 +407,11 @@ function ChatContent() {
         mediaType = media.type;
       }
 
+      const expiresAt =
+        disappearHours > 0
+          ? new Date(Date.now() + disappearHours * 60 * 60 * 1000).toISOString()
+          : null;
+
       const optimistic: ChatMessage = {
         id: Date.now(),
         sender_id: userId,
@@ -388,6 +423,7 @@ function ChatContent() {
         created_at: new Date().toISOString(),
         seen: false,
         seen_at: null,
+        expires_at: expiresAt,
         edited: false,
         deleted: false,
         reply_to: replyingTo?.id ?? null,
@@ -406,6 +442,7 @@ function ChatContent() {
           media_url: mediaUrl,
           media_type: mediaType,
           reply_to: replyingTo?.id ?? null,
+          expires_at: expiresAt,
           seen: false,
           edited: false,
           deleted: false,
@@ -623,11 +660,31 @@ function ChatContent() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={cycleDisappearMode}
+                title="Toggle disappearing messages"
+                className={`inline-flex items-center gap-1 text-xs font-semibold border px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
+                  disappearHours > 0
+                    ? "bg-amber-500/20 border-amber-400/45 text-amber-200"
+                    : "bg-white/10 hover:bg-white/15 border-white/15 text-white/80"
+                }`}
+              >
+                <span>⏱️</span>
+                <span className="hidden sm:inline">
+                  {disappearHours === 0
+                    ? "Vanish"
+                    : disappearHours === 24
+                    ? "24h"
+                    : "7d"}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setThemeModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
               >
                 <span>🎨</span>
                 <span className="hidden sm:inline">Theme</span>
@@ -716,6 +773,7 @@ function ChatContent() {
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
+                        hasText={Boolean(msg.message)}
                         editMinutesLeft={minsLeft}
                         hideTriggerButton={isNative}
                         openTrigger={
@@ -783,6 +841,7 @@ function ChatContent() {
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
+                        hasText={Boolean(msg.message)}
                         editMinutesLeft={minsLeft}
                         hideTriggerButton={isNative}
                         openTrigger={

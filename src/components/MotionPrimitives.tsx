@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 
 export const springSnappy = {
   type: "spring" as const,
-  stiffness: 420,
-  damping: 30,
+  stiffness: 440,
+  damping: 28,
+  mass: 0.78,
 };
 
 export const easeOutExpo = [0.22, 1, 0.36, 1] as const;

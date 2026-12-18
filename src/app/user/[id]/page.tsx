@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/components/AuthProvider";
+import { PRIVACY_PIN_KEY } from "@/components/PrivacyLockGate";
+import { APP_VERSION_LABEL } from "@/lib/appVersion";
 import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
@@ -26,6 +28,8 @@ type Profile = {
   avatar: string;
   bio: string;
   cover_url?: string | null;
+  is_private?: boolean;
+  hide_activity?: boolean;
 };
 
 type Post = {
@@ -102,6 +106,23 @@ function UserProfileContent() {
 
   const [previewPost, setPreviewPost] = useState<Post | null>(null);
   const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [hasPinLock, setHasPinLock] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        setHasPinLock(Boolean(localStorage.getItem(PRIVACY_PIN_KEY)));
+      } catch {
+        // Ignore storage error
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   const showStatus = (msg: string) => {
     setStatusBanner(msg);
@@ -156,14 +177,23 @@ function UserProfileContent() {
       setFollowing(followingCount || 0);
 
       if (user && user.id !== id) {
-        const { data } = await supabase
-          .from("follows")
-          .select("*")
-          .eq("follower_id", user.id)
-          .eq("following_id", id)
-          .single();
+        const [{ data: followRow }, { data: blockRow }] = await Promise.all([
+          supabase
+            .from("follows")
+            .select("id")
+            .eq("follower_id", user.id)
+            .eq("following_id", id)
+            .single(),
+          supabase
+            .from("blocked_users")
+            .select("id")
+            .eq("blocker_id", user.id)
+            .eq("blocked_id", id)
+            .single(),
+        ]);
 
-        setIsFollowing(!!data);
+        setIsFollowing(!!followRow);
+        setIsBlocked(!!blockRow);
       }
     } finally {
       setLoading(false);
@@ -355,6 +385,76 @@ function UserProfileContent() {
     setSavingProfile(false);
     setEditingProfile(false);
     showStatus("✓ Profile updated");
+  };
+
+  const togglePrivacyFlag = async (field: "is_private" | "hide_activity") => {
+    if (!profile || !isOwnProfile || savingPrivacy) return;
+    vibrateTap(10);
+    const nextVal = !profile[field];
+    setSavingPrivacy(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ [field]: nextVal })
+      .eq("id", profile.id);
+
+    if (!error) {
+      setProfile({ ...profile, [field]: nextVal });
+      await refreshProfile();
+      showStatus("✓ Privacy updated");
+    }
+    setSavingPrivacy(false);
+  };
+
+  const toggleBlockUser = async () => {
+    if (!authUser || isOwnProfile || blockBusy) return;
+    vibrateTap(12);
+    setBlockBusy(true);
+
+    if (isBlocked) {
+      await supabase
+        .from("blocked_users")
+        .delete()
+        .eq("blocker_id", authUser.id)
+        .eq("blocked_id", id);
+      setIsBlocked(false);
+      showStatus("✓ User unblocked");
+    } else {
+      await supabase
+        .from("blocked_users")
+        .insert([{ blocker_id: authUser.id, blocked_id: id }]);
+      setIsBlocked(true);
+      setIsFollowing(false);
+      showStatus("🚫 User blocked");
+    }
+    setBlockBusy(false);
+  };
+
+  const savePinLock = () => {
+    if (!/^\d{4}$/.test(pinInput)) {
+      setProfileError("PIN must be exactly 4 digits.");
+      return;
+    }
+    try {
+      localStorage.setItem(PRIVACY_PIN_KEY, pinInput);
+      setHasPinLock(true);
+      setPinInput("");
+      setProfileError(null);
+      vibrateTap(12);
+      showStatus("🔐 4-digit App Lock enabled");
+    } catch {
+      setProfileError("Could not save PIN on this device.");
+    }
+  };
+
+  const clearPinLock = () => {
+    try {
+      localStorage.removeItem(PRIVACY_PIN_KEY);
+      setHasPinLock(false);
+      vibrateTap(8);
+      showStatus("🔓 App Lock removed");
+    } catch {
+      // Ignore storage error
+    }
   };
 
   const deleteOwnPost = async (post: Post) => {
@@ -659,6 +759,19 @@ function UserProfileContent() {
                       >
                         💬 Message
                       </Link>
+
+                      <button
+                        type="button"
+                        disabled={blockBusy}
+                        onClick={toggleBlockUser}
+                        className={`px-4 py-3 rounded-xl font-semibold text-sm border active:scale-95 transition cursor-pointer ${
+                          isBlocked
+                            ? "bg-red-500/25 border-red-400/45 text-red-100"
+                            : "bg-white/5 hover:bg-red-500/15 border-white/15 text-white/75 hover:text-red-200"
+                        }`}
+                      >
+                        {blockBusy ? "..." : isBlocked ? "Unblock" : "🚫 Block"}
+                      </button>
                     </div>
                   ) : (
                     <div className="flex flex-wrap justify-center gap-3">
@@ -669,6 +782,16 @@ function UserProfileContent() {
                       >
                         ➕ Create New Vibe
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap(8);
+                          setPrivacyOpen(true);
+                        }}
+                        className="bg-purple-500/15 hover:bg-purple-500/25 text-purple-100 border border-purple-400/30 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer"
+                      >
+                        🛡️ Privacy & App
+                      </button>
                       <button
                         type="button"
                         onClick={async () => {
@@ -694,7 +817,15 @@ function UserProfileContent() {
                 </span>
               </div>
 
-              {posts.length === 0 ? (
+              {profile.is_private && !isOwnProfile && !isFollowing ? (
+                <div className="glass-card rounded-3xl p-10 text-center space-y-3">
+                  <div className="text-4xl">🔒</div>
+                  <h3 className="text-lg font-bold">This account is private</h3>
+                  <p className="text-sm text-white/55">
+                    Follow {profile.username} to view their vibes and private moments.
+                  </p>
+                </div>
+              ) : posts.length === 0 ? (
                 <div className="glass-card rounded-3xl p-10 text-center text-white/50">
                   No posts shared yet ✨
                 </div>
@@ -761,6 +892,136 @@ function UserProfileContent() {
           </>
         )}
       </div>
+
+      {/* Privacy & App Settings Modal */}
+      <AnimatePresence>
+        {privacyOpen && isOwnProfile && profile && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPrivacyOpen(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+          >
+            <motion.div
+              initial={{ y: 36, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 36, opacity: 0 }}
+              transition={springSnappy}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 space-y-5 border border-white/15 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-black">🛡️ Privacy & Security</h2>
+                <button
+                  type="button"
+                  onClick={() => setPrivacyOpen(false)}
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-sm cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  disabled={savingPrivacy}
+                  onClick={() => togglePrivacyFlag("is_private")}
+                  className="w-full rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                  <div>
+                    <div className="text-sm font-bold">🔒 Private Account</div>
+                    <div className="text-xs text-white/55">
+                      Hide your posts from public Explore & non-followers
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      profile.is_private
+                        ? "bg-purple-500 text-white"
+                        : "bg-white/10 text-white/60"
+                    }`}
+                  >
+                    {profile.is_private ? "ON" : "OFF"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={savingPrivacy}
+                  onClick={() => togglePrivacyFlag("hide_activity")}
+                  className="w-full rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                  <div>
+                    <div className="text-sm font-bold">👻 Ghost Mode</div>
+                    <div className="text-xs text-white/55">
+                      Hide live Online status & Typing indicators in DMs
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      profile.hide_activity
+                        ? "bg-emerald-500 text-black"
+                        : "bg-white/10 text-white/60"
+                    }`}
+                  >
+                    {profile.hide_activity ? "ON" : "OFF"}
+                  </span>
+                </button>
+
+                <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-bold">🔐 4-Digit App Lock</div>
+                      <div className="text-xs text-white/55">
+                        Require PIN when opening VibeSpace on this device
+                      </div>
+                    </div>
+                    {hasPinLock && (
+                      <button
+                        type="button"
+                        onClick={clearPinLock}
+                        className="rounded-full bg-red-500/20 text-red-200 px-3 py-1 text-xs font-semibold cursor-pointer"
+                      >
+                        Disable
+                      </button>
+                    )}
+                  </div>
+                  {!hasPinLock && (
+                    <div className="flex gap-2">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        value={pinInput}
+                        onChange={(e) =>
+                          setPinInput(e.target.value.replace(/\D/g, ""))
+                        }
+                        placeholder="Enter 4-digit PIN"
+                        className="flex-1 rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-sm outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={savePinLock}
+                        className="rounded-xl bg-purple-500 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                      >
+                        Set PIN
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-white/45">
+                <span>VibeSpace App</span>
+                <span className="font-semibold text-purple-300">
+                  {APP_VERSION_LABEL}
+                </span>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Post Lightbox Modal */}
       <AnimatePresence>

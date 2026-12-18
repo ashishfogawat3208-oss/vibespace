@@ -29,6 +29,8 @@ export type FeedPostItem = {
   email?: string;
   image_url: string | null;
   created_at?: string;
+  visibility?: "public" | "followers" | string;
+  expires_at?: string | null;
   post_reactions?: PostReactionRow[];
   post_comments?: Array<{ id: number }>;
   saved_posts?: Array<{ user_id: string }>;
@@ -271,6 +273,22 @@ export default function FeedPost({
           {post.created_at && (
             <span className="text-[11px] text-white/40 shrink-0">
               · {formatRelativeTime(post.created_at)}
+            </span>
+          )}
+          {post.visibility === "followers" && (
+            <span
+              title="Visible to followers only"
+              className="rounded-full bg-purple-500/15 border border-purple-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-purple-200 shrink-0"
+            >
+              👥 Private
+            </span>
+          )}
+          {post.expires_at && (
+            <span
+              title="24h vanishing vibe"
+              className="rounded-full bg-amber-500/15 border border-amber-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200 shrink-0"
+            >
+              ⏳ 24h
             </span>
           )}
         </div>

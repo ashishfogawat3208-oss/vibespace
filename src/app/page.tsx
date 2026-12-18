@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
 import FeedList from "@/components/FeedList";
+import { APP_VERSION_LABEL } from "@/lib/appVersion";
 import Navbar from "@/components/Navbar";
 import PostComposer from "@/components/PostComposer";
 import StoriesBar from "@/components/StoriesBar";
@@ -154,7 +155,7 @@ export default function HomePage() {
           <VibeLogo size={76} className="mb-4 shadow-2xl shadow-purple-500/30" />
           <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/10 px-3 py-1 text-[11px] font-semibold text-purple-200 mb-3">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span>VibeSpace v2.1.1 Android App</span>
+            <span>VibeSpace {APP_VERSION_LABEL}</span>
           </div>
           <h1 className="text-4xl font-black tracking-tight bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent mb-2">
             VibeSpace
@@ -248,7 +249,7 @@ export default function HomePage() {
         <FadeIn>
           <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-1.5 text-xs sm:text-sm font-medium text-purple-200 mb-6">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Your mood-driven social universe · v2.1.1</span>
+            <span>Your mood-driven social universe · {APP_VERSION_LABEL}</span>
           </div>
 
           <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight mb-5 leading-[1.03]">
@@ -348,7 +349,7 @@ export default function HomePage() {
               href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
               className="w-full sm:w-auto border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
             >
-              📲 Download Android APK (v2.1.1)
+              📲 Download Android APK (v3.1.0)
             </a>
           </div>
         </FadeIn>

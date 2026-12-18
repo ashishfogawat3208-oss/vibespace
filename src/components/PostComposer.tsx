@@ -15,6 +15,8 @@ export default function PostComposer() {
   const { user, profile } = useAuth();
   const [text, setText] = useState("");
   const [mood, setMood] = useState<Mood>("🌙 Midnight Thoughts");
+  const [visibility, setVisibility] = useState<"public" | "followers">("public");
+  const [ephemeral24h, setEphemeral24h] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -112,10 +114,16 @@ export default function PostComposer() {
       }
     }
 
+    const expiresAt = ephemeral24h
+      ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      : null;
+
     const { error: insertError } = await supabase.from("posts").insert([
       {
         text: text.trim(),
         mood,
+        visibility,
+        expires_at: expiresAt,
         user_id: user.id,
         username: displayName,
         avatar: displayAvatar,
@@ -139,6 +147,8 @@ export default function PostComposer() {
     setText("");
     setImage(null);
     setMood("🌙 Midnight Thoughts");
+    setVisibility("public");
+    setEphemeral24h(false);
     setUploading(false);
     setPostedBanner(true);
     setTimeout(() => setPostedBanner(false), 2500);
@@ -250,6 +260,39 @@ export default function PostComposer() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Privacy Audience & Vanish Timer */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap(6);
+              setVisibility((v) => (v === "public" ? "followers" : "public"));
+            }}
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
+              visibility === "followers"
+                ? "bg-purple-500/20 border-purple-400/45 text-purple-200"
+                : "bg-white/5 border-white/10 text-white/65 hover:text-white"
+            }`}
+          >
+            {visibility === "followers" ? "👥 Followers Only" : "🌍 Public Vibe"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap(6);
+              setEphemeral24h((e) => !e);
+            }}
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
+              ephemeral24h
+                ? "bg-amber-500/20 border-amber-400/45 text-amber-200"
+                : "bg-white/5 border-white/10 text-white/65 hover:text-white"
+            }`}
+          >
+            {ephemeral24h ? "⏳ Auto-Vanish 24h" : "♾️ Keep Permanently"}
+          </button>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-white/10">
           <div className="flex items-center gap-3">

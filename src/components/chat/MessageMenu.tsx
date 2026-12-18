@@ -7,7 +7,9 @@ import { springSnappy } from "@/components/MotionPrimitives";
 import { vibrateTap } from "@/lib/haptics";
 
 const QUICK_EMOJIS = ["❤️", "😂", "😮", "😢", "🔥", "👍"];
-const MENU_WIDTH = 228;
+const MENU_WIDTH = 240;
+const MENU_HEIGHT_OWN = 315;
+const MENU_HEIGHT_OTHER = 190;
 
 export type MenuOpenTrigger = {
   seq: number;
@@ -17,6 +19,7 @@ export type MenuOpenTrigger = {
 type Props = {
   isOwn: boolean;
   canEdit: boolean;
+  hasText?: boolean;
   editMinutesLeft?: number;
   hideTriggerButton?: boolean;
   openTrigger?: MenuOpenTrigger | null;
@@ -38,6 +41,7 @@ type MenuPosition = {
 export default function MessageMenu({
   isOwn,
   canEdit,
+  hasText = false,
   editMinutesLeft,
   hideTriggerButton = false,
   openTrigger,
@@ -49,6 +53,7 @@ export default function MessageMenu({
   onUnsend,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [coords, setCoords] = useState<MenuPosition>({
     top: 0,
@@ -66,25 +71,31 @@ export default function MessageMenu({
 
   const positionFromRect = useCallback(
     (rect: DOMRect) => {
-      const estimatedHeight = isOwn ? 245 : 155;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
+      const estimatedHeight = isOwn ? MENU_HEIGHT_OWN : MENU_HEIGHT_OTHER;
+      const bottomSafeMargin = 88;
+      const spaceBelow = window.innerHeight - rect.bottom - bottomSafeMargin;
+      const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight + 24;
 
       let left = isOwn ? rect.right - MENU_WIDTH : rect.left;
       left = Math.max(12, Math.min(left, window.innerWidth - MENU_WIDTH - 12));
 
       if (openUp) {
+        const bottomPos = Math.min(
+          window.innerHeight - rect.top + 8,
+          window.innerHeight - 24
+        );
         setCoords({
-          bottom: window.innerHeight - rect.top + 8,
+          bottom: Math.max(bottomSafeMargin, bottomPos),
           left,
           openUp: true,
         });
       } else {
+        const maxTop = Math.max(
+          16,
+          window.innerHeight - estimatedHeight - bottomSafeMargin
+        );
         setCoords({
-          top: Math.min(
-            rect.bottom + 8,
-            window.innerHeight - estimatedHeight - 12
-          ),
+          top: Math.max(16, Math.min(rect.bottom + 8, maxTop)),
           left,
           openUp: false,
         });
@@ -97,14 +108,20 @@ export default function MessageMenu({
     if (!openTrigger || openTrigger.seq === lastSeqRef.current) return;
     lastSeqRef.current = openTrigger.seq;
     const t = setTimeout(() => {
-      positionFromRect(openTrigger.rect);
+      // Use centered/bottom sheet on hold gesture (native APK & touch screens) so Edit & Unsend never clip
+      if (hideTriggerButton || window.innerWidth < 640) {
+        setSheetMode(true);
+      } else {
+        setSheetMode(false);
+        positionFromRect(openTrigger.rect);
+      }
       setOpen(true);
     }, 0);
     return () => clearTimeout(t);
-  }, [openTrigger, positionFromRect]);
+  }, [hideTriggerButton, openTrigger, positionFromRect]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || sheetMode) return;
 
     const close = (e: PointerEvent) => {
       const target = e.target as Node;
@@ -126,13 +143,14 @@ export default function MessageMenu({
       document.removeEventListener("pointerdown", close);
       window.removeEventListener("resize", closeOnResize);
     };
-  }, [open]);
+  }, [open, sheetMode]);
 
   const toggleMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     vibrateTap(8);
 
     if (!open && buttonRef.current) {
+      setSheetMode(false);
       positionFromRect(buttonRef.current.getBoundingClientRect());
     }
 
@@ -145,106 +163,142 @@ export default function MessageMenu({
     fn();
   };
 
+  const menuContent = (
+    <>
+      {/* Quick Emoji Reaction Bar */}
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-white/[0.04]">
+        {QUICK_EMOJIS.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            onClick={() => run(() => onReact(emoji))}
+            className="text-xl sm:text-lg hover:scale-125 active:scale-95 transition p-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+            aria-label={`React with ${emoji}`}
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+
+      <div className="py-1 text-sm">
+        <button
+          type="button"
+          onClick={() => run(onReply)}
+          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+        >
+          <span>↩️</span>
+          <span>Reply</span>
+        </button>
+
+        {onForward && (
+          <button
+            type="button"
+            onClick={() => run(onForward)}
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+          >
+            <span>📤</span>
+            <span>Forward</span>
+          </button>
+        )}
+
+        {onCopy && (
+          <button
+            type="button"
+            onClick={() => run(onCopy)}
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+          >
+            <span>📋</span>
+            <span>Copy text</span>
+          </button>
+        )}
+
+        {isOwn && (canEdit || hasText) && (
+          <button
+            type="button"
+            disabled={!canEdit}
+            onClick={() => {
+              if (canEdit) run(onEdit);
+            }}
+            className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition ${
+              canEdit
+                ? "hover:bg-white/10 active:bg-white/15 cursor-pointer"
+                : "opacity-45 cursor-not-allowed"
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <span>✏️</span>
+              <span>Edit message</span>
+            </span>
+            <span className="text-[11px] text-white/50">
+              {canEdit && typeof editMinutesLeft === "number"
+                ? `${editMinutesLeft}m left`
+                : "15m expired"}
+            </span>
+          </button>
+        )}
+
+        {isOwn && (
+          <button
+            type="button"
+            onClick={() => run(onUnsend)}
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/15 active:bg-red-500/20 transition cursor-pointer"
+          >
+            <span>🗑️</span>
+            <span>Unsend message</span>
+          </button>
+        )}
+      </div>
+    </>
+  );
+
   const menuPortal =
     mounted &&
     createPortal(
       <AnimatePresence>
-        {open && (
-          <motion.div
-            ref={menuRef}
-            initial={{ opacity: 0, scale: 0.92, y: coords.openUp ? 6 : -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.92, y: coords.openUp ? 6 : -6 }}
-            transition={springSnappy}
-            style={{
-              position: "fixed",
-              top: coords.top,
-              bottom: coords.bottom,
-              left: coords.left,
-              width: MENU_WIDTH,
-              zIndex: 9999,
-            }}
-            onClick={(e) => e.stopPropagation()}
-            className="rounded-2xl border border-white/15 bg-zinc-950/95 backdrop-blur-xl shadow-2xl overflow-hidden"
-          >
-            {/* Quick Emoji Reaction Bar */}
-            <div className="flex items-center justify-between px-2.5 py-2 border-b border-white/10 bg-white/[0.04]">
-              {QUICK_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => run(() => onReact(emoji))}
-                  className="text-lg hover:scale-125 active:scale-95 transition p-1 rounded-full hover:bg-white/10 cursor-pointer"
-                  aria-label={`React with ${emoji}`}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-
-            <div className="py-1 text-sm">
-              <button
-                type="button"
-                onClick={() => run(onReply)}
-                className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 transition cursor-pointer"
+        {open &&
+          (sheetMode ? (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-[9999] bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+            >
+              <motion.div
+                ref={menuRef}
+                initial={{ y: 28, scale: 0.96, opacity: 0 }}
+                animate={{ y: 0, scale: 1, opacity: 1 }}
+                exit={{ y: 28, scale: 0.96, opacity: 0 }}
+                transition={springSnappy}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs rounded-3xl border border-white/15 bg-zinc-950/95 backdrop-blur-xl shadow-2xl overflow-hidden max-h-[80dvh] overflow-y-auto"
               >
-                <span>↩️</span>
-                <span>Reply</span>
-              </button>
-
-              {onForward && (
-                <button
-                  type="button"
-                  onClick={() => run(onForward)}
-                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 transition cursor-pointer"
-                >
-                  <span>📤</span>
-                  <span>Forward</span>
-                </button>
-              )}
-
-              {onCopy && (
-                <button
-                  type="button"
-                  onClick={() => run(onCopy)}
-                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 transition cursor-pointer"
-                >
-                  <span>📋</span>
-                  <span>Copy text</span>
-                </button>
-              )}
-
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => run(onEdit)}
-                  className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-white/10 transition cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span>✏️</span>
-                    <span>Edit</span>
-                  </span>
-                  {typeof editMinutesLeft === "number" && (
-                    <span className="text-[11px] text-white/45">
-                      {editMinutesLeft}m left
-                    </span>
-                  )}
-                </button>
-              )}
-
-              {isOwn && (
-                <button
-                  type="button"
-                  onClick={() => run(onUnsend)}
-                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/15 transition cursor-pointer"
-                >
-                  <span>🗑️</span>
-                  <span>Unsend</span>
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
+                {menuContent}
+              </motion.div>
+            </motion.div>
+          ) : (
+            <motion.div
+              ref={menuRef}
+              initial={{ opacity: 0, scale: 0.92, y: coords.openUp ? 6 : -6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: coords.openUp ? 6 : -6 }}
+              transition={springSnappy}
+              style={{
+                position: "fixed",
+                top: coords.top,
+                bottom: coords.bottom,
+                left: coords.left,
+                width: MENU_WIDTH,
+                maxHeight: "75dvh",
+                overflowY: "auto",
+                zIndex: 9999,
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="rounded-2xl border border-white/15 bg-zinc-950/95 backdrop-blur-xl shadow-2xl"
+            >
+              {menuContent}
+            </motion.div>
+          ))}
       </AnimatePresence>,
       document.body
     );

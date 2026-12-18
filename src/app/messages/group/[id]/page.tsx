@@ -642,6 +642,7 @@ function GroupChatContent() {
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
+                        hasText={Boolean(msg.message)}
                         editMinutesLeft={minsLeft}
                         hideTriggerButton={isNative}
                         openTrigger={
@@ -721,6 +722,7 @@ function GroupChatContent() {
                       <MessageMenu
                         isOwn={isOwn}
                         canEdit={canEdit}
+                        hasText={Boolean(msg.message)}
                         editMinutesLeft={minsLeft}
                         hideTriggerButton={isNative}
                         openTrigger={

@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import BootSplash from "@/components/BootSplash";
 import InstallAppBanner from "@/components/InstallAppBanner";
 import NativeDeepLinkHandler from "@/components/NativeDeepLinkHandler";
+import PrivacyLockGate from "@/components/PrivacyLockGate";
 import "./globals.css";
 
 const space = Space_Grotesk({
@@ -48,6 +49,7 @@ export default function RootLayout({
         <MotionProvider>
           <AuthProvider>
             <NativeDeepLinkHandler />
+            <PrivacyLockGate />
             <BootSplash />
             <AmbientBackdrop />
             <div className="relative z-10 min-h-dvh">{children}</div>

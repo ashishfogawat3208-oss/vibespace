@@ -31,6 +31,7 @@ export type ChatMessage = {
   created_at: string;
   seen?: boolean;
   seen_at?: string | null;
+  expires_at?: string | null;
   edited?: boolean;
   deleted?: boolean;
   reply_to?: number | null;
@@ -327,6 +328,7 @@ export default function ChatBubble({
               minute: "2-digit",
             })}
             {message.edited ? " · edited" : ""}
+            {message.expires_at ? " · ⏳" : ""}
           </span>
 
           {isOwn && showStatus && (

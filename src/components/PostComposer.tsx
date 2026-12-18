@@ -6,17 +6,21 @@ import { supabase } from "@/lib/supabase";
 import { prepareImageForUpload } from "@/lib/imageUpload";
 import { vibrateTap } from "@/lib/haptics";
 import { useAuth } from "@/components/AuthProvider";
+import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
 import Avatar from "./Avatar";
 
 const MAX_CHARS = 500;
 
 export default function PostComposer() {
-  const { user, profile } = useAuth();
+  const { user, profile, isNative } = useAuth();
   const [text, setText] = useState("");
   const [mood, setMood] = useState<Mood>("🌙 Midnight Thoughts");
-  const [visibility, setVisibility] = useState<"public" | "followers">("public");
+  const [visibility, setVisibility] = useState<
+    "public" | "followers" | "close_friends"
+  >("public");
   const [ephemeral24h, setEphemeral24h] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -261,21 +265,31 @@ export default function PostComposer() {
           )}
         </AnimatePresence>
 
-        {/* Privacy Audience & Vanish Timer */}
+        {/* Privacy Audience, Vanish Timer & VibeAI */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               vibrateTap(6);
-              setVisibility((v) => (v === "public" ? "followers" : "public"));
+              setVisibility((v) => {
+                if (v === "public") return "followers";
+                if (v === "followers" && isNative) return "close_friends";
+                return "public";
+              });
             }}
             className={`rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
-              visibility === "followers"
+              visibility === "close_friends"
+                ? "bg-emerald-500/20 border-emerald-400/45 text-emerald-200"
+                : visibility === "followers"
                 ? "bg-purple-500/20 border-purple-400/45 text-purple-200"
                 : "bg-white/5 border-white/10 text-white/65 hover:text-white"
             }`}
           >
-            {visibility === "followers" ? "👥 Followers Only" : "🌍 Public Vibe"}
+            {visibility === "close_friends"
+              ? "💚 Close Friends"
+              : visibility === "followers"
+              ? "👥 Followers Only"
+              : "🌍 Public Vibe"}
           </button>
 
           <button
@@ -292,6 +306,43 @@ export default function PostComposer() {
           >
             {ephemeral24h ? "⏳ Auto-Vanish 24h" : "♾️ Keep Permanently"}
           </button>
+
+          {isNative ? (
+            <button
+              type="button"
+              disabled={aiBusy}
+              onClick={async () => {
+                vibrateTap(8);
+                setAiBusy(true);
+                setError(null);
+                try {
+                  const res = await fetch("/api/ai", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      task: text.trim() ? "rewrite" : "caption",
+                      prompt: text.trim(),
+                      mood,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (data.results?.[0]) setText(data.results[0]);
+                } finally {
+                  setAiBusy(false);
+                }
+              }}
+              className="rounded-full px-3 py-1 text-[11px] font-semibold border border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-200 active:scale-95 transition cursor-pointer disabled:opacity-50"
+            >
+              {aiBusy ? "✨ Thinking..." : "🤖 VibeAI Caption"}
+            </button>
+          ) : (
+            <a
+              href={APK_DOWNLOAD_URL}
+              className="rounded-full px-3 py-1 text-[11px] font-semibold border border-white/10 bg-white/5 text-white/55 hover:text-purple-200 transition"
+            >
+              📱 Close Friends & VibeAI in App
+            </a>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-white/10">

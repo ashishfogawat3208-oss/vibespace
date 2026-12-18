@@ -22,6 +22,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { href: "/post", label: "Feed", icon: "✨", matchAlso: ["/"] },
   { href: "/explore", label: "Explore", icon: "📈" },
+  { href: "/studio", label: "Studio", icon: "🤖" },
   { href: "/saved", label: "Saved", icon: "🔖" },
   { href: "/search", label: "Search", icon: "🔎" },
   {
@@ -160,6 +161,20 @@ export default function Navbar() {
           <div className="flex items-center gap-2 shrink-0">
             {isLoggedIn ? (
               <>
+                <Link
+                  href="/studio"
+                  prefetch
+                  onClick={() => vibrateTap(6)}
+                  aria-label="VibeSpace v4.0 Studio"
+                  className={`md:hidden inline-flex items-center justify-center h-9 px-2.5 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                    pathname === "/studio"
+                      ? "bg-purple-500/30 border-purple-400/45 text-white"
+                      : "bg-purple-500/15 border-purple-400/25 text-purple-200"
+                  }`}
+                >
+                  ✨
+                </Link>
+
                 <Link
                   href="/saved"
                   prefetch

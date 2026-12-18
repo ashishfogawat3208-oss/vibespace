@@ -29,7 +29,7 @@ export type FeedPostItem = {
   email?: string;
   image_url: string | null;
   created_at?: string;
-  visibility?: "public" | "followers" | string;
+  visibility?: "public" | "followers" | "close_friends" | string;
   expires_at?: string | null;
   post_reactions?: PostReactionRow[];
   post_comments?: Array<{ id: number }>;
@@ -281,6 +281,14 @@ export default function FeedPost({
               className="rounded-full bg-purple-500/15 border border-purple-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-purple-200 shrink-0"
             >
               👥 Private
+            </span>
+          )}
+          {post.visibility === "close_friends" && (
+            <span
+              title="Visible to Close Friends only"
+              className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200 shrink-0"
+            >
+              💚 Close Friends
             </span>
           )}
           {post.expires_at && (

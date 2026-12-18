@@ -18,6 +18,7 @@ import MessageMenu, {
   type MenuOpenTrigger,
 } from "@/components/chat/MessageMenu";
 import ChatThemeModal from "@/components/chat/ChatThemeModal";
+import ChatPollsSection from "@/components/chat/ChatPollsSection";
 import ForwardModal from "@/components/chat/ForwardModal";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -109,6 +110,7 @@ function GroupChatContent() {
   const [themeId, setThemeId] = useState("midnight-violet");
   const [pattern, setPattern] = useState<ChatPattern>("glow");
   const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [pollModalOpen, setPollModalOpen] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
 
   const [membersOpen, setMembersOpen] = useState(false);
@@ -563,7 +565,18 @@ function GroupChatContent() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap(8);
+                  setPollModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+              >
+                <span>📊</span>
+                <span className="hidden sm:inline">Poll</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setThemeModalOpen(true)}
@@ -597,6 +610,13 @@ function GroupChatContent() {
               Swipe right to reply · Double-tap ❤️ · Hold for reactions
             </span>
           </div>
+
+          <ChatPollsSection
+            scope="group"
+            groupId={groupId}
+            createOpen={pollModalOpen}
+            onCloseCreate={() => setPollModalOpen(false)}
+          />
 
           {loading ? (
             <div className="space-y-3 my-auto">

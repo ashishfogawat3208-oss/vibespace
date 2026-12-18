@@ -16,6 +16,7 @@ import ChatInput, {
 } from "@/components/chat/ChatInput";
 import MessageMenu, { type MenuOpenTrigger } from "@/components/chat/MessageMenu";
 import ChatThemeModal from "@/components/chat/ChatThemeModal";
+import ChatPollsSection from "@/components/chat/ChatPollsSection";
 import ForwardModal from "@/components/chat/ForwardModal";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -87,6 +88,7 @@ function ChatContent() {
   const [pattern, setPattern] = useState<ChatPattern>("glow");
   const [disappearHours, setDisappearHours] = useState(0);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [pollModalOpen, setPollModalOpen] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -663,6 +665,19 @@ function ChatContent() {
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
+                onClick={() => {
+                  vibrateTap(8);
+                  setPollModalOpen(true);
+                }}
+                title="Create a chat poll"
+                className="inline-flex items-center gap-1 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+              >
+                <span>📊</span>
+                <span className="hidden sm:inline">Poll</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={cycleDisappearMode}
                 title="Toggle disappearing messages"
                 className={`inline-flex items-center gap-1 text-xs font-semibold border px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
@@ -718,6 +733,13 @@ function ChatContent() {
               {activeTheme.emoji} {activeTheme.name} theme · Tap to customize
             </button>
           </div>
+
+          <ChatPollsSection
+            scope="dm"
+            otherUserId={otherUser}
+            createOpen={pollModalOpen}
+            onCloseCreate={() => setPollModalOpen(false)}
+          />
 
           {loading ? (
             <div className="space-y-3 my-auto">

@@ -1,5 +1,24 @@
 import { supabase } from "./supabase";
 
+export type NotificationPrefs = {
+  follows?: boolean;
+  reactions?: boolean;
+  comments?: boolean;
+  messages?: boolean;
+  anonymous_questions?: boolean;
+  voice_rooms?: boolean;
+  challenges?: boolean;
+};
+
+const TYPE_TO_PREF: Record<string, keyof NotificationPrefs> = {
+  follow: "follows",
+  reaction: "reactions",
+  comment: "comments",
+  question: "anonymous_questions",
+  voice: "voice_rooms",
+  poll: "messages",
+};
+
 export async function createNotification({
   senderId,
   receiverId,
@@ -9,11 +28,29 @@ export async function createNotification({
 }: {
   senderId: string;
   receiverId: string;
-  type: "follow" | "reaction" | "comment";
+  type: "follow" | "reaction" | "comment" | "question" | "voice" | "poll";
   text: string;
   postId?: number;
 }) {
   if (!senderId || !receiverId || senderId === receiverId) return;
+
+  try {
+    const prefKey = TYPE_TO_PREF[type];
+    if (prefKey) {
+      const { data: receiverProfile } = await supabase
+        .from("profiles")
+        .select("notification_prefs")
+        .eq("id", receiverId)
+        .single();
+
+      const prefs = (receiverProfile?.notification_prefs || {}) as NotificationPrefs;
+      if (prefs[prefKey] === false) {
+        return;
+      }
+    }
+  } catch {
+    // Allow notification if preference lookup fails
+  }
 
   await supabase.from("notifications").insert([
     {

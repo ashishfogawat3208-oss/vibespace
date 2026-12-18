@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/components/AuthProvider";
+import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import { PRIVACY_PIN_KEY } from "@/components/PrivacyLockGate";
 import { APP_VERSION_LABEL } from "@/lib/appVersion";
 import { vibrateTap } from "@/lib/haptics";
@@ -62,6 +63,7 @@ function UserProfileContent() {
     user: authUser,
     profile: cachedAuthProfile,
     authReady,
+    isNative,
     refreshProfile,
   } = useAuth();
 
@@ -112,6 +114,11 @@ function UserProfileContent() {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [hasPinLock, setHasPinLock] = useState(false);
+  const [anonQuestion, setAnonQuestion] = useState("");
+  const [sendingAnon, setSendingAnon] = useState(false);
+  const [publicQa, setPublicQa] = useState<
+    Array<{ id: number; question: string; answer: string }>
+  >([]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -147,6 +154,7 @@ function UserProfileContent() {
         { data: userPosts },
         { count: followersCount },
         { count: followingCount },
+        { data: qaRows },
       ] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", id).single(),
         supabase
@@ -162,7 +170,19 @@ function UserProfileContent() {
           .from("follows")
           .select("*", { count: "exact", head: true })
           .eq("follower_id", id),
+        supabase
+          .from("anonymous_questions")
+          .select("id, question, answer")
+          .eq("receiver_id", id)
+          .eq("is_public", true)
+          .not("answer", "is", null)
+          .order("answered_at", { ascending: false })
+          .limit(6),
       ]);
+
+      setPublicQa(
+        (qaRows as Array<{ id: number; question: string; answer: string }>) || []
+      );
 
       if (profileData) {
         setProfile(profileData);
@@ -455,6 +475,34 @@ function UserProfileContent() {
     } catch {
       // Ignore storage error
     }
+  };
+
+  const sendAnonymousQuestion = async () => {
+    if (!authUser || isOwnProfile || !anonQuestion.trim() || sendingAnon) return;
+    vibrateTap(12);
+    setSendingAnon(true);
+
+    const { error } = await supabase.from("anonymous_questions").insert([
+      {
+        receiver_id: id,
+        sender_id: authUser.id,
+        question: anonQuestion.trim(),
+      },
+    ]);
+
+    if (!error) {
+      await createNotification({
+        senderId: authUser.id,
+        receiverId: id,
+        type: "question",
+        text: "Someone sent you an anonymous question 🎭",
+      });
+      setAnonQuestion("");
+      showStatus("✓ Anonymous question sent!");
+    } else {
+      setProfileError(error.message);
+    }
+    setSendingAnon(false);
   };
 
   const deleteOwnPost = async (post: Post) => {
@@ -778,9 +826,16 @@ function UserProfileContent() {
                       <Link
                         href="/post"
                         onClick={() => vibrateTap(8)}
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 active:scale-95 px-6 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/20 transition"
+                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/20 transition"
                       >
-                        ➕ Create New Vibe
+                        ➕ Create Vibe
+                      </Link>
+                      <Link
+                        href="/studio"
+                        onClick={() => vibrateTap(8)}
+                        className="bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-100 border border-fuchsia-400/35 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition"
+                      >
+                        ✨ v4.0 Studio
                       </Link>
                       <button
                         type="button"
@@ -808,6 +863,73 @@ function UserProfileContent() {
                 </div>
               </div>
             </FadeIn>
+
+            {/* Anonymous Questions Box + Public Q&A */}
+            {!isOwnProfile && (
+              <div className="mt-6 glass-card rounded-3xl p-5 border border-fuchsia-400/25 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base sm:text-lg font-black">
+                    🎭 Ask {profile.username} Anonymously
+                  </h2>
+                  <span className="text-[11px] text-fuchsia-200/80">
+                    100% Anonymous
+                  </span>
+                </div>
+
+                {isNative ? (
+                  <div className="flex gap-2">
+                    <input
+                      value={anonQuestion}
+                      onChange={(e) => setAnonQuestion(e.target.value)}
+                      maxLength={240}
+                      placeholder="Send an anonymous question..."
+                      className="flex-1 rounded-xl bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm outline-none focus:border-fuchsia-400/60"
+                    />
+                    <button
+                      type="button"
+                      disabled={sendingAnon || !anonQuestion.trim()}
+                      onClick={sendAnonymousQuestion}
+                      className="rounded-xl bg-gradient-to-r from-fuchsia-500 to-pink-500 px-4 py-2.5 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {sendingAnon ? "..." : "Send 🎭"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-3 text-xs text-white/70">
+                    <span>
+                      📱 Anonymous Questions are exclusive to the VibeSpace Android App.
+                    </span>
+                    <a
+                      href={APK_DOWNLOAD_URL}
+                      className="rounded-xl bg-purple-500 px-3 py-1.5 font-bold text-white"
+                    >
+                      Get App
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {publicQa.length > 0 && (
+              <div className="mt-6 space-y-2.5">
+                <h2 className="text-lg font-black px-1">🎭 Public Q&amp;A</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {publicQa.map((qa) => (
+                    <div
+                      key={qa.id}
+                      className="glass-card rounded-2xl p-4 space-y-1.5 border border-fuchsia-400/20"
+                    >
+                      <div className="text-xs text-white/55">
+                        Anonymous asked: &ldquo;{qa.question}&rdquo;
+                      </div>
+                      <div className="text-sm font-semibold text-white">
+                        {qa.answer}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="mt-10">
               <div className="flex items-center justify-between mb-6">

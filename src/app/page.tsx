@@ -349,7 +349,7 @@ export default function HomePage() {
               href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
               className="w-full sm:w-auto border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
             >
-              📲 Download Android APK (v3.1.0)
+              📲 Download Android APK (v4.0.0)
             </a>
           </div>
         </FadeIn>

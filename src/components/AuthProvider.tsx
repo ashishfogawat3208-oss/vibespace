@@ -11,7 +11,10 @@ import {
 } from "react";
 import { Capacitor } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
+import { APP_VERSION } from "@/lib/appVersion";
+import type { NotificationPrefs } from "@/lib/notifications";
 import { getSafeUser, supabase } from "@/lib/supabase";
+import { getDeviceMetadata } from "@/lib/vibeFeatures";
 
 export type AuthProfile = {
   id: string;
@@ -21,6 +24,7 @@ export type AuthProfile = {
   cover_url?: string | null;
   is_private?: boolean;
   hide_activity?: boolean;
+  notification_prefs?: NotificationPrefs;
 };
 
 type AuthContextValue = {
@@ -58,7 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfileFor = useCallback(async (targetUser: User) => {
     const { data } = await supabase
       .from("profiles")
-      .select("id, username, avatar, bio, cover_url, is_private, hide_activity")
+      .select(
+        "id, username, avatar, bio, cover_url, is_private, hide_activity, notification_prefs"
+      )
       .eq("id", targetUser.id)
       .single();
 
@@ -122,7 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const setupForUser = (nextUser: User | null) => {
       if (!active) return;
-      setIsNative(Capacitor.isNativePlatform());
+      const nativeFlag = Capacitor.isNativePlatform();
+      setIsNative(nativeFlag);
       setUser(nextUser);
       setAuthReady(true);
 
@@ -140,6 +147,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       loadProfileFor(nextUser);
       loadBadgesFor(nextUser.id);
+
+      const meta = getDeviceMetadata(nativeFlag);
+      supabase
+        .from("login_sessions")
+        .upsert(
+          {
+            user_id: nextUser.id,
+            device_key: meta.deviceKey,
+            device_name: meta.deviceName,
+            platform: meta.platform,
+            app_version: APP_VERSION,
+            is_active: true,
+            last_active_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,device_key" }
+        )
+        .then(() => {});
 
       const scheduleBadgeSync = () => {
         if (badgeTimerRef.current) clearTimeout(badgeTimerRef.current);

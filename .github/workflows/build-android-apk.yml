@@ -62,10 +62,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v3.1.0 (Build 310)" \
-              --notes "VibeSpace v3.1.0 (Build 310): Fixed DM Edit/Unsend menu across APK & Web, Instagram-style startup logo splash, Private Accounts, Ghost Mode, Disappearing Messages, 24h Auto-Vanish Vibes, 4-Digit App PIN Lock, and Community Mood Weather."
+              --title "VibeSpace Android App v4.0.0 (Build 400)" \
+              --notes "VibeSpace v4.0.0 (Build 400): Close Friends, VibeAI, Chat Polls, Mood Insights, Daily Challenge, Login Activity, Live Voice Rooms, Anonymous Questions, Vibe Achievements, Notification Controls, Data Export, and AI Vibe Card Generator."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v3.1.0 (Build 310)" \
-              --notes "VibeSpace v3.1.0 (Build 310): Fixed DM Edit/Unsend menu across APK & Web, Instagram-style startup logo splash, Private Accounts, Ghost Mode, Disappearing Messages, 24h Auto-Vanish Vibes, 4-Digit App PIN Lock, and Community Mood Weather."
+              --title "VibeSpace Android App v4.0.0 (Build 400)" \
+              --notes "VibeSpace v4.0.0 (Build 400): Close Friends, VibeAI, Chat Polls, Mood Insights, Daily Challenge, Login Activity, Live Voice Rooms, Anonymous Questions, Vibe Achievements, Notification Controls, Data Export, and AI Vibe Card Generator."
           fi

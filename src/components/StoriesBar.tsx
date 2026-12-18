@@ -18,6 +18,7 @@ type StoryRow = {
   media_type: "text" | "image" | "video";
   caption: string;
   bg_style: string;
+  visibility?: "public" | "close_friends";
   created_at: string;
   expires_at: string;
 };
@@ -28,6 +29,7 @@ type StoryGroup = {
   avatar: string;
   stories: StoryRow[];
   hasUnseen: boolean;
+  hasCloseFriends: boolean;
 };
 
 const BG_THEMES = [
@@ -61,7 +63,7 @@ function formatStoryAgo(iso: string) {
 }
 
 export default function StoriesBar() {
-  const { user, profile } = useAuth();
+  const { user, profile, isNative } = useAuth();
   const userId = user?.id || "";
 
   const [groups, setGroups] = useState<StoryGroup[]>([]);
@@ -73,6 +75,7 @@ export default function StoriesBar() {
   const [mode, setMode] = useState<"text" | "media">("text");
   const [caption, setCaption] = useState("");
   const [bgStyle, setBgStyle] = useState(BG_THEMES[0].id);
+  const [storyVisibility, setStoryVisibility] = useState<"public" | "close_friends">("public");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [mediaKind, setMediaKind] = useState<"image" | "video">("image");
@@ -140,10 +143,12 @@ export default function StoriesBar() {
         const prof = profileMap.get(row.user_id);
         const existing = grouped.get(row.user_id);
         const unseen = row.user_id !== userId && !myViewedSet.has(row.id);
+        const isCf = row.visibility === "close_friends";
 
         if (existing) {
           existing.stories.push(row);
           if (unseen) existing.hasUnseen = true;
+          if (isCf) existing.hasCloseFriends = true;
         } else {
           grouped.set(row.user_id, {
             userId: row.user_id,
@@ -154,6 +159,7 @@ export default function StoriesBar() {
             avatar: prof?.avatar || "",
             stories: [row],
             hasUnseen: unseen,
+            hasCloseFriends: isCf,
           });
         }
       }
@@ -335,6 +341,7 @@ export default function StoriesBar() {
           media_type: finalType,
           caption: caption.trim(),
           bg_style: bgStyle,
+          visibility: storyVisibility,
         },
       ]);
 
@@ -342,6 +349,7 @@ export default function StoriesBar() {
 
       setCaption("");
       setMediaFile(null);
+      setStoryVisibility("public");
       setCreateOpen(false);
       await loadStories();
     } catch (err) {
@@ -468,7 +476,9 @@ export default function StoriesBar() {
                     <div
                       className={`p-[2.5px] rounded-full ${
                         g.hasUnseen
-                          ? "bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600"
+                          ? g.hasCloseFriends
+                            ? "bg-gradient-to-tr from-emerald-400 via-teal-400 to-green-500"
+                            : "bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600"
                           : "bg-white/20"
                       }`}
                     >
@@ -600,6 +610,32 @@ export default function StoriesBar() {
                       placeholder="Add a caption (optional)..."
                       className="w-full rounded-xl bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm outline-none focus:border-purple-400/60"
                     />
+                  </div>
+                )}
+
+                {isNative && (
+                  <div className="flex items-center justify-between rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2">
+                    <span className="text-xs font-semibold text-white/80">
+                      Audience
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap(6);
+                        setStoryVisibility((v) =>
+                          v === "public" ? "close_friends" : "public"
+                        );
+                      }}
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer transition ${
+                        storyVisibility === "close_friends"
+                          ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
+                          : "bg-white/10 border-white/15 text-white/80"
+                      }`}
+                    >
+                      {storyVisibility === "close_friends"
+                        ? "💚 Close Friends"
+                        : "🌍 Everyone"}
+                    </button>
                   </div>
                 )}
 

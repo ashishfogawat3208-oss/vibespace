@@ -17,6 +17,7 @@ export type AuthProfile = {
   username: string;
   avatar: string;
   bio?: string;
+  cover_url?: string | null;
 };
 
 type AuthContextValue = {
@@ -51,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfileFor = useCallback(async (targetUser: User) => {
     const { data } = await supabase
       .from("profiles")
-      .select("id, username, avatar, bio")
+      .select("id, username, avatar, bio, cover_url")
       .eq("id", targetUser.id)
       .single();
 
@@ -68,12 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "Vibe Explorer",
       avatar: (targetUser.user_metadata?.avatar_url as string | undefined) || "",
       bio: "",
+      cover_url: null,
     };
 
     const { data: inserted } = await supabase
       .from("profiles")
       .upsert(fallbackProfile, { onConflict: "id" })
-      .select("id, username, avatar, bio")
+      .select("id, username, avatar, bio, cover_url")
       .single();
 
     setProfile(inserted || fallbackProfile);

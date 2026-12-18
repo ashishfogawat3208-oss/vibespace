@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
+import { prepareImageForUpload } from "@/lib/imageUpload";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
@@ -53,10 +54,27 @@ function UserProfileContent() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
-  const { user: authUser, authReady, refreshProfile } = useAuth();
+  const {
+    user: authUser,
+    profile: cachedAuthProfile,
+    authReady,
+    refreshProfile,
+  } = useAuth();
 
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const isOwnCached = Boolean(authUser?.id && authUser.id === id && cachedAuthProfile);
+
+  const [profile, setProfile] = useState<Profile | null>(() =>
+    isOwnCached && cachedAuthProfile
+      ? {
+          id: cachedAuthProfile.id,
+          username: cachedAuthProfile.username,
+          avatar: cachedAuthProfile.avatar,
+          bio: cachedAuthProfile.bio || "",
+          cover_url: cachedAuthProfile.cover_url || null,
+        }
+      : null
+  );
+  const [loading, setLoading] = useState(!isOwnCached);
   const [posts, setPosts] = useState<Post[]>([]);
 
   const [followers, setFollowers] = useState(0);
@@ -64,11 +82,17 @@ function UserProfileContent() {
 
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
-  const [isOwnProfile, setIsOwnProfile] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState("");
+  const [isOwnProfile, setIsOwnProfile] = useState(
+    Boolean(authUser?.id && authUser.id === id)
+  );
+  const [currentUserId, setCurrentUserId] = useState(authUser?.id || "");
 
-  const [usernameDraft, setUsernameDraft] = useState("");
-  const [bioDraft, setBioDraft] = useState("");
+  const [usernameDraft, setUsernameDraft] = useState(
+    isOwnCached && cachedAuthProfile ? cachedAuthProfile.username : ""
+  );
+  const [bioDraft, setBioDraft] = useState(
+    isOwnCached && cachedAuthProfile ? cachedAuthProfile.bio || "" : ""
+  );
   const [editingProfile, setEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -205,76 +229,91 @@ function UserProfileContent() {
   ) => {
     if (!file || !profile || !isOwnProfile || !currentUserId) return;
     setProfileError(null);
-
-    if (!file.type.startsWith("image/")) {
-      setProfileError("Please choose a valid image file.");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setProfileError("Image must be under 10 MB.");
-      return;
-    }
+    vibrateTap(8);
 
     if (kind === "avatar") setUploadingAvatar(true);
     else setUploadingCover(true);
 
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${currentUserId}/${kind}-${Date.now()}-${safeName}`;
+    try {
+      const preparedFile = await prepareImageForUpload(
+        file,
+        kind === "avatar" ? 900 : 1600
+      );
 
-    const { error: uploadError } = await supabase.storage
-      .from("post-images")
-      .upload(path, file, {
-        contentType: file.type,
-        cacheControl: "3600",
-      });
+      if (preparedFile.size > 9.5 * 1024 * 1024) {
+        throw new Error("Image must be under 9.5 MB.");
+      }
 
-    if (uploadError) {
-      setProfileError(uploadError.message);
-      setUploadingAvatar(false);
-      setUploadingCover(false);
-      return;
-    }
+      const safeName = preparedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${currentUserId}/${kind}-${Date.now()}-${safeName}`;
 
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from("post-images").getPublicUrl(path);
+      const { error: uploadError } = await supabase.storage
+        .from("post-images")
+        .upload(path, preparedFile, {
+          contentType: preparedFile.type || "image/jpeg",
+          cacheControl: "3600",
+        });
 
-    if (kind === "avatar") {
-      const prevAvatar = profile.avatar;
-      const { error: dbErr } = await supabase
-        .from("profiles")
-        .update({ avatar: publicUrl })
-        .eq("id", profile.id);
+      if (uploadError) {
+        throw new Error(uploadError.message);
+      }
 
-      if (dbErr) {
-        setProfileError(dbErr.message);
-      } else {
-        await supabase
-          .from("posts")
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("post-images").getPublicUrl(path);
+
+      if (kind === "avatar") {
+        const prevAvatar = profile.avatar;
+        const { error: dbErr } = await supabase
+          .from("profiles")
           .update({ avatar: publicUrl })
-          .eq("user_id", profile.id);
-        await removeStorageFile(prevAvatar, "post-images");
-        setProfile({ ...profile, avatar: publicUrl });
-        await refreshProfile();
-        showStatus("✓ Avatar updated");
-      }
-      setUploadingAvatar(false);
-    } else {
-      const prevCover = profile.cover_url;
-      const { error: dbErr } = await supabase
-        .from("profiles")
-        .update({ cover_url: publicUrl })
-        .eq("id", profile.id);
+          .eq("id", profile.id)
+          .select("id")
+          .single();
 
-      if (dbErr) {
-        setProfileError(dbErr.message);
+        if (dbErr) {
+          throw new Error(dbErr.message);
+        }
+
+        setProfile((prev) => (prev ? { ...prev, avatar: publicUrl } : prev));
+        showStatus("✓ Profile picture updated");
+
+        await Promise.allSettled([
+          supabase
+            .from("posts")
+            .update({ avatar: publicUrl })
+            .eq("user_id", profile.id),
+          removeStorageFile(prevAvatar, "post-images"),
+          refreshProfile(),
+        ]);
       } else {
-        await removeStorageFile(prevCover, "post-images");
-        setProfile({ ...profile, cover_url: publicUrl });
+        const prevCover = profile.cover_url;
+        const { error: dbErr } = await supabase
+          .from("profiles")
+          .update({ cover_url: publicUrl })
+          .eq("id", profile.id)
+          .select("id")
+          .single();
+
+        if (dbErr) {
+          throw new Error(dbErr.message);
+        }
+
+        setProfile((prev) => (prev ? { ...prev, cover_url: publicUrl } : prev));
         showStatus("✓ Cover photo updated");
+
+        await Promise.allSettled([
+          removeStorageFile(prevCover, "post-images"),
+          refreshProfile(),
+        ]);
       }
-      setUploadingCover(false);
+    } catch (err) {
+      setProfileError(
+        err instanceof Error ? err.message : "Could not upload image."
+      );
+    } finally {
+      if (kind === "avatar") setUploadingAvatar(false);
+      else setUploadingCover(false);
     }
   };
 
@@ -416,13 +455,7 @@ function UserProfileContent() {
                     transition={springSnappy}
                     className="relative rounded-full p-1 bg-black/70 backdrop-blur-md mb-4"
                   >
-                    <Avatar
-                      src={profile.avatar}
-                      name={profile.username}
-                      size="xl"
-                    />
-
-                    {isOwnProfile && (
+                    {isOwnProfile ? (
                       <>
                         <input
                           id="avatar-upload-input"
@@ -439,12 +472,25 @@ function UserProfileContent() {
                         />
                         <label
                           htmlFor="avatar-upload-input"
-                          title="Change profile photo"
-                          className="absolute bottom-1 right-1 h-8 w-8 rounded-full bg-purple-600 hover:bg-purple-500 border-2 border-black flex items-center justify-center text-xs cursor-pointer shadow-lg transition"
+                          title="Tap to change profile photo"
+                          className="block relative cursor-pointer group active:scale-95 transition"
                         >
-                          {uploadingAvatar ? "…" : "📷"}
+                          <Avatar
+                            src={profile.avatar}
+                            name={profile.username}
+                            size="xl"
+                          />
+                          <span className="absolute bottom-1 right-1 h-9 w-9 rounded-full bg-purple-600 group-hover:bg-purple-500 border-2 border-black flex items-center justify-center text-sm shadow-lg transition">
+                            {uploadingAvatar ? "…" : "📷"}
+                          </span>
                         </label>
                       </>
+                    ) : (
+                      <Avatar
+                        src={profile.avatar}
+                        name={profile.username}
+                        size="xl"
+                      />
                     )}
                   </motion.div>
 
@@ -524,13 +570,20 @@ function UserProfileContent() {
                             {profile.bio ||
                               "No bio yet. Add a short intro about your vibe."}
                           </p>
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-wrap items-center justify-center gap-2.5">
                             <button
+                              type="button"
                               onClick={() => setEditingProfile(true)}
-                              className="text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/15 border border-purple-400/25 px-3.5 py-1.5 rounded-full transition cursor-pointer"
+                              className="text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/15 border border-purple-400/25 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
                             >
                               ✏️ Edit Profile
                             </button>
+                            <label
+                              htmlFor="avatar-upload-input"
+                              className="text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/15 border border-pink-400/25 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                            >
+                              {uploadingAvatar ? "Uploading photo..." : "📷 Change Photo"}
+                            </label>
                             <AnimatePresence>
                               {statusBanner && (
                                 <motion.span

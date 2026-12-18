@@ -14,8 +14,9 @@ import ChatBubble, {
 import ChatInput, {
   type SelectedChatMedia,
 } from "@/components/chat/ChatInput";
-import MessageMenu from "@/components/chat/MessageMenu";
+import MessageMenu, { type MenuOpenTrigger } from "@/components/chat/MessageMenu";
 import ChatThemeModal from "@/components/chat/ChatThemeModal";
+import ForwardModal from "@/components/chat/ForwardModal";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
@@ -70,8 +71,13 @@ function ChatContent() {
   const [editText, setEditText] = useState("");
   const [unsendingId, setUnsendingId] = useState<number | null>(null);
   const [replyingTo, setReplyingTo] = useState<ReplyPreview | null>(null);
+  const [forwardingMsg, setForwardingMsg] = useState<ChatMessage | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
-  const [copiedNotice, setCopiedNotice] = useState(false);
+  const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+  const [holdTrigger, setHoldTrigger] = useState<
+    (MenuOpenTrigger & { msgId: number }) | null
+  >(null);
+  const menuSeqRef = useRef(0);
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -680,6 +686,16 @@ function ChatContent() {
               const isOwn = msg.sender_id === userId;
               const minsLeft = getRemainingMinutes(msg.created_at, nowMs);
               const canEdit = Boolean(isOwn && msg.message && minsLeft > 0);
+              const replyPayload = {
+                id: msg.id,
+                message: msg.message,
+                media_type:
+                  msg.media_type || (msg.image_url ? ("image" as const) : null),
+              };
+              const showNotice = (text: string) => {
+                setNoticeBanner(text);
+                setTimeout(() => setNoticeBanner(null), 1800);
+              };
 
               return (
                 <div
@@ -695,21 +711,17 @@ function ChatContent() {
                         isOwn={isOwn}
                         canEdit={canEdit}
                         editMinutesLeft={minsLeft}
-                        onReact={(emoji) => toggleReaction(msg.id, emoji)}
-                        onReply={() =>
-                          setReplyingTo({
-                            id: msg.id,
-                            message: msg.message,
-                            media_type:
-                              msg.media_type || (msg.image_url ? "image" : null),
-                          })
+                        openTrigger={
+                          holdTrigger?.msgId === msg.id ? holdTrigger : null
                         }
+                        onReact={(emoji) => toggleReaction(msg.id, emoji)}
+                        onReply={() => setReplyingTo(replyPayload)}
+                        onForward={() => setForwardingMsg(msg)}
                         onCopy={
                           msg.message
                             ? () => {
                                 navigator.clipboard?.writeText(msg.message);
-                                setCopiedNotice(true);
-                                setTimeout(() => setCopiedNotice(false), 1600);
+                                showNotice("✓ Message copied to clipboard");
                               }
                             : undefined
                         }
@@ -728,6 +740,16 @@ function ChatContent() {
                       isOwn={isOwn}
                       currentUserId={userId}
                       theme={activeTheme}
+                      onSwipeReply={() => setReplyingTo(replyPayload)}
+                      onDoubleTapHeart={() => toggleReaction(msg.id, "❤️")}
+                      onLongPress={(rect) => {
+                        menuSeqRef.current += 1;
+                        setHoldTrigger({
+                          msgId: msg.id,
+                          seq: menuSeqRef.current,
+                          rect,
+                        });
+                      }}
                       onToggleReaction={(emoji) =>
                         toggleReaction(msg.id, emoji)
                       }
@@ -749,21 +771,17 @@ function ChatContent() {
                         isOwn={isOwn}
                         canEdit={canEdit}
                         editMinutesLeft={minsLeft}
-                        onReact={(emoji) => toggleReaction(msg.id, emoji)}
-                        onReply={() =>
-                          setReplyingTo({
-                            id: msg.id,
-                            message: msg.message,
-                            media_type:
-                              msg.media_type || (msg.image_url ? "image" : null),
-                          })
+                        openTrigger={
+                          holdTrigger?.msgId === msg.id ? holdTrigger : null
                         }
+                        onReact={(emoji) => toggleReaction(msg.id, emoji)}
+                        onReply={() => setReplyingTo(replyPayload)}
+                        onForward={() => setForwardingMsg(msg)}
                         onCopy={
                           msg.message
                             ? () => {
                                 navigator.clipboard?.writeText(msg.message);
-                                setCopiedNotice(true);
-                                setTimeout(() => setCopiedNotice(false), 1600);
+                                showNotice("✓ Message copied to clipboard");
                               }
                             : undefined
                         }
@@ -806,14 +824,14 @@ function ChatContent() {
         </div>
 
         <AnimatePresence>
-          {copiedNotice && (
+          {noticeBanner && (
             <motion.div
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="mt-2 self-center rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-200"
             >
-              ✓ Message copied to clipboard
+              {noticeBanner}
             </motion.div>
           )}
         </AnimatePresence>
@@ -929,6 +947,15 @@ function ChatContent() {
         onSelectTheme={(id) => saveThemeSettings(id, pattern)}
         onSelectPattern={(pat) => saveThemeSettings(themeId, pat)}
         onClose={() => setThemeModalOpen(false)}
+      />
+
+      <ForwardModal
+        message={forwardingMsg}
+        onClose={() => setForwardingMsg(null)}
+        onForwarded={(label) => {
+          setNoticeBanner(`✓ Forwarded to ${label}`);
+          setTimeout(() => setNoticeBanner(null), 2000);
+        }}
       />
     </main>
   );

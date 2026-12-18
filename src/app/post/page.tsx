@@ -3,6 +3,7 @@
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import PostComposer from "@/components/PostComposer";
+import StoriesBar from "@/components/StoriesBar";
 import FeedList from "@/components/FeedList";
 import { FadeIn } from "@/components/MotionPrimitives";
 
@@ -24,6 +25,8 @@ export default function PostPage() {
             <p className="text-sm sm:text-base text-white/50 mb-7 sm:mb-9">
               Posts from people you follow and your own moments.
             </p>
+
+            <StoriesBar />
 
             <PostComposer />
           </FadeIn>

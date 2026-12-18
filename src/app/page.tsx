@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import FeedList from "@/components/FeedList";
 import Navbar from "@/components/Navbar";
 import PostComposer from "@/components/PostComposer";
+import StoriesBar from "@/components/StoriesBar";
 import VibeLogo from "@/components/VibeLogo";
 import {
   FadeIn,
@@ -144,7 +145,8 @@ export default function HomePage() {
           <FadeIn>
             <div className="glass-card rounded-3xl p-4 sm:p-5 mb-5 flex items-center justify-between gap-3">
               <Link
-                href="/profile"
+                href={user?.id ? `/user/${user.id}` : "/profile"}
+                prefetch
                 onClick={() => vibrateTap(8)}
                 className="flex items-center gap-3 min-w-0 group"
               >
@@ -153,7 +155,7 @@ export default function HomePage() {
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      v2.0 Live
+                      v2.1.1 Live
                     </span>
                   </div>
                   <h1 className="text-lg sm:text-xl font-black truncate mt-0.5 group-hover:text-purple-200 transition">
@@ -183,6 +185,8 @@ export default function HomePage() {
               </div>
             </div>
 
+            <StoriesBar />
+
             <PostComposer />
           </FadeIn>
 
@@ -202,7 +206,7 @@ export default function HomePage() {
           <VibeLogo size={76} className="mb-4 shadow-2xl shadow-purple-500/30" />
           <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/10 px-3 py-1 text-[11px] font-semibold text-purple-200 mb-3">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span>VibeSpace v2.0 Android App</span>
+            <span>VibeSpace v2.1.1 Android App</span>
           </div>
           <h1 className="text-4xl font-black tracking-tight bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent mb-2">
             VibeSpace
@@ -296,7 +300,7 @@ export default function HomePage() {
         <FadeIn>
           <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-1.5 text-xs sm:text-sm font-medium text-purple-200 mb-6">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Your mood-driven social universe · v2.0</span>
+            <span>Your mood-driven social universe · v2.1.1</span>
           </div>
 
           <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight mb-5 leading-[1.03]">
@@ -396,7 +400,7 @@ export default function HomePage() {
               href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
               className="w-full sm:w-auto border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
             >
-              📲 Download Android APK (v2.0)
+              📲 Download Android APK (v2.1.1)
             </a>
           </div>
         </FadeIn>

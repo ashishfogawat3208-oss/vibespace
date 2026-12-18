@@ -37,16 +37,17 @@ body {
 @keyframes vibe-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 8px, 0) scale(0.99);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .animate-vibe-fade {
-  animation: vibe-fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vibe-fade-up 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

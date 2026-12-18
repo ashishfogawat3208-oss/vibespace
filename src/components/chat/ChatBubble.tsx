@@ -1,8 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { easeOutExpo } from "@/components/MotionPrimitives";
 import { getChatTheme, type ChatTheme } from "@/lib/chatThemes";
+import { vibrateTap } from "@/lib/haptics";
 
 export type MessageReaction = {
   id?: number;
@@ -19,9 +21,11 @@ type ReplyMessage = {
 export type ChatMessage = {
   id: number;
   sender_id: string;
-  receiver_id: string;
+  receiver_id?: string;
+  sender_name?: string;
+  sender_avatar?: string;
   message: string;
-  image_url: string | null;
+  image_url?: string | null;
   media_url?: string | null;
   media_type?: "image" | "video" | "audio" | null;
   created_at: string;
@@ -39,22 +43,138 @@ type Props = {
   isOwn: boolean;
   currentUserId: string;
   theme?: ChatTheme;
+  showSenderName?: boolean;
+  showStatus?: boolean;
   onReplyClick?: () => void;
   onToggleReaction?: (emoji: string) => void;
+  onSwipeReply?: () => void;
+  onDoubleTapHeart?: () => void;
+  onLongPress?: (rect: DOMRect) => void;
 };
+
+const SWIPE_THRESHOLD = 46;
 
 export default function ChatBubble({
   message,
   isOwn,
   currentUserId,
   theme,
+  showSenderName = false,
+  showStatus = true,
   onReplyClick,
   onToggleReaction,
+  onSwipeReply,
+  onDoubleTapHeart,
+  onLongPress,
 }: Props) {
   const activeTheme = theme || getChatTheme();
   const mediaSrc = message.media_url || message.image_url;
   const mediaKind =
     message.media_type || (message.image_url ? "image" : null);
+
+  const [swipeX, setSwipeX] = useState(0);
+  const [heartBurst, setHeartBurst] = useState(false);
+
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const swipeTriggeredRef = useRef(false);
+  const longPressTriggeredRef = useRef(false);
+  const lastTapRef = useRef(0);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const isInteractiveTarget = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return false;
+    return Boolean(target.closest("button, a, audio, video, input"));
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button === 2) return;
+    startRef.current = { x: e.clientX, y: e.clientY, active: true };
+    swipeTriggeredRef.current = false;
+    longPressTriggeredRef.current = false;
+
+    clearLongPress();
+    if (onLongPress) {
+      longPressTimerRef.current = setTimeout(() => {
+        longPressTriggeredRef.current = true;
+        vibrateTap(16);
+        if (bubbleRef.current) {
+          onLongPress(bubbleRef.current.getBoundingClientRect());
+        }
+      }, 420);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!startRef.current.active) return;
+
+    const dx = e.clientX - startRef.current.x;
+    const dy = e.clientY - startRef.current.y;
+
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      clearLongPress();
+    }
+
+    if (
+      onSwipeReply &&
+      dx > 10 &&
+      Math.abs(dx) > Math.abs(dy) * 1.25
+    ) {
+      const clamped = Math.min(68, dx);
+      setSwipeX(clamped);
+      if (clamped >= SWIPE_THRESHOLD && !swipeTriggeredRef.current) {
+        swipeTriggeredRef.current = true;
+        vibrateTap(12);
+      }
+    }
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    clearLongPress();
+    const wasSwiped = swipeTriggeredRef.current;
+    const wasLongPress = longPressTriggeredRef.current;
+    const movedDist = Math.hypot(
+      e.clientX - startRef.current.x,
+      e.clientY - startRef.current.y
+    );
+
+    startRef.current.active = false;
+    setSwipeX(0);
+
+    if (wasSwiped && onSwipeReply) {
+      onSwipeReply();
+      return;
+    }
+
+    if (
+      !wasLongPress &&
+      movedDist < 10 &&
+      onDoubleTapHeart &&
+      !isInteractiveTarget(e.target)
+    ) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 280) {
+        lastTapRef.current = 0;
+        vibrateTap(14);
+        setHeartBurst(true);
+        setTimeout(() => setHeartBurst(false), 650);
+        onDoubleTapHeart();
+      } else {
+        lastTapRef.current = now;
+      }
+    }
+  };
 
   const groupedReactions = (message.message_reactions || []).reduce<
     Array<{ emoji: string; count: number; mine: boolean }>
@@ -74,16 +194,70 @@ export default function ChatBubble({
     <motion.div
       initial={{ opacity: 0, y: 10, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.25, ease: easeOutExpo }}
-      className={`flex flex-col ${isOwn ? "items-end" : "items-start"}`}
+      transition={{ duration: 0.22, ease: easeOutExpo }}
+      className={`relative flex flex-col touch-pan-y select-none ${
+        isOwn ? "items-end" : "items-start"
+      }`}
     >
+      {/* Swipe-to-Reply Indicator */}
+      {swipeX > 12 && (
+        <div
+          style={{
+            opacity: Math.min(1, swipeX / SWIPE_THRESHOLD),
+            transform: `scale(${0.8 + Math.min(0.25, swipeX / 200)})`,
+          }}
+          className="absolute -left-9 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-purple-500/30 border border-purple-400/50 flex items-center justify-center text-xs text-purple-100 pointer-events-none"
+        >
+          ↩️
+        </div>
+      )}
+
       <div
-        className={`max-w-full rounded-2xl px-4 py-3 shadow-lg ${
+        ref={bubbleRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={() => {
+          clearLongPress();
+          startRef.current.active = false;
+          setSwipeX(0);
+        }}
+        onContextMenu={(e) => {
+          if (onLongPress && bubbleRef.current) {
+            e.preventDefault();
+            onLongPress(bubbleRef.current.getBoundingClientRect());
+          }
+        }}
+        style={{
+          transform: swipeX ? `translateX(${swipeX}px)` : undefined,
+          transition: swipeX ? "none" : "transform 180ms cubic-bezier(0.22,1,0.36,1)",
+        }}
+        className={`relative max-w-full rounded-2xl px-4 py-3 shadow-lg ${
           isOwn
             ? `${activeTheme.ownBubble} rounded-br-sm`
             : `${activeTheme.otherBubble} rounded-bl-sm`
         }`}
       >
+        <AnimatePresence>
+          {heartBurst && (
+            <motion.span
+              initial={{ scale: 0.4, opacity: 0, y: 8 }}
+              animate={{ scale: 1.35, opacity: 1, y: -12 }}
+              exit={{ scale: 0.9, opacity: 0, y: -22 }}
+              transition={{ duration: 0.45 }}
+              className="pointer-events-none absolute -top-3 right-3 text-2xl drop-shadow-lg z-20"
+            >
+              ❤️
+            </motion.span>
+          )}
+        </AnimatePresence>
+
+        {showSenderName && !isOwn && message.sender_name && (
+          <div className={`text-[11px] font-bold mb-1 ${activeTheme.accentText}`}>
+            {message.sender_name}
+          </div>
+        )}
+
         {message.reply && (
           <button
             type="button"
@@ -139,7 +313,7 @@ export default function ChatBubble({
         )}
 
         {message.message && (
-          <p className="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed">
+          <p className="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed select-text">
             {message.message}
           </p>
         )}
@@ -153,7 +327,9 @@ export default function ChatBubble({
             {message.edited ? " · edited" : ""}
           </span>
 
-          {isOwn && <span>{message.seen ? "✓✓ Seen" : "✓ Sent"}</span>}
+          {isOwn && showStatus && (
+            <span>{message.seen ? "✓✓ Seen" : "✓ Sent"}</span>
+          )}
         </div>
       </div>
 

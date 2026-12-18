@@ -92,6 +92,7 @@ export default function Navbar() {
     return 0;
   };
 
+  const userProfileHref = user?.id ? `/user/${user.id}` : "/profile";
   const visibleDesktopItems = isLoggedIn ? navItems : guestNavItems;
 
   return (
@@ -118,11 +119,13 @@ export default function Navbar() {
               const active = isActive(item);
               const badge = getBadgeCount(item.badgeKey);
               const isProfileItem = item.href === "/profile" && isLoggedIn;
+              const targetHref =
+                item.href === "/profile" ? userProfileHref : item.href;
 
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={targetHref}
                   prefetch
                   className={`relative shrink-0 px-2 lg:px-2.5 py-2 rounded-xl text-xs lg:text-sm font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                     active
@@ -192,7 +195,7 @@ export default function Navbar() {
 
                 {/* Mobile live avatar quick-link to profile */}
                 <Link
-                  href="/profile"
+                  href={userProfileHref}
                   prefetch
                   onClick={() => vibrateTap(6)}
                   aria-label="Open Profile"
@@ -233,11 +236,12 @@ export default function Navbar() {
               const active = isActive(item);
               const badge = getBadgeCount(item.badgeKey);
               const isProfileTab = item.href === "/profile";
+              const targetHref = isProfileTab ? userProfileHref : item.href;
 
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={targetHref}
                   prefetch
                   onClick={() => vibrateTap(8)}
                   className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-transform active:scale-95 ${

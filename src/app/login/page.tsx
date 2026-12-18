@@ -213,7 +213,7 @@ export default function LoginPage() {
                 className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 py-3 text-sm font-semibold text-purple-200 hover:bg-purple-500/20 transition"
               >
                 <span>📲</span>
-                <span>Download Android App v2.0 (.apk)</span>
+                <span>Download Android App v2.1.1 (.apk)</span>
               </a>
             )}
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
+import { prepareImageForUpload } from "@/lib/imageUpload";
 import { vibrateTap } from "@/lib/haptics";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
@@ -46,13 +47,18 @@ export default function PostComposer() {
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
+    const looksLikeImage =
+      file.type.startsWith("image/") ||
+      file.type === "" ||
+      /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(file.name);
+
+    if (!looksLikeImage) {
       setError("Please select a valid image file.");
       return;
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-      setError("Image size must be under 8 MB.");
+    if (file.size > 20 * 1024 * 1024) {
+      setError("Image size must be under 20 MB.");
       return;
     }
 
@@ -76,24 +82,34 @@ export default function PostComposer() {
     let imageUrl: string | null = null;
 
     if (image) {
-      const safeName = image.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const fileName = `${user.id}/${Date.now()}-${safeName}`;
+      try {
+        const prepared = await prepareImageForUpload(image, 1600);
+        const safeName = prepared.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const fileName = `${user.id}/${Date.now()}-${safeName}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from("post-images")
-        .upload(fileName, image);
+        const { error: uploadError } = await supabase.storage
+          .from("post-images")
+          .upload(fileName, prepared, {
+            contentType: prepared.type || "image/jpeg",
+            cacheControl: "3600",
+          });
 
-      if (uploadError) {
-        setError(`Image upload failed: ${uploadError.message}`);
+        if (uploadError) {
+          setError(`Image upload failed: ${uploadError.message}`);
+          setUploading(false);
+          return;
+        }
+
+        const { data } = supabase.storage
+          .from("post-images")
+          .getPublicUrl(fileName);
+
+        imageUrl = data.publicUrl;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not process image.");
         setUploading(false);
         return;
       }
-
-      const { data } = supabase.storage
-        .from("post-images")
-        .getPublicUrl(fileName);
-
-      imageUrl = data.publicUrl;
     }
 
     const { error: insertError } = await supabase.from("posts").insert([

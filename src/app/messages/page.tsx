@@ -417,9 +417,16 @@ function MessagesContent() {
         .eq("id", user.id);
 
       vibrateSuccess();
+      const deletedKind = actionTarget.kind;
+      const deletedId = actionTarget.id;
       setConfirmDeleteChat(false);
       setActionTarget(null);
-      await Promise.all([refreshProfile(), refreshBadges(), loadConversations()]);
+      if (deletedKind === "dm") {
+        setConversations((prev) => prev.filter((c) => c.id !== deletedId));
+      } else {
+        setGroups((prev) => prev.filter((g) => g.id !== deletedId));
+      }
+      await Promise.all([refreshProfile(), refreshBadges()]);
     } finally {
       setActionBusy(false);
     }
@@ -945,7 +952,7 @@ function MessagesContent() {
               exit={{ y: 36, opacity: 0 }}
               transition={springSnappy}
               onClick={(e) => e.stopPropagation()}
-              className="glass-card rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-5 border border-white/15 shadow-2xl space-y-3"
+              className="bg-[#100e1d]/[0.98] rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:pb-5 border border-white/15 shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="min-w-0">

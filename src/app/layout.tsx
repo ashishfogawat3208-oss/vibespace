@@ -53,7 +53,7 @@ export default function RootLayout({
             <PrivacyLockGate />
             <BootSplash />
             <AmbientBackdrop />
-            <div className="relative z-10 min-h-dvh overflow-x-clip">{children}</div>
+            <div className="relative min-h-dvh overflow-x-clip">{children}</div>
             <MobileBottomDock />
             <InstallAppBanner />
           </AuthProvider>

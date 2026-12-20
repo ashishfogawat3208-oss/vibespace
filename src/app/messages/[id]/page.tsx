@@ -750,7 +750,7 @@ function ChatContent() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -759,7 +759,7 @@ function ChatContent() {
                 }}
                 title="Create chat poll"
                 aria-label="Create chat poll"
-                className="h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
+                className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
               >
                 <BarChart3 className="h-4 w-4 text-purple-200" />
                 <span className="hidden sm:inline">Poll</span>
@@ -770,7 +770,7 @@ function ChatContent() {
                 onClick={cycleDisappearMode}
                 title="Disappearing messages timer"
                 aria-label="Disappearing messages timer"
-                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border inline-flex items-center justify-center gap-1 text-xs font-semibold active:scale-92 transition cursor-pointer ${
+                className={`h-8 w-8 sm:h-9 sm:w-auto sm:px-3 rounded-full border inline-flex items-center justify-center gap-1 text-xs font-semibold active:scale-92 transition cursor-pointer ${
                   disappearHours > 0
                     ? "bg-amber-500/20 border-amber-400/45 text-amber-200"
                     : "bg-white/[0.07] hover:bg-white/15 border-white/10 text-white/80"
@@ -791,7 +791,7 @@ function ChatContent() {
                 onClick={() => setThemeModalOpen(true)}
                 title="Chat theme"
                 aria-label="Chat theme"
-                className="h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
+                className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
               >
                 <Palette className="h-4 w-4 text-pink-200" />
                 <span className="hidden sm:inline">Theme</span>
@@ -801,10 +801,10 @@ function ChatContent() {
                 href={`/user/${otherUser}`}
                 title="View profile"
                 aria-label="View profile"
-                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold ${activeTheme.accentText} active:scale-92 transition`}
+                className={`hidden sm:inline-flex h-9 px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 items-center justify-center gap-1.5 text-xs font-semibold ${activeTheme.accentText} active:scale-92 transition`}
               >
                 <UserIcon className="h-4 w-4" />
-                <span className="hidden sm:inline">Profile</span>
+                <span>Profile</span>
               </Link>
             </div>
           </div>

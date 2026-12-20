@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v4.2.0 (Build 420)" \
-              --notes "VibeSpace v4.2.0 (Build 420): Fixed Messages preview overflow, long-press chat Mute/Unmute & Delete Chat sheet, chronological Chat Polls with creator Modify & Unsend, native OS Share sheet + App Links deep linking with read-only guest web fallback, Whisper secret blur messages (APK exclusive), and double-tap heart burst."
+              --title "VibeSpace Android App v4.2.1 (Build 421)" \
+              --notes "VibeSpace v4.2.1 (Build 421): Fixed modal stacking context so Delete Chat & all bottom sheets appear cleanly above MobileBottomDock, fixed Android double keyboard gap + splash peeking in MainActivity, removed square purple input focus border, and refined DM header spacing."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v4.2.0 (Build 420)" \
-              --notes "VibeSpace v4.2.0 (Build 420): Fixed Messages preview overflow, long-press chat Mute/Unmute & Delete Chat sheet, chronological Chat Polls with creator Modify & Unsend, native OS Share sheet + App Links deep linking with read-only guest web fallback, Whisper secret blur messages (APK exclusive), and double-tap heart burst."
+              --title "VibeSpace Android App v4.2.1 (Build 421)" \
+              --notes "VibeSpace v4.2.1 (Build 421): Fixed modal stacking context so Delete Chat & all bottom sheets appear cleanly above MobileBottomDock, fixed Android double keyboard gap + splash peeking in MainActivity, removed square purple input focus border, and refined DM header spacing."
           fi

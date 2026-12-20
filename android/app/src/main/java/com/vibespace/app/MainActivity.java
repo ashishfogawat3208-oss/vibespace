@@ -1,6 +1,7 @@
 package com.vibespace.app;
 
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebSettings;
@@ -20,8 +21,11 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
+        // Replace launch splash drawable cleanly with solid dark background
+        int bgColor = Color.parseColor("#050508");
+        getWindow().setBackgroundDrawable(new ColorDrawable(bgColor));
         View decorView = getWindow().getDecorView();
-        decorView.setBackgroundColor(Color.parseColor("#050508"));
+        decorView.setBackgroundColor(bgColor);
 
         WindowInsetsControllerCompat insetsController =
             WindowCompat.getInsetsController(getWindow(), decorView);
@@ -30,20 +34,19 @@ public class MainActivity extends BridgeActivity {
             insetsController.setAppearanceLightNavigationBars(false);
         }
 
+        // Apply systemBars insets only; windowSoftInputMode="adjustResize" handles IME keyboard height
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
-                Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
-                );
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsetsCompat.CONSUMED;
+                Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+                return windowInsets;
             });
         }
 
         if (getBridge() != null && getBridge().getWebView() != null) {
             WebView webView = getBridge().getWebView();
-            webView.setBackgroundColor(Color.parseColor("#050508"));
+            webView.setBackgroundColor(bgColor);
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
             webView.setVerticalScrollBarEnabled(false);
             WebSettings settings = webView.getSettings();

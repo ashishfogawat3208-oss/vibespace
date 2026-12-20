@@ -89,7 +89,7 @@ export default function MobileBottomDock() {
     <nav
       aria-label="Mobile Navigation"
       style={{ transform: "translate3d(0, 0, 0)" }}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-[60] bg-[#080812]/[0.97] border-t border-white/10 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.45rem)] shadow-[0_-10px_28px_rgba(0,0,0,0.72)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#080812]/[0.97] border-t border-white/10 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.45rem)] shadow-[0_-10px_28px_rgba(0,0,0,0.72)]"
     >
       <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
         {dockItems.map((item) => {

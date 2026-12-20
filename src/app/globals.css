@@ -159,10 +159,17 @@ textarea {
   color: white;
 }
 
-/* Focus visibility */
-:focus-visible {
+/* Focus visibility (keep rounded inputs clean on mobile tap) */
+:focus-visible:not(input):not(textarea):not(select) {
   outline: 2px solid rgba(192, 132, 252, 0.75);
   outline-offset: 2px;
+}
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible {
+  outline: none;
 }
 
 /* Custom scrollbar */

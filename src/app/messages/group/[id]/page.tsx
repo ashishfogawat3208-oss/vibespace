@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, BarChart3, Palette, Users, X } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -25,7 +26,7 @@ import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { getChatTheme, type ChatPattern } from "@/lib/chatThemes";
-import { FadeIn, springSnappy } from "@/components/MotionPrimitives";
+import { springSnappy } from "@/components/MotionPrimitives";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
@@ -536,78 +537,80 @@ function GroupChatContent() {
     unsendingId !== null ? messages.find((m) => m.id === unsendingId) : null;
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-3 sm:pt-6 pb-24 md:pb-10">
-      <div className="max-w-3xl mx-auto flex flex-col">
-        <Navbar />
+    <main
+      style={{
+        background:
+          pattern === "none" ? "#050508" : activeTheme.windowGradient,
+      }}
+      className={`h-dvh flex flex-col overflow-hidden ${patternClass}`}
+    >
+      <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col">
+        <div className="hidden md:block px-4 pt-3 shrink-0">
+          <Navbar />
+        </div>
 
-        <FadeIn>
-          <div
-            className={`glass-card rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3 ${activeTheme.headerBorder}`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
+        <header className="px-3 sm:px-5 pt-[calc(env(safe-area-inset-top)+0.55rem)] pb-2 shrink-0">
+          <div className="rounded-full bg-[#090913]/80 backdrop-blur-xl border border-white/10 px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg shadow-black/40">
+            <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/messages"
                 aria-label="Back to messages"
-                className="h-9 w-9 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-sm transition shrink-0"
+                className="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/15 flex items-center justify-center transition shrink-0 active:scale-92"
               >
-                ←
+                <ArrowLeft className="h-4 w-4" />
               </Link>
-              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center text-lg shrink-0">
-                👥
+              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center shrink-0">
+                <Users className="h-4 w-4 text-white" />
               </div>
               <div className="min-w-0">
-                <h1 className="font-bold text-base sm:text-lg truncate">
+                <h1 className="font-bold text-sm sm:text-base truncate leading-tight">
                   {group?.name || "Group Chat"}
                 </h1>
-                <p className="text-[11px] text-white/55">
-                  {members.length} {members.length === 1 ? "member" : "members"} · Live group chat
+                <p className="text-[11px] text-white/55 leading-tight">
+                  {members.length} {members.length === 1 ? "member" : "members"}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   vibrateTap(8);
                   setPollModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                aria-label="Create poll"
+                className="h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
               >
-                <span>📊</span>
+                <BarChart3 className="h-4 w-4 text-purple-200" />
                 <span className="hidden sm:inline">Poll</span>
               </button>
               <button
                 type="button"
                 onClick={() => setThemeModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                aria-label="Group theme"
+                className="h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
               >
-                <span>🎨</span>
+                <Palette className="h-4 w-4 text-pink-200" />
                 <span className="hidden sm:inline">Theme</span>
               </button>
               <button
                 type="button"
                 onClick={openMembersDrawer}
-                className={`text-xs font-semibold bg-white/10 hover:bg-white/15 border ${activeTheme.headerBorder} ${activeTheme.accentText} px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer`}
+                aria-label="Group members"
+                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold ${activeTheme.accentText} active:scale-92 transition cursor-pointer`}
               >
-                👥 Members
+                <Users className="h-4 w-4" />
+                <span className="hidden sm:inline">Members</span>
               </button>
             </div>
           </div>
-        </FadeIn>
+        </header>
 
-        <div
-          style={{
-            background:
-              pattern === "none"
-                ? "rgba(10, 10, 16, 0.85)"
-                : activeTheme.windowGradient,
-          }}
-          className={`rounded-3xl border ${activeTheme.headerBorder} p-4 sm:p-6 h-[56dvh] sm:h-[60dvh] overflow-y-auto flex flex-col shadow-2xl transition-all duration-300 ${patternClass}`}
-        >
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-3 flex flex-col">
           <div className="flex justify-center mb-4">
-            <span className="rounded-full bg-black/35 border border-white/10 px-3 py-1 text-[11px] text-white/60">
-              Swipe right to reply · Double-tap ❤️ · Hold for reactions
+            <span className="rounded-full bg-black/30 border border-white/10 px-3 py-1 text-[11px] text-white/55">
+              Swipe right to reply · Double-tap heart · Hold for options
             </span>
           </div>
 
@@ -774,96 +777,98 @@ function GroupChatContent() {
           <div ref={bottomRef} />
         </div>
 
-        <AnimatePresence>
-          {noticeBanner && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-2 self-center rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-200"
-            >
-              {noticeBanner}
-            </motion.div>
+        <div className="px-3 sm:px-5 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-1 shrink-0 space-y-2">
+          <AnimatePresence>
+            {noticeBanner && (
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="mx-auto w-fit rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-200"
+              >
+                {noticeBanner}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {chatError && (
+            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200 flex items-center justify-between">
+              <span>{chatError}</span>
+              <button
+                type="button"
+                onClick={() => setChatError(null)}
+                className="cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           )}
-        </AnimatePresence>
 
-        {chatError && (
-          <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200 flex items-center justify-between">
-            <span>{chatError}</span>
-            <button
-              type="button"
-              onClick={() => setChatError(null)}
-              className="cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {editingMsg && (
-          <div className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 flex flex-col sm:flex-row gap-2">
-            <input
-              value={editText}
-              onChange={(e) => setEditText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submitEdit();
-              }}
-              placeholder="Edit message..."
-              className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-sm outline-none"
-            />
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={submitEdit}
-                className="bg-amber-400 text-black px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
-              >
-                Save
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingMsg(null);
-                  setEditText("");
+          {editingMsg && (
+            <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 flex flex-col sm:flex-row gap-2">
+              <input
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitEdit();
                 }}
-                className="bg-white/10 px-3 py-2 rounded-xl text-xs cursor-pointer"
-              >
-                Cancel
-              </button>
+                placeholder="Edit message..."
+                className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-sm outline-none"
+              />
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={submitEdit}
+                  className="bg-amber-400 text-black px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingMsg(null);
+                    setEditText("");
+                  }}
+                  className="bg-white/10 px-3 py-2 rounded-xl text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {unsendingMessage && (
-          <div className="mt-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3">
-            <span className="text-xs sm:text-sm text-red-200">
-              Unsend this message for everyone?
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => confirmUnsend(unsendingMessage)}
-                className="bg-red-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
-              >
-                Unsend
-              </button>
-              <button
-                type="button"
-                onClick={() => setUnsendingId(null)}
-                className="bg-white/10 px-3 py-1.5 rounded-xl text-xs cursor-pointer"
-              >
-                Cancel
-              </button>
+          {unsendingMessage && (
+            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3">
+              <span className="text-xs sm:text-sm text-red-200">
+                Unsend this message for everyone?
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => confirmUnsend(unsendingMessage)}
+                  className="bg-red-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  Unsend
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUnsendingId(null)}
+                  className="bg-white/10 px-3 py-1.5 rounded-xl text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <ChatInput
-          onSend={sendMessage}
-          sending={sending}
-          replyingTo={replyingTo}
-          onCancelReply={() => setReplyingTo(null)}
-          sendButtonClass={activeTheme.sendButton}
-        />
+          <ChatInput
+            onSend={sendMessage}
+            sending={sending}
+            replyingTo={replyingTo}
+            onCancelReply={() => setReplyingTo(null)}
+            sendButtonClass={activeTheme.sendButton}
+          />
+        </div>
       </div>
 
       {/* Group Members & Add Members Drawer */}

@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Download, X } from "lucide-react";
 import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import { useAuth } from "@/components/AuthProvider";
 import { springSnappy } from "@/components/MotionPrimitives";
+import { APP_VERSION } from "@/lib/appVersion";
 import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 
@@ -223,22 +225,24 @@ export default function ChatPollsSection({
                 <button
                   type="button"
                   onClick={onCloseCreate}
-                  className="h-8 w-8 rounded-full bg-white/10 text-sm cursor-pointer"
+                  aria-label="Close"
+                  className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-white/10 text-white cursor-pointer"
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
               {!isNative ? (
                 <div className="text-center space-y-3 py-3">
                   <p className="text-sm text-white/75">
-                    Interactive live Chat Polls are exclusive to the **VibeSpace v4.0.0 Android App**.
+                    Interactive live Chat Polls are exclusive to the VibeSpace v{APP_VERSION} Android App.
                   </p>
                   <a
                     href={APK_DOWNLOAD_URL}
-                    className="inline-block rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2.5 text-xs font-bold text-white"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2.5 text-xs font-bold text-white"
                   >
-                    📲 Download Android APK
+                    <Download className="h-4 w-4" />
+                    <span>Download Android APK</span>
                   </a>
                 </div>
               ) : (

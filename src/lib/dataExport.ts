@@ -1,3 +1,4 @@
+import { APP_VERSION } from "./appVersion";
 import { supabase } from "./supabase";
 
 export async function buildAccountDataExport(userId: string, email?: string) {
@@ -35,7 +36,7 @@ export async function buildAccountDataExport(userId: string, email?: string) {
 
   return {
     exported_at: new Date().toISOString(),
-    app: "VibeSpace v4.0.0",
+    app: `VibeSpace v${APP_VERSION}`,
     account: { id: userId, email: email || null },
     profile: profile || null,
     posts: posts || [],

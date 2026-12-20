@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 type AiRequest = {
-  task?: "caption" | "bio" | "ideas" | "rewrite" | "card";
+  task?: "caption" | "bio" | "ideas" | "rewrite" | "card" | "dm_reply";
   prompt?: string;
   mood?: string;
   tone?: string;
@@ -9,34 +9,34 @@ type AiRequest = {
 
 const MOOD_LINES: Record<string, string[]> = {
   "🌙 Midnight Thoughts": [
-    "Quiet streets, loud thoughts, and peace in between.",
-    "Some truths only show up after midnight.",
-    "Late-night clarity feels softer than daytime noise.",
+    "Quiet streets, calm pulse, and space to finally hear yourself think.",
+    "Some truths only surface once the notifications go quiet.",
+    "Late-night clarity lands softer than daytime noise.",
   ],
   "🔥 Motivated": [
-    "Small disciplined steps outlast sudden bursts of hype.",
-    "Focused on the process, not the applause.",
-    "Showing up daily until effort turns into momentum.",
+    "Small disciplined reps quietly outperform sudden bursts of hype.",
+    "Focused on the craft, not the applause.",
+    "Consistent mornings turn quiet work into momentum.",
   ],
   "😌 Peaceful": [
     "Slow breath, warm light, nothing forced today.",
-    "Protecting my calm like it is my best asset.",
-    "Less rush, more presence in simple moments.",
+    "Protecting my peace like my favorite asset.",
+    "Less rush, deeper presence in simple moments.",
   ],
   "😂 Funny": [
     "Running purely on iced coffee and questionable optimism.",
     "Said 'five more minutes' and skipped two whole eras.",
-    "My brain has 27 tabs open and at least 4 are playing music.",
+    "Brain has 27 tabs open and at least 4 are playing music.",
   ],
   "💔 Heartbroken": [
-    "Learning to carry good memories without holding onto the hurt.",
-    "Healing is quiet, uneven, and still worth every step.",
+    "Learning to keep the fond memories without carrying the weight.",
+    "Healing moves quietly, never in a straight line.",
     "Outgrowing chapters takes courage before it brings relief.",
   ],
   "😤 Frustrated": [
-    "Taking ten seconds to reset before reacting.",
-    "Rough day, sharp lessons — resetting cleanly tomorrow.",
-    "Not every roadblock deserves all my energy.",
+    "Stepping back for ten seconds before answering anything.",
+    "Hard day, sharper perspective — resetting cleanly tomorrow.",
+    "Not every setback deserves all of your bandwidth.",
   ],
 };
 
@@ -53,14 +53,42 @@ function generateBuiltInResults({
   const cleanPrompt = prompt.trim();
   const moodLines = MOOD_LINES[mood] || MOOD_LINES["🌙 Midnight Thoughts"];
   const topic = cleanPrompt || "life lately";
-  const toneTag = tone ? ` (${tone})` : "";
+
+  if (task === "dm_reply") {
+    const snippet = cleanPrompt ? `"${cleanPrompt.slice(0, 60)}"` : "that";
+    if (tone === "witty") {
+      return {
+        results: [
+          `Honestly I respect ${snippet} way more than I probably should.`,
+          `Okay wait, tell me the full story behind that right now.`,
+          `Say less, I needed that energy today.`,
+        ],
+      };
+    }
+    if (tone === "poetic") {
+      return {
+        results: [
+          `Hearing that really stayed with me — glad you shared it.`,
+          `There's something really genuine about how you put that.`,
+          `Appreciate you opening up like that, genuinely.`,
+        ],
+      };
+    }
+    return {
+      results: [
+        `I feel that completely — thanks for sharing ${cleanPrompt ? "that" : "this"} with me.`,
+        `Honestly same here. How has your day been going otherwise?`,
+        `Totally get what you mean — want to talk more about it?`,
+      ],
+    };
+  }
 
   if (task === "bio") {
     return {
       results: [
-        `${mood.split(" ")[0]} Capturing real moods · ${topic} · Privacy-first on VibeSpace`,
-        `${cleanPrompt || "Living slowly & honestly"} ✨ | ${mood}`,
-        `Here for real conversations, zero noise · ${cleanPrompt || "Always evolving"}`,
+        `Capturing real moods · ${topic} · Privacy-first on VibeSpace`,
+        `${cleanPrompt || "Living slowly & honestly"} | ${mood}`,
+        `Real conversations, zero noise · ${cleanPrompt || "Always evolving"}`,
       ],
     };
   }
@@ -69,19 +97,34 @@ function generateBuiltInResults({
     return {
       results: [
         `Share one honest lesson you learned about ${topic} this week (${mood}).`,
-        `Post a 2-photo contrast of how your morning started vs how your night ended.`,
-        `Ask your Close Friends: what small habit improved their mood around ${topic}?`,
+        `Post a calm before-vs-after reflection of how your day shifted.`,
+        `Ask your Close Friends what small habit lifted their mood around ${topic}.`,
       ],
     };
   }
 
   if (task === "rewrite") {
     const base = cleanPrompt || moodLines[0];
+    const lowerStart = base.charAt(0).toLowerCase() + base.slice(1);
+    if (tone === "minimal") {
+      return {
+        results: [base, lowerStart.replace(/[.!?]+$/, "."), `${topic} — keeping it real.`],
+      };
+    }
+    if (tone === "poetic") {
+      return {
+        results: [
+          `${base} — lingering quietly long after the moment passes.`,
+          `Putting this gently into words: ${lowerStart}`,
+          `${base} · wrapped in stillness.`,
+        ],
+      };
+    }
     return {
       results: [
-        `${base} — honestly hitting different right now.`,
-        `Just putting this out calmly: ${base.charAt(0).toLowerCase() + base.slice(1)}`,
-        `${mood.split(" ")[0]} ${base} ✨`,
+        `${base} — hitting different right now.`,
+        `Just putting this out honestly: ${lowerStart}`,
+        `${base} (${mood})`,
       ],
     };
   }
@@ -92,7 +135,7 @@ function generateBuiltInResults({
         ? cleanPrompt
         : moodLines[Math.floor(Date.now() / 1000) % moodLines.length];
     return {
-      cardTitle: `${mood} · Vibe Card${toneTag}`,
+      cardTitle: cleanPrompt ? `${mood} Reflection` : mood,
       cardQuote: quote,
       results: [quote],
     };
@@ -102,9 +145,9 @@ function generateBuiltInResults({
   if (cleanPrompt) {
     return {
       results: [
-        `${cleanPrompt} — wrapped in ${mood} energy.`,
+        `${cleanPrompt} — ${mood.toLowerCase()} energy.`,
         `${moodLines[0]} (${cleanPrompt})`,
-        `No filter, just real vibes about ${cleanPrompt} ✨`,
+        `Unfiltered thoughts on ${cleanPrompt}.`,
       ],
     };
   }
@@ -130,8 +173,10 @@ export async function POST(req: Request) {
     try {
       const instruction =
         task === "card"
-          ? `Generate 1 poetic short quote (max 140 chars) and a short 3-word title matching mood "${mood}", tone "${tone}", and user topic "${prompt || "daily reflection"}". Return JSON {"cardTitle":"...","cardQuote":"..."}.`
-          : `You are VibeAI inside VibeSpace (a mood-based private social app). Task: ${task}. Mood: ${mood}. Tone: ${tone}. User input: "${prompt || "none"}". Return ONLY JSON {"results":["option 1","option 2","option 3"]} with 3 concise, human-sounding options under 180 chars each.`;
+          ? `Generate 1 poetic short quote (max 140 chars) and a short 3-word title matching mood "${mood}", tone "${tone}", and topic "${prompt || "daily reflection"}". Avoid clichés and emojis. Return JSON {"cardTitle":"...","cardQuote":"..."}.`
+          : task === "dm_reply"
+          ? `You are VibeAI inside a private messenger. Given the incoming message "${prompt || "Hey!"}", generate 3 short, natural, human reply suggestions (max 120 chars each) matching tone "${tone}". Return JSON {"results":["...","...","..."]}.`
+          : `You are VibeAI inside VibeSpace (a mood-based private social app). Task: ${task}. Mood: ${mood}. Tone: ${tone}. User input: "${prompt || "none"}". Return ONLY JSON {"results":["option 1","option 2","option 3"]} with 3 concise, natural options under 180 chars each.`;
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -147,8 +192,7 @@ export async function POST(req: Request) {
 
       if (res.ok) {
         const payload = await res.json();
-        const text =
-          payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         const parsed = JSON.parse(text);
         if (parsed?.cardQuote || Array.isArray(parsed?.results)) {
           return NextResponse.json({

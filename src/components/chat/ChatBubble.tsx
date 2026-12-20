@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { easeOutExpo } from "@/components/MotionPrimitives";
+import { Check, CheckCheck, Clock, CornerUpLeft, Mic } from "lucide-react";
 import { getChatTheme, type ChatTheme } from "@/lib/chatThemes";
 import { vibrateTap } from "@/lib/haptics";
 
@@ -57,7 +57,7 @@ const SWIPE_THRESHOLD = 40;
 const HOLD_DURATION_MS = 380;
 const HOLD_MOVE_TOLERANCE = 14;
 
-export default function ChatBubble({
+function ChatBubble({
   message,
   isOwn,
   currentUserId,
@@ -125,15 +125,14 @@ export default function ChatBubble({
     const dx = e.clientX - startRef.current.x;
     const dy = e.clientY - startRef.current.y;
 
-    if (Math.abs(dx) > HOLD_MOVE_TOLERANCE || Math.abs(dy) > HOLD_MOVE_TOLERANCE) {
+    if (
+      Math.abs(dx) > HOLD_MOVE_TOLERANCE ||
+      Math.abs(dy) > HOLD_MOVE_TOLERANCE
+    ) {
       clearLongPress();
     }
 
-    if (
-      onSwipeReply &&
-      dx > 8 &&
-      Math.abs(dx) > Math.abs(dy) * 1.1
-    ) {
+    if (onSwipeReply && dx > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
       const clamped = Math.min(68, dx);
       setSwipeX(clamped);
       if (clamped >= SWIPE_THRESHOLD && !swipeTriggeredRef.current) {
@@ -194,11 +193,8 @@ export default function ChatBubble({
   }, []);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.22, ease: easeOutExpo }}
-      className={`relative flex flex-col touch-pan-y select-none ${
+    <div
+      className={`animate-msg-pop relative flex flex-col touch-pan-y select-none ${
         isOwn ? "items-end" : "items-start"
       }`}
     >
@@ -209,9 +205,9 @@ export default function ChatBubble({
             opacity: Math.min(1, swipeX / SWIPE_THRESHOLD),
             transform: `scale(${0.8 + Math.min(0.25, swipeX / 200)})`,
           }}
-          className="absolute -left-9 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-purple-500/30 border border-purple-400/50 flex items-center justify-center text-xs text-purple-100 pointer-events-none"
+          className="absolute -left-9 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-purple-500/30 border border-purple-400/50 flex items-center justify-center text-purple-100 pointer-events-none"
         >
-          ↩️
+          <CornerUpLeft className="h-3.5 w-3.5" />
         </div>
       )}
 
@@ -233,12 +229,14 @@ export default function ChatBubble({
         }}
         style={{
           transform: swipeX ? `translateX(${swipeX}px)` : undefined,
-          transition: swipeX ? "none" : "transform 180ms cubic-bezier(0.22,1,0.36,1)",
+          transition: swipeX
+            ? "none"
+            : "transform 180ms cubic-bezier(0.22,1,0.36,1)",
         }}
-        className={`relative max-w-full rounded-2xl px-4 py-3 shadow-lg ${
+        className={`relative max-w-full rounded-[22px] px-4 py-2.5 shadow-[0_8px_24px_-10px_rgba(0,0,0,0.65)] ${
           isOwn
-            ? `${activeTheme.ownBubble} rounded-br-sm`
-            : `${activeTheme.otherBubble} rounded-bl-sm`
+            ? `${activeTheme.ownBubble} rounded-br-[6px]`
+            : `${activeTheme.otherBubble} rounded-bl-[6px]`
         }`}
       >
         <AnimatePresence>
@@ -265,18 +263,21 @@ export default function ChatBubble({
           <button
             type="button"
             onClick={onReplyClick}
-            className={`mb-2.5 w-full rounded-xl border-l-4 ${activeTheme.replyBorder} bg-black/25 px-3 py-2 text-left transition hover:bg-black/35 cursor-pointer`}
+            className={`mb-2 w-full rounded-xl border-l-[3px] ${activeTheme.replyBorder} bg-black/25 px-3 py-1.5 text-left transition hover:bg-black/35 cursor-pointer`}
           >
-            <div className={`text-[11px] font-semibold ${activeTheme.accentText}`}>
-              ↩ Reply
+            <div
+              className={`text-[10px] font-semibold flex items-center gap-1 ${activeTheme.accentText}`}
+            >
+              <CornerUpLeft className="h-2.5 w-2.5" />
+              <span>Reply</span>
             </div>
             <div className="truncate text-xs opacity-80">
               {message.reply.message ||
                 (message.reply.media_type === "video"
-                  ? "🎬 Video"
+                  ? "Video clip"
                   : message.reply.media_type === "audio"
-                  ? "🎙️ Voice note"
-                  : "📷 Photo")}
+                  ? "Voice note"
+                  : "Photo")}
             </div>
           </button>
         )}
@@ -287,7 +288,7 @@ export default function ChatBubble({
             alt="Chat photo"
             loading="lazy"
             decoding="async"
-            className="mb-2 w-full max-h-72 rounded-xl object-cover border border-white/10"
+            className="mb-2 w-full max-h-72 rounded-2xl object-cover border border-white/10"
           />
         )}
 
@@ -297,14 +298,14 @@ export default function ChatBubble({
             controls
             playsInline
             preload="metadata"
-            className="mb-2 w-full max-h-72 rounded-xl border border-white/10 bg-black"
+            className="mb-2 w-full max-h-72 rounded-2xl border border-white/10 bg-black"
           />
         )}
 
         {mediaSrc && mediaKind === "audio" && (
-          <div className="mb-2 rounded-xl bg-black/30 border border-white/10 p-2">
+          <div className="mb-2 rounded-2xl bg-black/30 border border-white/10 p-2">
             <div className="text-[11px] opacity-80 mb-1 flex items-center gap-1.5">
-              <span>🎙️</span>
+              <Mic className="h-3 w-3" />
               <span>Voice note</span>
             </div>
             <audio
@@ -316,24 +317,28 @@ export default function ChatBubble({
         )}
 
         {message.message && (
-          <p className="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed select-text">
+          <p className="text-sm sm:text-[15px] whitespace-pre-wrap break-words leading-relaxed select-text">
             {message.message}
           </p>
         )}
 
-        <div className="mt-2 flex items-center justify-between gap-3 text-[11px] opacity-75">
+        <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] opacity-70">
           <span>
             {new Date(message.created_at).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
             })}
             {message.edited ? " · edited" : ""}
-            {message.expires_at ? " · ⏳" : ""}
           </span>
+          {message.expires_at && <Clock className="h-2.5 w-2.5" />}
 
-          {isOwn && showStatus && (
-            <span>{message.seen ? "✓✓ Seen" : "✓ Sent"}</span>
-          )}
+          {isOwn &&
+            showStatus &&
+            (message.seen ? (
+              <CheckCheck className="h-3 w-3 text-sky-200" />
+            ) : (
+              <Check className="h-3 w-3" />
+            ))}
         </div>
       </div>
 
@@ -345,7 +350,7 @@ export default function ChatBubble({
               key={r.emoji}
               type="button"
               onClick={() => onToggleReaction?.(r.emoji)}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs border active:scale-90 transition cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs border active:scale-90 transition cursor-pointer ${
                 r.mine
                   ? "bg-purple-500/30 border-purple-400/60 text-white"
                   : "bg-white/10 border-white/15 text-white/85 hover:bg-white/15"
@@ -357,6 +362,8 @@ export default function ChatBubble({
           ))}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
+
+export default memo(ChatBubble);

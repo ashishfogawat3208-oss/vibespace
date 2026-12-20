@@ -2,6 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
+import {
+  Bell,
+  Check,
+  Download,
+  Heart,
+  HeartHandshake,
+  HelpCircle,
+  Mail,
+  MessageCircle,
+  Mic,
+  Package,
+  Plus,
+  Shield,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import {
@@ -227,8 +243,11 @@ export default function AnonAndFriendsPanel() {
       <div className="glass-card rounded-3xl p-5 space-y-3.5 border border-emerald-400/25">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-black">💚 Close Friends</h2>
-            <p className="text-xs text-white/55">
+            <h2 className="text-lg font-black flex items-center gap-2">
+              <HeartHandshake className="h-5 w-5 text-emerald-300" />
+              <span>Close Friends</span>
+            </h2>
+            <p className="text-xs text-white/55 mt-0.5">
               Share exclusive posts & green-ring stories with selected friends.
             </p>
           </div>
@@ -261,13 +280,23 @@ export default function AnonAndFriendsPanel() {
                 <button
                   type="button"
                   onClick={() => toggleCloseFriend(person.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold cursor-pointer active:scale-95 transition ${
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold cursor-pointer active:scale-95 transition ${
                     added
                       ? "bg-emerald-500 text-black"
                       : "bg-white/10 text-white/80 hover:bg-white/15"
                   }`}
                 >
-                  {added ? "✓ Close Friend" : "+ Add"}
+                  {added ? (
+                    <>
+                      <Check className="h-3 w-3" />
+                      <span>Close Friend</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3 w-3" />
+                      <span>Add</span>
+                    </>
+                  )}
                 </button>
               </div>
             );
@@ -278,8 +307,11 @@ export default function AnonAndFriendsPanel() {
       {/* Feature #8: Anonymous Questions Inbox */}
       <div className="glass-card rounded-3xl p-5 space-y-3.5 border border-fuchsia-400/25">
         <div>
-          <h2 className="text-lg font-black">🎭 Anonymous Questions</h2>
-          <p className="text-xs text-white/55">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <HelpCircle className="h-5 w-5 text-fuchsia-300" />
+            <span>Anonymous Questions</span>
+          </h2>
+          <p className="text-xs text-white/55 mt-0.5">
             Senders stay hidden. Reply privately or publish on your profile.
           </p>
         </div>
@@ -301,10 +333,11 @@ export default function AnonAndFriendsPanel() {
                   </p>
                   <button
                     type="button"
+                    aria-label="Delete question"
                     onClick={() => deleteQuestion(q.id)}
-                    className="text-xs text-white/45 hover:text-red-300 cursor-pointer"
+                    className="text-white/45 hover:text-red-300 cursor-pointer"
                   >
-                    🗑️
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
@@ -356,8 +389,11 @@ export default function AnonAndFriendsPanel() {
       {/* Feature #10: Advanced Notification Controls */}
       <div className="glass-card rounded-3xl p-5 space-y-3 border border-blue-400/20">
         <div>
-          <h2 className="text-lg font-black">🔔 Advanced Notification Controls</h2>
-          <p className="text-xs text-white/55">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <Bell className="h-5 w-5 text-blue-300" />
+            <span>Advanced Notification Controls</span>
+          </h2>
+          <p className="text-xs text-white/55 mt-0.5">
             Choose exactly which activities can notify you.
           </p>
         </div>
@@ -365,12 +401,12 @@ export default function AnonAndFriendsPanel() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {(
             [
-              { key: "follows", label: "👤 New Followers" },
-              { key: "reactions", label: "❤️ Post Reactions" },
-              { key: "comments", label: "💬 Post Comments" },
-              { key: "messages", label: "✉️ DM & Poll Alerts" },
-              { key: "anonymous_questions", label: "🎭 Anonymous Questions" },
-              { key: "voice_rooms", label: "🎙️ Live Voice Rooms" },
+              { key: "follows", label: "New Followers", Icon: UserPlus },
+              { key: "reactions", label: "Post Reactions", Icon: Heart },
+              { key: "comments", label: "Post Comments", Icon: MessageCircle },
+              { key: "messages", label: "DM & Poll Alerts", Icon: Mail },
+              { key: "anonymous_questions", label: "Anonymous Questions", Icon: HelpCircle },
+              { key: "voice_rooms", label: "Live Voice Rooms", Icon: Mic },
             ] as const
           ).map((item) => {
             const on = prefs[item.key] !== false;
@@ -381,7 +417,10 @@ export default function AnonAndFriendsPanel() {
                 onClick={() => toggleNotifPref(item.key)}
                 className="flex items-center justify-between rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs font-semibold cursor-pointer"
               >
-                <span>{item.label}</span>
+                <span className="inline-flex items-center gap-2">
+                  <item.Icon className="h-3.5 w-3.5 text-white/70" />
+                  <span>{item.label}</span>
+                </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                     on
@@ -400,8 +439,11 @@ export default function AnonAndFriendsPanel() {
       {/* Feature #6: Login Activity */}
       <div className="glass-card rounded-3xl p-5 space-y-3 border border-white/15">
         <div>
-          <h2 className="text-lg font-black">🛡️ Login Activity & Sessions</h2>
-          <p className="text-xs text-white/55">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <Shield className="h-5 w-5 text-purple-300" />
+            <span>Login Activity & Sessions</span>
+          </h2>
+          <p className="text-xs text-white/55 mt-0.5">
             Active devices signed into your VibeSpace account.
           </p>
         </div>
@@ -446,8 +488,11 @@ export default function AnonAndFriendsPanel() {
       {/* Feature #11: Account Data Export */}
       <div className="glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-purple-400/25">
         <div>
-          <h2 className="text-lg font-black">📦 Account Data Export</h2>
-          <p className="text-xs text-white/55">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <Package className="h-5 w-5 text-purple-300" />
+            <span>Account Data Export</span>
+          </h2>
+          <p className="text-xs text-white/55 mt-0.5">
             Download a portable JSON copy of your profile, posts, stories, messages, and achievements.
           </p>
         </div>
@@ -455,9 +500,10 @@ export default function AnonAndFriendsPanel() {
           type="button"
           disabled={exporting}
           onClick={handleDataExport}
-          className="rounded-2xl bg-white text-black px-5 py-3 text-xs font-bold shadow-lg active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-55"
+          className="inline-flex items-center gap-1.5 rounded-2xl bg-white text-black px-5 py-3 text-xs font-bold shadow-lg active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-55"
         >
-          {exporting ? "Preparing JSON..." : "⬇️ Download My Data"}
+          <Download className="h-4 w-4" />
+          <span>{exporting ? "Preparing JSON..." : "Download My Data"}</span>
         </button>
       </div>
     </div>

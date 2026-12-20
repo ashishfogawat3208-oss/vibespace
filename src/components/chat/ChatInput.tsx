@@ -2,6 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  Camera,
+  CornerUpLeft,
+  Film,
+  Mic,
+  Paperclip,
+  SendHorizontal,
+  Sparkles,
+  Square,
+  X,
+} from "lucide-react";
+import { vibrateTap } from "@/lib/haptics";
 
 export type SelectedChatMedia = {
   file: File;
@@ -17,6 +29,8 @@ type ReplyMessage = {
 type Props = {
   onSend: (text: string, media: SelectedChatMedia | null) => Promise<void>;
   onTyping?: () => void;
+  onAiSuggest?: () => void;
+  aiLoading?: boolean;
   sending: boolean;
   replyingTo: ReplyMessage | null;
   onCancelReply: () => void;
@@ -133,6 +147,8 @@ function encodeWavBlob(samples: Float32Array, sampleRate: number): Blob {
 export default function ChatInput({
   onSend,
   onTyping,
+  onAiSuggest,
+  aiLoading = false,
   sending,
   replyingTo,
   onCancelReply,
@@ -376,22 +392,23 @@ export default function ChatInput({
   }
 
   return (
-    <div className="mt-3 space-y-2.5">
+    <div className="pt-1 space-y-2">
       <AnimatePresence>
         {error && (
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200 flex items-center justify-between gap-2"
+            className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs sm:text-sm text-red-200 flex items-center justify-between gap-2"
           >
             <span>{error}</span>
             <button
               type="button"
               onClick={() => setError(null)}
               className="text-red-300 cursor-pointer"
+              aria-label="Dismiss error"
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </motion.div>
         )}
@@ -403,23 +420,26 @@ export default function ChatInput({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 flex items-start justify-between gap-3"
+            className="rounded-2xl border border-purple-400/30 bg-purple-500/12 backdrop-blur-md px-4 py-2 flex items-center justify-between gap-3"
           >
             <div className="min-w-0">
-              <div className="text-xs text-purple-300 font-semibold">
-                ↩ Replying
+              <div className="text-[11px] text-purple-300 font-semibold flex items-center gap-1.5">
+                <CornerUpLeft className="h-3 w-3" />
+                <span>Replying</span>
               </div>
-              <div className="text-xs sm:text-sm text-white/80 truncate">
-                {replyingTo.message || "📎 Media"}
+              <div className="text-xs sm:text-sm text-white/85 truncate flex items-center gap-1.5">
+                {!replyingTo.message && <Paperclip className="h-3.5 w-3.5 shrink-0" />}
+                <span>{replyingTo.message || "Media attachment"}</span>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onCancelReply}
-              className="text-red-300 hover:text-red-200 text-sm cursor-pointer shrink-0"
+              className="text-white/60 hover:text-white cursor-pointer shrink-0 p-1"
+              aria-label="Cancel reply"
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </motion.div>
         )}
@@ -431,21 +451,21 @@ export default function ChatInput({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            className="rounded-xl bg-white/10 border border-white/10 px-3 py-2.5 flex justify-between items-center gap-3"
+            className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/12 px-3 py-2 flex justify-between items-center gap-3"
           >
             <div className="flex items-center gap-3 min-w-0">
               {media.type === "image" && (
                 <img
                   src={previewUrl}
                   alt="selected"
-                  className="h-11 w-11 rounded-lg object-cover shrink-0"
+                  className="h-11 w-11 rounded-xl object-cover shrink-0"
                 />
               )}
               {media.type === "video" && (
                 <video
                   src={previewUrl}
                   muted
-                  className="h-11 w-16 rounded-lg object-cover bg-black shrink-0"
+                  className="h-11 w-16 rounded-xl object-cover bg-black shrink-0"
                 />
               )}
               {media.type === "audio" && (
@@ -457,12 +477,12 @@ export default function ChatInput({
               )}
 
               <div className="min-w-0">
-                <div className="truncate text-xs sm:text-sm text-white/85">
-                  {media.type === "video"
-                    ? `🎬 ${media.file.name}`
-                    : media.type === "audio"
-                    ? "🎙️ Voice note ready"
-                    : media.file.name}
+                <div className="truncate text-xs sm:text-sm text-white/85 flex items-center gap-1.5">
+                  {media.type === "video" && <Film className="h-3.5 w-3.5 shrink-0 text-purple-300" />}
+                  {media.type === "audio" && <Mic className="h-3.5 w-3.5 shrink-0 text-purple-300" />}
+                  <span className="truncate">
+                    {media.type === "audio" ? "Voice note ready" : media.file.name}
+                  </span>
                 </div>
                 {media.durationSec !== undefined && (
                   <div className="text-[11px] text-purple-300">
@@ -476,9 +496,10 @@ export default function ChatInput({
             <button
               type="button"
               onClick={() => setMedia(null)}
-              className="text-red-300 hover:text-red-200 text-sm cursor-pointer shrink-0"
+              className="text-white/65 hover:text-white cursor-pointer shrink-0 p-1"
+              aria-label="Remove attachment"
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </motion.div>
         )}
@@ -488,40 +509,40 @@ export default function ChatInput({
         <motion.div
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-red-500/35 bg-red-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-full border border-red-500/40 bg-red-500/12 backdrop-blur-md px-4 py-2.5 flex items-center justify-between gap-3"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="h-3 w-3 rounded-full bg-red-500 animate-pulse shrink-0" />
-            <span className="text-sm font-semibold text-red-200 tabular-nums shrink-0">
-              Recording… {formatSeconds(recordSeconds)}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
+            <span className="text-xs sm:text-sm font-semibold text-red-200 tabular-nums shrink-0">
+              {formatSeconds(recordSeconds)}
             </span>
-            {/* Live mic input meter */}
-            <div className="w-20 sm:w-28 h-2 rounded-full bg-black/40 overflow-hidden">
+            <div className="w-20 sm:w-28 h-1.5 rounded-full bg-black/40 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-emerald-400 to-purple-400 transition-all duration-75"
                 style={{ width: `${Math.max(6, micLevel)}%` }}
               />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => finishRecording(false)}
-              className="rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-medium cursor-pointer"
+              className="rounded-full bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={() => finishRecording(true)}
-              className="rounded-xl bg-red-500 hover:bg-red-400 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-red-500 hover:bg-red-400 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
             >
-              ⏹ Done
+              <Square className="h-3 w-3 fill-current" />
+              <span>Done</span>
             </button>
           </div>
         </motion.div>
       ) : (
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 rounded-[28px] bg-white/[0.06] backdrop-blur-xl border border-white/12 p-1.5 shadow-xl shadow-black/40">
           <input
             id="chat-media-input"
             type="file"
@@ -537,9 +558,9 @@ export default function ChatInput({
             htmlFor="chat-media-input"
             title="Attach photo or video (max 1 min)"
             aria-label="Attach photo or video"
-            className="cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 px-3 sm:px-3.5 py-3 text-base transition shrink-0"
+            className="cursor-pointer h-10 w-10 rounded-full bg-white/[0.08] hover:bg-white/15 text-white/85 hover:text-white flex items-center justify-center active:scale-92 transition shrink-0"
           >
-            📷
+            <Camera className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </label>
 
           <button
@@ -547,9 +568,9 @@ export default function ChatInput({
             onClick={startRecording}
             title="Record voice note"
             aria-label="Record voice note"
-            className="cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 px-3 sm:px-3.5 py-3 text-base transition shrink-0"
+            className="cursor-pointer h-10 w-10 rounded-full bg-white/[0.08] hover:bg-white/15 text-white/85 hover:text-white flex items-center justify-center active:scale-92 transition shrink-0"
           >
-            🎙️
+            <Mic className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </button>
 
           <input
@@ -558,12 +579,8 @@ export default function ChatInput({
               setText(e.target.value);
               if (e.target.value.trim()) onTyping?.();
             }}
-            placeholder={
-              replyingTo
-                ? "Write a reply..."
-                : "Message (photo, 1m video, voice)..."
-            }
-            className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm sm:text-base placeholder:text-white/35 focus:border-purple-400/60 outline-none"
+            placeholder={replyingTo ? "Write a reply..." : "Message..."}
+            className="flex-1 min-w-0 bg-transparent px-2.5 py-2 text-sm sm:text-base text-white placeholder:text-white/40 outline-none"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 send();
@@ -571,13 +588,33 @@ export default function ChatInput({
             }}
           />
 
+          {onAiSuggest && (
+            <button
+              type="button"
+              disabled={aiLoading}
+              onClick={() => {
+                vibrateTap(8);
+                onAiSuggest();
+              }}
+              title="VibeAI smart reply"
+              aria-label="VibeAI smart reply"
+              className="cursor-pointer h-9 w-9 rounded-full bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/35 text-fuchsia-200 flex items-center justify-center active:scale-92 transition shrink-0 disabled:opacity-50"
+            >
+              <Sparkles
+                className={`h-4 w-4 ${aiLoading ? "animate-spin" : ""}`}
+                strokeWidth={2}
+              />
+            </button>
+          )}
+
           <button
             type="button"
             disabled={sending || (!text.trim() && !media)}
             onClick={send}
-            className={`rounded-xl bg-gradient-to-r ${sendButtonClass} px-4 sm:px-6 py-3 text-sm font-bold hover:opacity-95 active:scale-95 disabled:opacity-45 transition cursor-pointer shrink-0`}
+            aria-label="Send message"
+            className={`h-10 w-10 rounded-full bg-gradient-to-r ${sendButtonClass} flex items-center justify-center shadow-lg hover:opacity-95 active:scale-90 disabled:opacity-40 transition cursor-pointer shrink-0`}
           >
-            {sending ? "..." : "Send"}
+            <SendHorizontal className="h-[18px] w-[18px]" strokeWidth={2.1} />
           </button>
         </div>
       )}

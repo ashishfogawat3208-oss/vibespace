@@ -3,6 +3,19 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import {
+  Bell,
+  Bookmark,
+  Bot,
+  Compass,
+  Home,
+  LogOut,
+  MessageCircle,
+  Search,
+  Sparkles,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { vibrateTap } from "@/lib/haptics";
 import { useAuth } from "@/components/AuthProvider";
@@ -13,51 +26,51 @@ import VibeLogo from "@/components/VibeLogo";
 type NavItem = {
   href: string;
   label: string;
-  icon: string;
+  Icon: LucideIcon;
   matchPrefix?: string;
   matchAlso?: string[];
   badgeKey?: "messages" | "notifications";
 };
 
 const navItems: NavItem[] = [
-  { href: "/post", label: "Feed", icon: "✨", matchAlso: ["/"] },
-  { href: "/explore", label: "Explore", icon: "📈" },
-  { href: "/studio", label: "Studio", icon: "🤖" },
-  { href: "/saved", label: "Saved", icon: "🔖" },
-  { href: "/search", label: "Search", icon: "🔎" },
+  { href: "/post", label: "Feed", Icon: Sparkles, matchAlso: ["/"] },
+  { href: "/explore", label: "Explore", Icon: Compass },
+  { href: "/studio", label: "Studio", Icon: Bot },
+  { href: "/saved", label: "Saved", Icon: Bookmark },
+  { href: "/search", label: "Search", Icon: Search },
   {
     href: "/messages",
     label: "Messages",
-    icon: "💬",
+    Icon: MessageCircle,
     matchPrefix: "/messages",
     badgeKey: "messages",
   },
   {
     href: "/notifications",
     label: "Alerts",
-    icon: "🔔",
+    Icon: Bell,
     badgeKey: "notifications",
   },
-  { href: "/profile", label: "Profile", icon: "👤", matchPrefix: "/user" },
+  { href: "/profile", label: "Profile", Icon: User, matchPrefix: "/user" },
 ];
 
 const guestNavItems: NavItem[] = [
-  { href: "/", label: "Home", icon: "🏠" },
-  { href: "/explore", label: "Explore Preview", icon: "📈" },
+  { href: "/", label: "Home", Icon: Home },
+  { href: "/explore", label: "Explore Preview", Icon: Compass },
 ];
 
 const mobileDockItems: NavItem[] = [
-  { href: "/", label: "Home", icon: "🏠", matchAlso: ["/post"] },
-  { href: "/explore", label: "Explore", icon: "📈" },
-  { href: "/search", label: "Search", icon: "🔎" },
+  { href: "/", label: "Home", Icon: Home, matchAlso: ["/post"] },
+  { href: "/explore", label: "Explore", Icon: Compass },
+  { href: "/search", label: "Search", Icon: Search },
   {
     href: "/messages",
     label: "Chat",
-    icon: "💬",
+    Icon: MessageCircle,
     matchPrefix: "/messages",
     badgeKey: "messages",
   },
-  { href: "/profile", label: "Profile", icon: "👤", matchPrefix: "/user" },
+  { href: "/profile", label: "Profile", Icon: User, matchPrefix: "/user" },
 ];
 
 export default function Navbar() {
@@ -144,7 +157,10 @@ export default function Navbar() {
                   {isProfileItem ? (
                     <Avatar src={userAvatar} name={userName} size="xs" />
                   ) : (
-                    <span>{item.icon}</span>
+                    <item.Icon
+                      className="h-4 w-4 shrink-0"
+                      strokeWidth={active ? 2.25 : 1.85}
+                    />
                   )}
                   <span>{item.label}</span>
                   {badge > 0 && (
@@ -166,13 +182,13 @@ export default function Navbar() {
                   prefetch
                   onClick={() => vibrateTap(6)}
                   aria-label="VibeSpace v4.0 Studio"
-                  className={`md:hidden inline-flex items-center justify-center h-9 px-2.5 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                  className={`md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border transition active:scale-95 ${
                     pathname === "/studio"
                       ? "bg-purple-500/30 border-purple-400/45 text-white"
                       : "bg-purple-500/15 border-purple-400/25 text-purple-200"
                   }`}
                 >
-                  ✨
+                  <Sparkles className="h-4 w-4" strokeWidth={2} />
                 </Link>
 
                 <Link
@@ -186,7 +202,7 @@ export default function Navbar() {
                       : "bg-white/5 border-white/10 text-white/75"
                   }`}
                 >
-                  🔖
+                  <Bookmark className="h-4 w-4" strokeWidth={1.9} />
                 </Link>
 
                 <Link
@@ -200,7 +216,7 @@ export default function Navbar() {
                       : "bg-white/5 border-white/10 text-white/75"
                   }`}
                 >
-                  <span>🔔</span>
+                  <Bell className="h-4 w-4" strokeWidth={1.9} />
                   {unreadAlerts > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center tabular-nums">
                       {unreadAlerts > 9 ? "9+" : unreadAlerts}
@@ -222,9 +238,10 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="hidden md:inline-flex px-3.5 py-2 rounded-xl text-sm font-semibold bg-red-500/15 text-red-300 border border-red-500/25 hover:bg-red-500/25 active:scale-95 transition cursor-pointer"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-red-500/15 text-red-300 border border-red-500/25 hover:bg-red-500/25 active:scale-95 transition cursor-pointer"
                 >
-                  Logout
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
                 </button>
               </>
             ) : (
@@ -265,7 +282,7 @@ export default function Navbar() {
                       : "text-white/55 border border-transparent hover:text-white/85"
                   }`}
                 >
-                  <span className="relative text-base leading-none mb-1 flex items-center justify-center h-5">
+                  <span className="relative mb-1 flex items-center justify-center h-5">
                     {isProfileTab ? (
                       <Avatar
                         src={userAvatar}
@@ -274,7 +291,10 @@ export default function Navbar() {
                         className={active ? "ring-purple-400" : ""}
                       />
                     ) : (
-                      item.icon
+                      <item.Icon
+                        className="h-[19px] w-[19px]"
+                        strokeWidth={active ? 2.3 : 1.85}
+                      />
                     )}
                     {badge > 0 && (
                       <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-pink-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums">

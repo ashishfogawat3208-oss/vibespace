@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Hand, LogOut, Mic, MicOff, Radio, Sparkles } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -343,9 +344,10 @@ export default function VoiceRoomsPanel() {
           <button
             type="button"
             onClick={leaveRoom}
-            className="rounded-xl bg-red-500/20 border border-red-400/35 px-3.5 py-2 text-xs font-bold text-red-200 active:scale-95 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-red-500/20 border border-red-400/35 px-3.5 py-2 text-xs font-bold text-red-200 active:scale-95 transition cursor-pointer"
           >
-            {activeRoom.host_id === userId ? "End Room" : "Leave"}
+            <LogOut className="h-3.5 w-3.5" />
+            <span>{activeRoom.host_id === userId ? "End Room" : "Leave"}</span>
           </button>
         </div>
 
@@ -361,8 +363,22 @@ export default function VoiceRoomsPanel() {
             >
               <div className="relative">
                 <Avatar src={p.avatar} name={p.username} size="md" />
-                <span className="absolute -bottom-1 -right-1 rounded-full bg-black/80 border border-white/20 px-1 text-[10px]">
-                  {p.hand_raised ? "✋" : p.is_muted ? "🔇" : "🎙️"}
+                <span
+                  className={`absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-black/85 border flex items-center justify-center ${
+                    p.hand_raised
+                      ? "border-amber-400/60 text-amber-300"
+                      : p.is_muted
+                      ? "border-red-400/50 text-red-300"
+                      : "border-emerald-400/60 text-emerald-300"
+                  }`}
+                >
+                  {p.hand_raised ? (
+                    <Hand className="h-3 w-3" />
+                  ) : p.is_muted ? (
+                    <MicOff className="h-3 w-3" />
+                  ) : (
+                    <Mic className="h-3 w-3 animate-pulse" />
+                  )}
                 </span>
               </div>
               <span className="text-xs font-semibold truncate w-full">
@@ -376,24 +392,35 @@ export default function VoiceRoomsPanel() {
           <button
             type="button"
             onClick={toggleMute}
-            className={`flex-1 rounded-2xl py-3 text-xs font-bold border active:scale-95 transition cursor-pointer ${
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold border active:scale-95 transition cursor-pointer ${
               isMuted
                 ? "bg-red-500/20 border-red-400/40 text-red-200"
                 : "bg-emerald-500/20 border-emerald-400/40 text-emerald-200"
             }`}
           >
-            {isMuted ? "🔇 Unmute Mic" : "🎙️ Mic Live"}
+            {isMuted ? (
+              <>
+                <MicOff className="h-4 w-4" />
+                <span>Unmute Mic</span>
+              </>
+            ) : (
+              <>
+                <Mic className="h-4 w-4" />
+                <span>Mic Live</span>
+              </>
+            )}
           </button>
           <button
             type="button"
             onClick={toggleHand}
-            className={`flex-1 rounded-2xl py-3 text-xs font-bold border active:scale-95 transition cursor-pointer ${
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold border active:scale-95 transition cursor-pointer ${
               handRaised
                 ? "bg-amber-500/25 border-amber-400/45 text-amber-100"
                 : "bg-white/10 border-white/15 text-white/80"
             }`}
           >
-            {handRaised ? "✋ Hand Raised" : "✋ Raise Hand"}
+            <Hand className="h-4 w-4" />
+            <span>{handRaised ? "Hand Raised" : "Raise Hand"}</span>
           </button>
         </div>
       </div>
@@ -403,7 +430,10 @@ export default function VoiceRoomsPanel() {
   return (
     <div className="space-y-5">
       <div className="glass-card rounded-3xl p-5 space-y-3.5 border border-purple-400/25">
-        <h2 className="text-lg font-black">🎙️ Host a Live Voice Room</h2>
+        <h2 className="text-lg font-black flex items-center gap-2">
+          <Radio className="h-5 w-5 text-purple-300" />
+          <span>Host a Live Voice Room</span>
+        </h2>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -433,9 +463,10 @@ export default function VoiceRoomsPanel() {
           type="button"
           disabled={!title.trim() || creating}
           onClick={hostRoom}
-          className="w-full bg-gradient-to-r from-purple-500 to-pink-500 py-3 rounded-2xl text-sm font-bold shadow-lg active:scale-[0.98] transition cursor-pointer disabled:opacity-50"
+          className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-pink-500 py-3 rounded-2xl text-sm font-bold shadow-lg active:scale-[0.98] transition cursor-pointer disabled:opacity-50"
         >
-          {creating ? "Starting Room..." : "Go Live with Audio 🎙️"}
+          <Mic className="h-4 w-4" />
+          <span>{creating ? "Starting Room..." : "Go Live with Audio"}</span>
         </button>
       </div>
 
@@ -448,8 +479,9 @@ export default function VoiceRoomsPanel() {
             Scanning live voice rooms...
           </div>
         ) : rooms.length === 0 ? (
-          <div className="glass-card rounded-2xl p-8 text-center text-sm text-white/55">
-            No live rooms open right now — start one above ✨
+          <div className="glass-card rounded-2xl p-8 flex flex-col items-center gap-2 text-center text-sm text-white/55">
+            <Sparkles className="h-5 w-5 text-purple-300/70" />
+            <span>No live rooms open right now — start one above</span>
           </div>
         ) : (
           rooms.map((r) => (

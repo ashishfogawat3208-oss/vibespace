@@ -1,6 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  Bot,
+  Check,
+  Copy,
+  Download,
+  Palette,
+  Send,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { MOOD_OPTIONS } from "@/lib/moods";
@@ -107,22 +117,47 @@ export default function VibeAiAndCardsPanel() {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle glowing orb
-    const rad = ctx.createRadialGradient(220, 200, 20, 220, 200, 420);
-    rad.addColorStop(0, "rgba(255,255,255,0.18)");
+    // Subtle glowing aurora orbs
+    const rad = ctx.createRadialGradient(220, 200, 20, 220, 200, 440);
+    rad.addColorStop(0, "rgba(255,255,255,0.22)");
     rad.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = rad;
     ctx.fillRect(0, 0, w, h);
 
-    // Inner glass frame
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(48, 48, w - 96, h - 96);
+    const rad2 = ctx.createRadialGradient(w - 180, h - 180, 20, w - 180, h - 180, 420);
+    rad2.addColorStop(0, "rgba(236,72,153,0.18)");
+    rad2.addColorStop(1, "rgba(236,72,153,0)");
+    ctx.fillStyle = rad2;
+    ctx.fillRect(0, 0, w, h);
 
-    // Title pill
-    ctx.fillStyle = "rgba(255,255,255,0.82)";
-    ctx.font = "700 28px system-ui, sans-serif";
-    ctx.fillText(cardTitle.toUpperCase(), 92, 145);
+    // Smooth rounded frosted glass frame
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(44, 44, w - 88, h - 88, 56);
+    ctx.fillStyle = "rgba(255,255,255,0.04)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Title glass pill
+    ctx.font = "700 24px system-ui, sans-serif";
+    const titleText = cardTitle.toUpperCase();
+    const titleMetrics = ctx.measureText(titleText);
+    const pillW = Math.min(w - 184, titleMetrics.width + 44);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(92, 92, pillW, 48, 24);
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fillText(titleText, 114, 124);
 
     // Wrapped Quote
     ctx.fillStyle = "#ffffff";
@@ -246,8 +281,11 @@ export default function VibeAiAndCardsPanel() {
       {/* Feature #2: VibeAI Assistant */}
       <div className="glass-card rounded-3xl p-5 space-y-4 border border-purple-400/25">
         <div>
-          <h2 className="text-lg font-black">🤖 VibeAI Studio</h2>
-          <p className="text-xs text-white/55">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <Bot className="h-5 w-5 text-purple-300" />
+            <span>VibeAI Studio</span>
+          </h2>
+          <p className="text-xs text-white/55 mt-0.5">
             Generate captions, profile bios, post ideas, or rewrite your thoughts.
           </p>
         </div>
@@ -312,13 +350,29 @@ export default function VibeAiAndCardsPanel() {
           className="w-full rounded-2xl bg-black/40 border border-white/15 p-3.5 text-sm outline-none focus:border-purple-400/60 resize-none"
         />
 
+        <div className="flex flex-wrap gap-1.5">
+          {["Midnight rain", "Quiet hustle", "Weekend glow", "Deep thoughts"].map(
+            (chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setPrompt(chip)}
+                className="rounded-full bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-medium text-white/70 hover:text-white transition cursor-pointer"
+              >
+                {chip}
+              </button>
+            )
+          )}
+        </div>
+
         <button
           type="button"
           disabled={aiLoading}
           onClick={runVibeAi}
-          className="w-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 py-3 rounded-2xl text-sm font-bold shadow-lg active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
+          className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 py-3 rounded-2xl text-sm font-bold shadow-lg active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
         >
-          {aiLoading ? "Thinking..." : `✨ Generate with VibeAI`}
+          <Sparkles className={`h-4 w-4 ${aiLoading ? "animate-pulse" : ""}`} />
+          <span>{aiLoading ? "Thinking..." : "Generate with VibeAI"}</span>
         </button>
 
         {aiResults.length > 0 && (
@@ -337,9 +391,19 @@ export default function VibeAiAndCardsPanel() {
                       setCopiedIdx(idx);
                       setTimeout(() => setCopiedIdx(null), 1500);
                     }}
-                    className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
-                    {copiedIdx === idx ? "✓ Copied" : "📋 Copy"}
+                    {copiedIdx === idx ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-300" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
                   </button>
                   {task === "bio" ? (
                     <button
@@ -353,9 +417,10 @@ export default function VibeAiAndCardsPanel() {
                     <button
                       type="button"
                       onClick={() => postCaption(res)}
-                      className="rounded-xl bg-purple-500/25 border border-purple-400/40 px-3 py-1.5 text-xs font-semibold text-purple-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/25 border border-purple-400/40 px-3 py-1.5 text-xs font-semibold text-purple-100 cursor-pointer"
                     >
-                      Post to Feed →
+                      <Send className="h-3 w-3" />
+                      <span>Post to Feed</span>
                     </button>
                   )}
                 </div>
@@ -368,8 +433,11 @@ export default function VibeAiAndCardsPanel() {
       {/* Feature #12: AI Vibe Card Generator */}
       <div className="glass-card rounded-3xl p-5 space-y-4 border border-pink-400/25">
         <div>
-          <h2 className="text-lg font-black">🎨 AI Vibe Card Generator</h2>
-          <p className="text-xs text-white/55">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <Palette className="h-5 w-5 text-pink-300" />
+            <span>AI Vibe Card Generator</span>
+          </h2>
+          <p className="text-xs text-white/55 mt-0.5">
             Create personalized shareable mood artwork cards powered by VibeAI.
           </p>
         </div>
@@ -385,13 +453,14 @@ export default function VibeAiAndCardsPanel() {
             type="button"
             disabled={cardLoading}
             onClick={generateAiCard}
-            className="rounded-xl bg-white text-black px-4 py-2.5 text-xs font-bold active:scale-95 transition cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white text-black px-4 py-2.5 text-xs font-bold active:scale-95 transition cursor-pointer shrink-0"
           >
-            {cardLoading ? "..." : "✨ AI Card"}
+            <Wand2 className="h-3.5 w-3.5" />
+            <span>{cardLoading ? "..." : "AI Card"}</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {CARD_PALETTES.map((p, idx) => (
             <button
               key={p.name}
@@ -419,17 +488,19 @@ export default function VibeAiAndCardsPanel() {
           <button
             type="button"
             onClick={downloadCardPng}
-            className="rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 py-2.5 text-xs font-bold active:scale-95 transition cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 py-2.5 text-xs font-bold active:scale-95 transition cursor-pointer"
           >
-            ⬇️ Save PNG
+            <Download className="h-3.5 w-3.5" />
+            <span>Save PNG</span>
           </button>
           <button
             type="button"
             disabled={postingCard}
             onClick={publishCardAsPost}
-            className="rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 py-2.5 text-xs font-bold text-white shadow-lg active:scale-95 transition cursor-pointer disabled:opacity-55"
+            className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 py-2.5 text-xs font-bold text-white shadow-lg active:scale-95 transition cursor-pointer disabled:opacity-55"
           >
-            {postingCard ? "Publishing..." : "✨ Share Card to Feed"}
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>{postingCard ? "Publishing..." : "Share Card to Feed"}</span>
           </button>
         </div>
       </div>

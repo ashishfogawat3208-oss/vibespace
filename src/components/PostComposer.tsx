@@ -2,6 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  Bot,
+  Camera,
+  Check,
+  Clock,
+  Globe,
+  HeartHandshake,
+  Infinity as InfinityIcon,
+  Smartphone,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { prepareImageForUpload } from "@/lib/imageUpload";
 import { vibrateTap } from "@/lib/haptics";
@@ -244,9 +257,10 @@ export default function PostComposer() {
               <button
                 type="button"
                 onClick={() => setImage(null)}
-                className="absolute top-3 right-3 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500/80 transition cursor-pointer"
+                className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500/80 transition cursor-pointer"
               >
-                ✕ Remove
+                <X className="h-3.5 w-3.5" />
+                <span>Remove</span>
               </button>
             </motion.div>
           )}
@@ -277,7 +291,7 @@ export default function PostComposer() {
                 return "public";
               });
             }}
-            className={`rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
               visibility === "close_friends"
                 ? "bg-emerald-500/20 border-emerald-400/45 text-emerald-200"
                 : visibility === "followers"
@@ -285,11 +299,22 @@ export default function PostComposer() {
                 : "bg-white/5 border-white/10 text-white/65 hover:text-white"
             }`}
           >
-            {visibility === "close_friends"
-              ? "💚 Close Friends"
-              : visibility === "followers"
-              ? "👥 Followers Only"
-              : "🌍 Public Vibe"}
+            {visibility === "close_friends" ? (
+              <>
+                <HeartHandshake className="h-3.5 w-3.5" />
+                <span>Close Friends</span>
+              </>
+            ) : visibility === "followers" ? (
+              <>
+                <Users className="h-3.5 w-3.5" />
+                <span>Followers Only</span>
+              </>
+            ) : (
+              <>
+                <Globe className="h-3.5 w-3.5" />
+                <span>Public Vibe</span>
+              </>
+            )}
           </button>
 
           <button
@@ -298,13 +323,23 @@ export default function PostComposer() {
               vibrateTap(6);
               setEphemeral24h((e) => !e);
             }}
-            className={`rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border active:scale-95 transition cursor-pointer ${
               ephemeral24h
                 ? "bg-amber-500/20 border-amber-400/45 text-amber-200"
                 : "bg-white/5 border-white/10 text-white/65 hover:text-white"
             }`}
           >
-            {ephemeral24h ? "⏳ Auto-Vanish 24h" : "♾️ Keep Permanently"}
+            {ephemeral24h ? (
+              <>
+                <Clock className="h-3.5 w-3.5" />
+                <span>Auto-Vanish 24h</span>
+              </>
+            ) : (
+              <>
+                <InfinityIcon className="h-3.5 w-3.5" />
+                <span>Keep Permanently</span>
+              </>
+            )}
           </button>
 
           {isNative ? (
@@ -331,16 +366,27 @@ export default function PostComposer() {
                   setAiBusy(false);
                 }
               }}
-              className="rounded-full px-3 py-1 text-[11px] font-semibold border border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-200 active:scale-95 transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25 active:scale-95 transition cursor-pointer disabled:opacity-50"
             >
-              {aiBusy ? "✨ Thinking..." : "🤖 VibeAI Caption"}
+              {aiBusy ? (
+                <>
+                  <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+                  <span>Thinking...</span>
+                </>
+              ) : (
+                <>
+                  <Bot className="h-3.5 w-3.5" />
+                  <span>VibeAI Caption</span>
+                </>
+              )}
             </button>
           ) : (
             <a
               href={APK_DOWNLOAD_URL}
-              className="rounded-full px-3 py-1 text-[11px] font-semibold border border-white/10 bg-white/5 text-white/55 hover:text-purple-200 transition"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-white/10 bg-white/5 text-white/55 hover:text-purple-200 transition"
             >
-              📱 Close Friends & VibeAI in App
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>Close Friends & VibeAI in App</span>
             </a>
           )}
         </div>
@@ -356,9 +402,9 @@ export default function PostComposer() {
             />
             <label
               htmlFor="composer-image"
-              className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/10 px-4 py-2.5 text-xs sm:text-sm font-medium active:scale-95 transition"
+              className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/10 px-4 py-2.5 text-xs sm:text-sm font-medium active:scale-95 transition"
             >
-              <span>📷</span>
+              <Camera className="h-4 w-4 text-purple-300" />
               <span>{image ? "Change Photo" : "Add Photo"}</span>
             </label>
 
@@ -368,9 +414,10 @@ export default function PostComposer() {
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
-                  className="text-xs sm:text-sm text-emerald-300 font-medium"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-emerald-300 font-medium"
                 >
-                  ✓ Vibe posted!
+                  <Check className="h-4 w-4" />
+                  <span>Vibe posted!</span>
                 </motion.span>
               )}
             </AnimatePresence>
@@ -382,10 +429,12 @@ export default function PostComposer() {
             onClick={handlePost}
             className="bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 px-6 py-2.5 sm:py-3 rounded-full text-sm font-bold shadow-lg shadow-purple-500/25 transition cursor-pointer flex items-center gap-2"
           >
-            {uploading && (
+            {uploading ? (
               <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
             )}
-            <span>{uploading ? "Posting..." : "Post Vibe ✨"}</span>
+            <span>{uploading ? "Posting..." : "Post Vibe"}</span>
           </button>
         </div>
       </div>

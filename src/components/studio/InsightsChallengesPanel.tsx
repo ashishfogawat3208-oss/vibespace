@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Award, CheckCircle2, Flame, TrendingUp } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { MOOD_OPTIONS } from "@/lib/moods";
@@ -249,8 +250,11 @@ export default function InsightsChallengesPanel() {
       <div className="glass-card rounded-3xl p-5 space-y-4 border border-purple-400/25">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-black">📈 Personal Mood Insights</h2>
-            <p className="text-xs text-white/55">
+            <h2 className="text-lg font-black flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-purple-300" />
+              <span>Personal Mood Insights</span>
+            </h2>
+            <p className="text-xs text-white/55 mt-0.5">
               Your emotional patterns and activity balance over time.
             </p>
           </div>
@@ -313,16 +317,18 @@ export default function InsightsChallengesPanel() {
             </p>
           </div>
           <div className="text-right shrink-0">
-            <div className="text-lg font-black text-amber-300 tabular-nums">
-              🔥 {challenges.length}
+            <div className="inline-flex items-center gap-1 text-lg font-black text-amber-300 tabular-nums">
+              <Flame className="h-4 w-4" />
+              <span>{challenges.length}</span>
             </div>
             <div className="text-[10px] text-white/45">Completed</div>
           </div>
         </div>
 
         {completedToday ? (
-          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-200">
-            ✓ Today&apos;s challenge is complete! Come back tomorrow for a new prompt.
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-200">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>Today&apos;s challenge is complete! Come back tomorrow for a new prompt.</span>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -351,8 +357,11 @@ export default function InsightsChallengesPanel() {
       <div className="glass-card rounded-3xl p-5 space-y-4 border border-emerald-400/20">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-black">🏅 Vibe Achievements</h2>
-            <p className="text-xs text-white/55">
+            <h2 className="text-lg font-black flex items-center gap-2">
+              <Award className="h-5 w-5 text-emerald-300" />
+              <span>Vibe Achievements</span>
+            </h2>
+            <p className="text-xs text-white/55 mt-0.5">
               Unlock badges automatically as you explore VibeSpace.
             </p>
           </div>
@@ -383,8 +392,15 @@ export default function InsightsChallengesPanel() {
                       {badge.title}
                     </span>
                   </div>
-                  <span className="text-[10px] font-bold">
-                    {unlocked ? "✓ UNLOCKED" : `${current}/${badge.target}`}
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold">
+                    {unlocked ? (
+                      <>
+                        <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                        <span>UNLOCKED</span>
+                      </>
+                    ) : (
+                      `${current}/${badge.target}`
+                    )}
                   </span>
                 </div>
                 <p className="text-[11px] text-white/60">{badge.description}</p>

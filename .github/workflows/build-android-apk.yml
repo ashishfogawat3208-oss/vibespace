@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v4.0.0 (Build 400)" \
-              --notes "VibeSpace v4.0.0 (Build 400): Close Friends, VibeAI, Chat Polls, Mood Insights, Daily Challenge, Login Activity, Live Voice Rooms, Anonymous Questions, Vibe Achievements, Notification Controls, Data Export, and AI Vibe Card Generator."
+              --title "VibeSpace Android App v4.0.1 (Build 401)" \
+              --notes "VibeSpace v4.0.1 (Build 401): Sleek vector icons across nav/studio/feed, redesigned borderless capsule chat UI, upgraded VibeAI assistant & smart DM reply suggestions, refined AI Vibe Card artwork, and faster animation/scroll performance."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v4.0.0 (Build 400)" \
-              --notes "VibeSpace v4.0.0 (Build 400): Close Friends, VibeAI, Chat Polls, Mood Insights, Daily Challenge, Login Activity, Live Voice Rooms, Anonymous Questions, Vibe Achievements, Notification Controls, Data Export, and AI Vibe Card Generator."
+              --title "VibeSpace Android App v4.0.1 (Build 401)" \
+              --notes "VibeSpace v4.0.1 (Build 401): Sleek vector icons across nav/studio/feed, redesigned borderless capsule chat UI, upgraded VibeAI assistant & smart DM reply suggestions, refined AI Vibe Card artwork, and faster animation/scroll performance."
           fi

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { motion } from "framer-motion";
+import { Compass, Download } from "lucide-react";
 import { getSafeUser, startGoogleSignIn, supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
+import { APP_VERSION } from "@/lib/appVersion";
 import VibeLogo from "@/components/VibeLogo";
 import {
   FadeIn,
@@ -203,7 +205,7 @@ export default function LoginPage() {
               href="/explore"
               className="w-full flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
             >
-              <span>📈</span>
+              <Compass className="h-4 w-4 text-purple-300" />
               <span>Explore Trending (Limited Read-Only)</span>
             </Link>
 
@@ -212,8 +214,8 @@ export default function LoginPage() {
                 href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
                 className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 py-3 text-sm font-semibold text-purple-200 hover:bg-purple-500/20 transition"
               >
-                <span>📲</span>
-                <span>Download Android App v4.0.0 (.apk)</span>
+                <Download className="h-4 w-4" />
+                <span>Download Android App v{APP_VERSION} (.apk)</span>
               </a>
             )}
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, BarChart3, Palette, Timer, User as UserIcon, X } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -23,7 +24,6 @@ import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { getChatTheme, type ChatPattern } from "@/lib/chatThemes";
-import { FadeIn } from "@/components/MotionPrimitives";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
@@ -90,6 +90,8 @@ function ChatContent() {
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
+  const [aiSuggestLoading, setAiSuggestLoading] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const roomChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(
@@ -601,6 +603,30 @@ function ChatContent() {
     }
   }
 
+  const requestAiReplies = async () => {
+    if (aiSuggestLoading) return;
+    setAiSuggestLoading(true);
+    try {
+      const lastIncoming =
+        [...messages]
+          .reverse()
+          .find((m) => m.sender_id !== userId && m.message)?.message || "";
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          task: "dm_reply",
+          prompt: lastIncoming,
+          tone: "authentic",
+        }),
+      });
+      const data = await res.json();
+      setAiSuggestions(Array.isArray(data.results) ? data.results.slice(0, 3) : []);
+    } finally {
+      setAiSuggestLoading(false);
+    }
+  };
+
   const activeTheme = getChatTheme(themeId);
   const patternClass =
     pattern === "dots"
@@ -613,38 +639,45 @@ function ChatContent() {
     unsendingId !== null ? messages.find((m) => m.id === unsendingId) : null;
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-3 sm:pt-6 pb-24 md:pb-10">
-      <div className="max-w-3xl mx-auto flex flex-col">
-        <Navbar />
+    <main
+      style={{
+        background:
+          pattern === "none" ? "#050508" : activeTheme.windowGradient,
+      }}
+      className={`h-dvh flex flex-col overflow-hidden ${patternClass}`}
+    >
+      <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col">
+        <div className="hidden md:block px-4 pt-3 shrink-0">
+          <Navbar />
+        </div>
 
-        <FadeIn>
-          <div
-            className={`glass-card rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3 ${activeTheme.headerBorder}`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
+        {/* Sleek Floating Translucent Chat Header */}
+        <header className="px-3 sm:px-5 pt-[calc(env(safe-area-inset-top)+0.55rem)] pb-2 shrink-0">
+          <div className="rounded-full bg-[#090913]/80 backdrop-blur-xl border border-white/10 px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg shadow-black/40">
+            <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/messages"
                 aria-label="Back to messages"
-                className="h-9 w-9 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-sm transition shrink-0"
+                className="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/15 flex items-center justify-center transition shrink-0 active:scale-92"
               >
-                ←
+                <ArrowLeft className="h-4 w-4" />
               </Link>
 
               <Link
                 href={`/user/${otherUser}`}
-                className="flex items-center gap-3 min-w-0 hover:opacity-90 transition"
+                className="flex items-center gap-2.5 min-w-0 hover:opacity-90 transition"
               >
                 <Avatar
                   src={otherProfile?.avatar}
                   name={otherProfile?.username || "Chat"}
-                  size="md"
+                  size="sm"
                 />
                 <div className="min-w-0">
-                  <h1 className="font-bold text-base sm:text-lg truncate">
+                  <h1 className="font-bold text-sm sm:text-base truncate leading-tight">
                     {otherProfile?.username || "Direct Chat"}
                   </h1>
                   <p
-                    className={`text-[11px] ${
+                    className={`text-[11px] leading-tight ${
                       otherTyping
                         ? `${activeTheme.accentText} font-medium`
                         : otherOnline
@@ -653,40 +686,44 @@ function ChatContent() {
                     }`}
                   >
                     {otherTyping
-                      ? "✍️ Typing..."
+                      ? "Typing..."
                       : otherOnline
-                      ? "● Online now"
-                      : "● Realtime active"}
+                      ? "Online now"
+                      : disappearHours > 0
+                      ? `Vanish ${disappearHours === 24 ? "24h" : "7d"}`
+                      : "Realtime"}
                   </p>
                 </div>
               </Link>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   vibrateTap(8);
                   setPollModalOpen(true);
                 }}
-                title="Create a chat poll"
-                className="inline-flex items-center gap-1 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                title="Create chat poll"
+                aria-label="Create chat poll"
+                className="h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
               >
-                <span>📊</span>
+                <BarChart3 className="h-4 w-4 text-purple-200" />
                 <span className="hidden sm:inline">Poll</span>
               </button>
 
               <button
                 type="button"
                 onClick={cycleDisappearMode}
-                title="Toggle disappearing messages"
-                className={`inline-flex items-center gap-1 text-xs font-semibold border px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
+                title="Disappearing messages timer"
+                aria-label="Disappearing messages timer"
+                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border inline-flex items-center justify-center gap-1 text-xs font-semibold active:scale-92 transition cursor-pointer ${
                   disappearHours > 0
                     ? "bg-amber-500/20 border-amber-400/45 text-amber-200"
-                    : "bg-white/10 hover:bg-white/15 border-white/15 text-white/80"
+                    : "bg-white/[0.07] hover:bg-white/15 border-white/10 text-white/80"
                 }`}
               >
-                <span>⏱️</span>
+                <Timer className="h-4 w-4" />
                 <span className="hidden sm:inline">
                   {disappearHours === 0
                     ? "Vanish"
@@ -699,38 +736,36 @@ function ChatContent() {
               <button
                 type="button"
                 onClick={() => setThemeModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 sm:px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                title="Chat theme"
+                aria-label="Chat theme"
+                className="h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-92 transition cursor-pointer"
               >
-                <span>🎨</span>
+                <Palette className="h-4 w-4 text-pink-200" />
                 <span className="hidden sm:inline">Theme</span>
               </button>
 
               <Link
                 href={`/user/${otherUser}`}
-                className={`text-xs font-semibold bg-white/10 hover:bg-white/15 border ${activeTheme.headerBorder} ${activeTheme.accentText} px-3 py-1.5 rounded-full transition`}
+                title="View profile"
+                aria-label="View profile"
+                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold ${activeTheme.accentText} active:scale-92 transition`}
               >
-                Profile
+                <UserIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Profile</span>
               </Link>
             </div>
           </div>
-        </FadeIn>
+        </header>
 
-        {/* Themed Messages Window */}
-        <div
-          style={{
-            background:
-              pattern === "none" ? "rgba(10, 10, 16, 0.85)" : activeTheme.windowGradient,
-          }}
-          className={`rounded-3xl border ${activeTheme.headerBorder} p-4 sm:p-6 h-[56dvh] sm:h-[60dvh] overflow-y-auto flex flex-col shadow-2xl transition-all duration-300 ${patternClass}`}
-        >
-          {/* Active Theme Pill */}
+        {/* Borderless Seamless Message Canvas */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-3 flex flex-col">
           <div className="flex justify-center mb-4">
             <button
               type="button"
               onClick={() => setThemeModalOpen(true)}
-              className="rounded-full bg-black/35 hover:bg-black/55 border border-white/10 px-3 py-1 text-[11px] text-white/60 hover:text-white transition cursor-pointer"
+              className="rounded-full bg-black/30 hover:bg-black/50 border border-white/10 px-3 py-1 text-[11px] text-white/55 hover:text-white transition cursor-pointer"
             >
-              {activeTheme.emoji} {activeTheme.name} theme · Tap to customize
+              {activeTheme.name} theme
             </button>
           </div>
 
@@ -918,120 +953,157 @@ function ChatContent() {
           <div ref={bottomRef} />
         </div>
 
-        <AnimatePresence>
-          {noticeBanner && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-2 self-center rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-200"
-            >
-              {noticeBanner}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {chatError && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200 flex items-center justify-between"
-            >
-              <span>{chatError}</span>
-              <button
-                type="button"
-                onClick={() => setChatError(null)}
-                className="cursor-pointer"
+        <div className="px-3 sm:px-5 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-1 shrink-0 space-y-2">
+          <AnimatePresence>
+            {aiSuggestions.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                className="flex gap-1.5 overflow-x-auto no-scrollbar items-center"
               >
-                ✕
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Inline Edit Banner */}
-        <AnimatePresence>
-          {editingMsg && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
-            >
-              <input
-                value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") submitEdit();
-                }}
-                placeholder="Edit message..."
-                className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-amber-300/60"
-              />
-              <div className="flex gap-2 justify-end">
+                {aiSuggestions.map((s, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={async () => {
+                      setAiSuggestions([]);
+                      await sendMessage(s, null);
+                    }}
+                    className="shrink-0 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/35 px-3 py-1.5 text-xs text-fuchsia-100 hover:bg-fuchsia-500/30 active:scale-95 transition cursor-pointer"
+                  >
+                    {s}
+                  </button>
+                ))}
                 <button
                   type="button"
-                  onClick={submitEdit}
-                  className="bg-amber-400 text-black active:scale-95 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
+                  onClick={() => setAiSuggestions([])}
+                  aria-label="Close AI suggestions"
+                  className="shrink-0 rounded-full bg-white/10 p-1 text-white/60 cursor-pointer"
                 >
-                  Save
+                  <X className="h-3.5 w-3.5" />
                 </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {noticeBanner && (
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="mx-auto w-fit rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-200"
+              >
+                {noticeBanner}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {chatError && (
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200 flex items-center justify-between"
+              >
+                <span>{chatError}</span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingMsg(null);
-                    setEditText("");
+                  onClick={() => setChatError(null)}
+                  className="cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Inline Edit Banner */}
+          <AnimatePresence>
+            {editingMsg && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+              >
+                <input
+                  value={editText}
+                  onChange={(e) => setEditText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") submitEdit();
                   }}
-                  className="bg-white/10 px-3 py-2 rounded-xl text-xs cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  placeholder="Edit message..."
+                  className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-amber-300/60"
+                />
+                <div className="flex gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={submitEdit}
+                    className="bg-amber-400 text-black active:scale-95 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingMsg(null);
+                      setEditText("");
+                    }}
+                    className="bg-white/10 px-3 py-2 rounded-xl text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        {/* Inline Unsend Confirmation */}
-        <AnimatePresence>
-          {unsendingMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              className="mt-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3"
-            >
-              <span className="text-xs sm:text-sm text-red-200">
-                Unsend this message for everyone?
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => confirmUnsend(unsendingMessage)}
-                  className="bg-red-500 hover:bg-red-400 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Unsend
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUnsendingId(null)}
-                  className="bg-white/10 px-3 py-1.5 rounded-xl text-xs cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {/* Inline Unsend Confirmation */}
+          <AnimatePresence>
+            {unsendingMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3"
+              >
+                <span className="text-xs sm:text-sm text-red-200">
+                  Unsend this message for everyone?
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => confirmUnsend(unsendingMessage)}
+                    className="bg-red-500 hover:bg-red-400 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    Unsend
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUnsendingId(null)}
+                    className="bg-white/10 px-3 py-1.5 rounded-xl text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        <ChatInput
-          onSend={sendMessage}
-          onTyping={notifyTyping}
-          sending={sending}
-          replyingTo={replyingTo}
-          onCancelReply={() => setReplyingTo(null)}
-          sendButtonClass={activeTheme.sendButton}
-        />
+          <ChatInput
+            onSend={sendMessage}
+            onTyping={notifyTyping}
+            onAiSuggest={isNative ? requestAiReplies : undefined}
+            aiLoading={aiSuggestLoading}
+            sending={sending}
+            replyingTo={replyingTo}
+            onCancelReply={() => setReplyingTo(null)}
+            sendButtonClass={activeTheme.sendButton}
+          />
+        </div>
       </div>
 
       <ChatThemeModal

@@ -1,6 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Bot,
+  Mic,
+  Shield,
+  Sparkles,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
 import AppOnlyGate from "@/components/AppOnlyGate";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
@@ -9,16 +17,16 @@ import AnonAndFriendsPanel from "@/components/studio/AnonAndFriendsPanel";
 import InsightsChallengesPanel from "@/components/studio/InsightsChallengesPanel";
 import VibeAiAndCardsPanel from "@/components/studio/VibeAiAndCardsPanel";
 import VoiceRoomsPanel from "@/components/studio/VoiceRoomsPanel";
-import { APP_VERSION_LABEL } from "@/lib/appVersion";
+import { APP_VERSION, APP_VERSION_LABEL } from "@/lib/appVersion";
 import { vibrateTap } from "@/lib/haptics";
 
 type StudioTab = "ai" | "voice" | "insights" | "privacy";
 
-const TABS: Array<{ id: StudioTab; label: string; icon: string }> = [
-  { id: "ai", label: "VibeAI & Cards", icon: "🤖" },
-  { id: "voice", label: "Voice Rooms", icon: "🎙️" },
-  { id: "insights", label: "Insights & Goals", icon: "📈" },
-  { id: "privacy", label: "Circle & Data", icon: "🛡️" },
+const TABS: Array<{ id: StudioTab; label: string; Icon: LucideIcon }> = [
+  { id: "ai", label: "VibeAI & Cards", Icon: Bot },
+  { id: "voice", label: "Voice Rooms", Icon: Mic },
+  { id: "insights", label: "Insights & Goals", Icon: TrendingUp },
+  { id: "privacy", label: "Circle & Data", Icon: Shield },
 ];
 
 export default function StudioPage() {
@@ -45,7 +53,7 @@ function StudioContent() {
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 border border-purple-400/30 px-3 py-1 text-[11px] font-bold text-purple-200 mb-2">
-                <span>✨</span>
+                <Sparkles className="h-3.5 w-3.5" />
                 <span>{APP_VERSION_LABEL} Hub</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
@@ -72,7 +80,9 @@ function StudioContent() {
                     : "glass-card text-white/70 hover:text-white"
                 }`}
               >
-                <span>{t.icon}</span>
+                <span>
+                  <t.Icon className="h-4 w-4" />
+                </span>
                 <span>{t.label}</span>
               </button>
             ))}
@@ -98,7 +108,7 @@ function StudioContent() {
           <AppOnlyGate
             featureName="Live Voice Rooms"
             emoji="🎙️"
-            description="Host or join real-time WebRTC audio conversations with friends inside the VibeSpace v4.0.0 Android App."
+            description={`Host or join real-time WebRTC audio conversations with friends inside the VibeSpace v${APP_VERSION} Android App.`}
             previewNode={
               <p className="text-xs text-white/70">
                 Web Preview: Live Audio Rooms with mic controls & hand-raise are unlocked in the Android App.
@@ -131,7 +141,7 @@ function StudioContent() {
             description="Manage Close Friends, Anonymous Questions, Active Sessions, Notification Controls, and Account Data Export in the Android APK."
             previewNode={
               <p className="text-xs text-white/70">
-                Web Preview: Full privacy & circle suite is unlocked exclusively in the VibeSpace v4.0.0 Android App.
+                {`Web Preview: Full privacy & circle suite is unlocked exclusively in the VibeSpace v${APP_VERSION} Android App.`}
               </p>
             }
           >

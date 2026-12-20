@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Capacitor } from "@capacitor/core";
+import { Download } from "lucide-react";
 import { startGoogleSignIn } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
 import FeedList from "@/components/FeedList";
-import { APP_VERSION_LABEL } from "@/lib/appVersion";
+import { APP_VERSION, APP_VERSION_LABEL } from "@/lib/appVersion";
 import Navbar from "@/components/Navbar";
 import PostComposer from "@/components/PostComposer";
 import StoriesBar from "@/components/StoriesBar";
@@ -347,9 +348,10 @@ export default function HomePage() {
 
             <a
               href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
-              className="w-full sm:w-auto border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
             >
-              📲 Download Android APK (v4.0.0)
+              <Download className="h-4 w-4" />
+              <span>Download Android APK (v{APP_VERSION})</span>
             </a>
           </div>
         </FadeIn>

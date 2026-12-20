@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 
 export const springSnappy = {
   type: "spring" as const,
-  stiffness: 440,
-  damping: 28,
-  mass: 0.78,
+  stiffness: 480,
+  damping: 32,
+  mass: 0.72,
 };
 
-export const easeOutExpo = [0.22, 1, 0.36, 1] as const;
+export const easeOutExpo = [0.16, 1, 0.3, 1] as const;
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;

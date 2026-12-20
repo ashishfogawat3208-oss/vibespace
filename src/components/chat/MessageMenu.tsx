@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  Copy,
+  Forward,
+  MoreHorizontal,
+  Pencil,
+  Reply,
+  Trash2,
+} from "lucide-react";
 import { springSnappy } from "@/components/MotionPrimitives";
 import { vibrateTap } from "@/lib/haptics";
 
@@ -74,7 +82,8 @@ export default function MessageMenu({
       const estimatedHeight = isOwn ? MENU_HEIGHT_OWN : MENU_HEIGHT_OTHER;
       const bottomSafeMargin = 88;
       const spaceBelow = window.innerHeight - rect.bottom - bottomSafeMargin;
-      const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight + 24;
+      const openUp =
+        spaceBelow < estimatedHeight && rect.top > estimatedHeight + 24;
 
       let left = isOwn ? rect.right - MENU_WIDTH : rect.left;
       left = Math.max(12, Math.min(left, window.innerWidth - MENU_WIDTH - 12));
@@ -108,7 +117,6 @@ export default function MessageMenu({
     if (!openTrigger || openTrigger.seq === lastSeqRef.current) return;
     lastSeqRef.current = openTrigger.seq;
     const t = setTimeout(() => {
-      // Use centered/bottom sheet on hold gesture (native APK & touch screens) so Edit & Unsend never clip
       if (hideTriggerButton || window.innerWidth < 640) {
         setSheetMode(true);
       } else {
@@ -165,7 +173,6 @@ export default function MessageMenu({
 
   const menuContent = (
     <>
-      {/* Quick Emoji Reaction Bar */}
       <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-white/[0.04]">
         {QUICK_EMOJIS.map((emoji) => (
           <button
@@ -184,9 +191,9 @@ export default function MessageMenu({
         <button
           type="button"
           onClick={() => run(onReply)}
-          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+          className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
         >
-          <span>↩️</span>
+          <Reply className="h-4 w-4 text-white/70" />
           <span>Reply</span>
         </button>
 
@@ -194,9 +201,9 @@ export default function MessageMenu({
           <button
             type="button"
             onClick={() => run(onForward)}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
           >
-            <span>📤</span>
+            <Forward className="h-4 w-4 text-white/70" />
             <span>Forward</span>
           </button>
         )}
@@ -205,9 +212,9 @@ export default function MessageMenu({
           <button
             type="button"
             onClick={() => run(onCopy)}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
           >
-            <span>📋</span>
+            <Copy className="h-4 w-4 text-white/70" />
             <span>Copy text</span>
           </button>
         )}
@@ -225,8 +232,8 @@ export default function MessageMenu({
                 : "opacity-45 cursor-not-allowed"
             }`}
           >
-            <span className="flex items-center gap-2.5">
-              <span>✏️</span>
+            <span className="flex items-center gap-3">
+              <Pencil className="h-4 w-4 text-amber-300" />
               <span>Edit message</span>
             </span>
             <span className="text-[11px] text-white/50">
@@ -241,9 +248,9 @@ export default function MessageMenu({
           <button
             type="button"
             onClick={() => run(onUnsend)}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/15 active:bg-red-500/20 transition cursor-pointer"
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/15 active:bg-red-500/20 transition cursor-pointer"
           >
-            <span>🗑️</span>
+            <Trash2 className="h-4 w-4" />
             <span>Unsend message</span>
           </button>
         )}
@@ -315,9 +322,9 @@ export default function MessageMenu({
         aria-label="Message actions"
         aria-expanded={open}
         onClick={toggleMenu}
-        className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center text-sm transition cursor-pointer shrink-0 select-none"
+        className="h-8 w-8 rounded-full bg-white/[0.08] hover:bg-white/15 text-white/75 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0 select-none"
       >
-        •••
+        <MoreHorizontal className="h-4 w-4" />
       </button>
 
       {menuPortal}

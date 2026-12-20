@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  Clock,
+  HeartHandshake,
+  MessageCircle,
+  Send,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
@@ -68,7 +80,7 @@ function formatRelativeTime(iso?: string) {
   });
 }
 
-export default function FeedPost({
+function FeedPost({
   post,
   currentUserId,
   refreshPosts,
@@ -278,25 +290,28 @@ export default function FeedPost({
           {post.visibility === "followers" && (
             <span
               title="Visible to followers only"
-              className="rounded-full bg-purple-500/15 border border-purple-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-purple-200 shrink-0"
+              className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 border border-purple-400/30 px-2 py-0.5 text-[10px] font-semibold text-purple-200 shrink-0"
             >
-              👥 Private
+              <Users className="h-3 w-3" />
+              <span>Private</span>
             </span>
           )}
           {post.visibility === "close_friends" && (
             <span
               title="Visible to Close Friends only"
-              className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200 shrink-0"
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 shrink-0"
             >
-              💚 Close Friends
+              <HeartHandshake className="h-3 w-3" />
+              <span>Close Friends</span>
             </span>
           )}
           {post.expires_at && (
             <span
               title="24h vanishing vibe"
-              className="rounded-full bg-amber-500/15 border border-amber-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200 shrink-0"
+              className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-[10px] font-semibold text-amber-200 shrink-0"
             >
-              ⏳ 24h
+              <Clock className="h-3 w-3" />
+              <span>24h</span>
             </span>
           )}
         </div>
@@ -340,9 +355,9 @@ export default function FeedPost({
                 <Link
                   href={`/post/${post.id}`}
                   aria-label="Open post"
-                  className="text-xs text-white/40 hover:text-purple-300 px-2 py-1.5 rounded-xl hover:bg-white/5 transition"
+                  className="inline-flex items-center justify-center text-white/45 hover:text-purple-300 p-1.5 rounded-xl hover:bg-white/5 transition"
                 >
-                  ↗
+                  <ArrowUpRight className="h-4 w-4" />
                 </Link>
 
                 {isOwner && (
@@ -370,9 +385,9 @@ export default function FeedPost({
                         type="button"
                         onClick={() => setConfirmDelete(true)}
                         aria-label="Delete post"
-                        className="text-xs text-white/45 hover:text-red-300 px-2 py-1.5 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
+                        className="inline-flex items-center justify-center text-white/45 hover:text-red-300 p-1.5 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
                       >
-                        🗑️
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </>
@@ -476,33 +491,47 @@ export default function FeedPost({
                   <button
                     type="button"
                     onClick={sharePost}
-                    className="text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/15 text-white/75 px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/15 text-white/75 px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
                   >
-                    {copiedShare ? "✓ Copied" : "✈️ Share"}
+                    {copiedShare ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-300" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Share</span>
+                      </>
+                    )}
                   </button>
 
                   <button
                     type="button"
                     aria-pressed={isSaved}
                     onClick={toggleSave}
-                    className={`text-xs sm:text-sm font-semibold border px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold border px-3 py-1.5 rounded-full active:scale-95 transition cursor-pointer ${
                       isSaved
                         ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
                         : "bg-white/5 hover:bg-white/15 border-white/10 text-white/75"
                     }`}
                   >
-                    {isSaved ? "🔖" : "🔖 Save"}
+                    <Bookmark
+                      className={`h-3.5 w-3.5 ${isSaved ? "fill-current" : ""}`}
+                    />
+                    {!isSaved && <span>Save</span>}
                   </button>
 
                   <button
                     type="button"
-                    className="text-xs sm:text-sm font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
                     onClick={() => {
                       vibrateTap(6);
                       setOpenComments(!openComments);
                     }}
                   >
-                    💬 {commentCount}
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span className="tabular-nums">{commentCount}</span>
                   </button>
                 </div>
               </>
@@ -544,9 +573,10 @@ export default function FeedPost({
             <button
               type="button"
               onClick={() => setLightboxOpen(false)}
-              className="fixed top-4 right-4 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="fixed top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
-              ✕ Close
+              <X className="h-3.5 w-3.5" />
+              <span>Close</span>
             </button>
             <img
               src={post.image_url}
@@ -560,3 +590,5 @@ export default function FeedPost({
     </>
   );
 }
+
+export default memo(FeedPost);

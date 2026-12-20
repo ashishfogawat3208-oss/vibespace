@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import PostComposer from "@/components/PostComposer";
@@ -19,8 +20,11 @@ export default function PostPage() {
           <Navbar />
 
           <FadeIn>
-            <h1 className="text-3xl sm:text-5xl font-black mb-2">
-              Home Feed ✨
+            <h1 className="text-3xl sm:text-5xl font-black mb-2 flex items-center gap-3">
+              <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-purple-500/20 border border-purple-400/30 inline-flex items-center justify-center text-purple-200 shrink-0">
+                <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
+              </span>
+              <span>Home Feed</span>
             </h1>
             <p className="text-sm sm:text-base text-white/50 mb-7 sm:mb-9">
               Posts from people you follow and your own moments.

@@ -4,7 +4,11 @@ import { memo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, CheckCheck, Clock, CornerUpLeft, Mic } from "lucide-react";
 import { getChatTheme, type ChatTheme } from "@/lib/chatThemes";
-import { vibrateTap } from "@/lib/haptics";
+import {
+  vibrateHeavy,
+  vibrateSelection,
+  vibrateSuccess,
+} from "@/lib/haptics";
 
 export type MessageReaction = {
   id?: number;
@@ -111,7 +115,7 @@ function ChatBubble({
     if (onLongPress) {
       longPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
-        vibrateTap(16);
+        vibrateHeavy();
         if (bubbleRef.current) {
           onLongPress(bubbleRef.current.getBoundingClientRect());
         }
@@ -137,7 +141,7 @@ function ChatBubble({
       setSwipeX(clamped);
       if (clamped >= SWIPE_THRESHOLD && !swipeTriggeredRef.current) {
         swipeTriggeredRef.current = true;
-        vibrateTap(12);
+        vibrateSelection();
       }
     }
   };
@@ -168,7 +172,7 @@ function ChatBubble({
       const now = Date.now();
       if (now - lastTapRef.current < 280) {
         lastTapRef.current = 0;
-        vibrateTap(14);
+        vibrateSuccess();
         setHeartBurst(true);
         setTimeout(() => setHeartBurst(false), 650);
         onDoubleTapHeart();

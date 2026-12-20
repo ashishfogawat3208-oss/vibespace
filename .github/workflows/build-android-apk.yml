@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v4.0.1 (Build 401)" \
-              --notes "VibeSpace v4.0.1 (Build 401): Sleek vector icons across nav/studio/feed, redesigned borderless capsule chat UI, upgraded VibeAI assistant & smart DM reply suggestions, refined AI Vibe Card artwork, and faster animation/scroll performance."
+              --title "VibeSpace Android App v4.1.1 (Build 411)" \
+              --notes "VibeSpace v4.1.1 (Build 411): Removed duplicate mobile profile icon, native @capacitor/haptics vibrations (VIBRATE permission), animated App Lock PIN keypad & security switches, redesigned Personal Messages inbox, vector UI icons across all pages, and responsive polish."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v4.0.1 (Build 401)" \
-              --notes "VibeSpace v4.0.1 (Build 401): Sleek vector icons across nav/studio/feed, redesigned borderless capsule chat UI, upgraded VibeAI assistant & smart DM reply suggestions, refined AI Vibe Card artwork, and faster animation/scroll performance."
+              --title "VibeSpace Android App v4.1.1 (Build 411)" \
+              --notes "VibeSpace v4.1.1 (Build 411): Removed duplicate mobile profile icon, native @capacitor/haptics vibrations (VIBRATE permission), animated App Lock PIN keypad & security switches, redesigned Personal Messages inbox, vector UI icons across all pages, and responsive polish."
           fi

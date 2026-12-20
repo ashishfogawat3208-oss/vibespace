@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { Pencil, Trash2 } from "lucide-react";
+import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import Avatar from "./Avatar";
@@ -266,23 +268,29 @@ export default function CommentSection({
                           <button
                             type="button"
                             onClick={() => {
+                              vibrateTap(6);
                               setEditingId(item.id);
                               setEditText(item.text);
                               setError(null);
                             }}
                             title={`${minsLeft}m left to edit`}
-                            className="text-[11px] font-medium text-purple-300 bg-purple-500/15 border border-purple-400/25 px-2.5 py-1 rounded-full hover:bg-purple-500/25 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-300 bg-purple-500/15 border border-purple-400/25 px-2.5 py-1 rounded-full hover:bg-purple-500/25 transition cursor-pointer"
                           >
-                            ✏️ Edit ({minsLeft}m)
+                            <Pencil className="h-3 w-3" />
+                            <span>Edit ({minsLeft}m)</span>
                           </button>
                         )}
                         <button
                           type="button"
-                          onClick={() => handleDelete(item.id)}
+                          onClick={() => {
+                            vibrateTap(10);
+                            handleDelete(item.id);
+                          }}
                           aria-label="Delete comment"
-                          className="text-[11px] font-medium text-red-300 bg-red-500/10 border border-red-500/20 px-2.5 py-1 rounded-full hover:bg-red-500/20 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-red-300 bg-red-500/10 border border-red-500/20 px-2.5 py-1 rounded-full hover:bg-red-500/20 transition cursor-pointer"
                         >
-                          🗑️ Delete
+                          <Trash2 className="h-3 w-3" />
+                          <span>Delete</span>
                         </button>
                       </div>
                     )}

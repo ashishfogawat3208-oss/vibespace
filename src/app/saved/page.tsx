@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
+import { Bookmark, Compass, Lock } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
@@ -103,8 +104,11 @@ function SavedContent() {
         <Navbar />
 
         <FadeIn>
-          <h1 className="text-3xl sm:text-5xl font-black mb-2">
-            🔖 Saved Vibes
+          <h1 className="text-3xl sm:text-5xl font-black mb-2 flex items-center gap-3">
+            <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-amber-500/20 border border-amber-400/30 inline-flex items-center justify-center text-amber-200 shrink-0">
+              <Bookmark className="h-5 w-5 sm:h-6 sm:w-6" />
+            </span>
+            <span>Saved Vibes</span>
           </h1>
           <p className="text-sm sm:text-base text-white/50 mb-8">
             Your personal collection of bookmarked posts.
@@ -128,7 +132,9 @@ function SavedContent() {
           </div>
         ) : !isSignedIn ? (
           <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
-            <div className="text-4xl">🔐</div>
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+              <Lock className="h-7 w-7" />
+            </div>
             <p className="text-white/60">Sign in to view your saved posts.</p>
             <Link
               href="/login"
@@ -139,16 +145,19 @@ function SavedContent() {
           </FadeIn>
         ) : posts.length === 0 ? (
           <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
-            <div className="text-4xl">🔖</div>
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-200">
+              <Bookmark className="h-7 w-7" />
+            </div>
             <h2 className="text-xl font-bold">No saved vibes yet</h2>
             <p className="text-sm text-white/55">
               Tap &ldquo;Save&rdquo; on any post in your Feed or Explore to bookmark it here.
             </p>
             <Link
               href="/explore"
-              className="inline-block bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-xl text-sm font-semibold transition"
+              className="inline-flex items-center gap-2 bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-xl text-sm font-semibold transition"
             >
-              📈 Browse Explore
+              <Compass className="h-4 w-4" />
+              <span>Browse Explore</span>
             </Link>
           </FadeIn>
         ) : (

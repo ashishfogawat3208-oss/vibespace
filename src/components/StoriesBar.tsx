@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { ImagePlus, Sparkles, Type, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import { springSnappy } from "@/components/MotionPrimitives";
@@ -515,13 +516,17 @@ export default function StoriesBar() {
               className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full overflow-hidden border border-white/15 shadow-2xl"
             >
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-                <h2 className="text-lg font-black">✨ Share a 24h Story</h2>
+                <h2 className="text-lg font-black flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-purple-300" />
+                  <span>Share a 24h Story</span>
+                </h2>
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-sm cursor-pointer"
+                  aria-label="Close"
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
@@ -534,16 +539,18 @@ export default function StoriesBar() {
                       setMode("text");
                       setMediaFile(null);
                     }}
-                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                       mode === "text"
                         ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
                         : "text-white/60"
                     }`}
                   >
-                    ✍️ Status Text
+                    <Type className="h-3.5 w-3.5" />
+                    <span>Status Text</span>
                   </button>
-                  <label className="py-2 rounded-xl text-xs font-bold text-center transition cursor-pointer bg-white/5 hover:bg-white/10 text-white/85">
-                    📸 Photo / Video
+                  <label className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-center transition cursor-pointer bg-white/5 hover:bg-white/10 text-white/85">
+                    <ImagePlus className="h-3.5 w-3.5 text-purple-300" />
+                    <span>Photo / Video</span>
                     <input
                       type="file"
                       accept="image/*,video/*"

@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  Bell,
+  Check,
+  Heart,
+  MessageCircle,
+  Sparkles,
+  UserPlus,
+} from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/components/AuthProvider";
@@ -24,11 +32,11 @@ type Notification = {
   created_at?: string;
 };
 
-function getTypeIcon(type: string) {
-  if (type === "follow") return "👤";
-  if (type === "reaction") return "❤️";
-  if (type === "comment") return "💬";
-  return "✨";
+function renderTypeIcon(type: string) {
+  if (type === "follow") return <UserPlus className="h-4 w-4 text-purple-200" />;
+  if (type === "reaction") return <Heart className="h-4 w-4 text-pink-300" />;
+  if (type === "comment") return <MessageCircle className="h-4 w-4 text-blue-200" />;
+  return <Sparkles className="h-4 w-4 text-purple-200" />;
 }
 
 export default function NotificationsPage() {
@@ -140,8 +148,11 @@ function NotificationsContent() {
         <FadeIn>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <div>
-              <h1 className="text-3xl sm:text-5xl font-black mb-1">
-                🔔 Notifications
+              <h1 className="text-3xl sm:text-5xl font-black mb-1 flex items-center gap-3">
+                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-purple-500/20 border border-purple-400/30 inline-flex items-center justify-center text-purple-200 shrink-0">
+                  <Bell className="h-5 w-5 sm:h-6 sm:w-6" />
+                </span>
+                <span>Notifications</span>
               </h1>
               <p className="text-sm sm:text-base text-white/50">
                 Follows, reactions, and comments in real time.
@@ -152,9 +163,10 @@ function NotificationsContent() {
               <button
                 type="button"
                 onClick={markAllRead}
-                className="bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 active:scale-95 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 active:scale-95 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer"
               >
-                ✓ Mark all read ({unreadCount})
+                <Check className="h-4 w-4" />
+                <span>Mark all read ({unreadCount})</span>
               </button>
             )}
           </div>
@@ -170,8 +182,9 @@ function NotificationsContent() {
             ))}
           </div>
         ) : notifications.length === 0 ? (
-          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50">
-            No notifications yet 🚀
+          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50 flex flex-col items-center gap-3">
+            <Bell className="h-8 w-8 text-white/30" />
+            <span>No notifications yet</span>
           </FadeIn>
         ) : (
           <div className="space-y-3">
@@ -196,7 +209,7 @@ function NotificationsContent() {
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="relative h-10 w-10 rounded-full bg-purple-500/20 border border-purple-400/30 flex items-center justify-center shrink-0">
-                        <span>{getTypeIcon(notification.type)}</span>
+                        {renderTypeIcon(notification.type)}
                         {unread && (
                           <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-pink-500 ring-2 ring-black" />
                         )}

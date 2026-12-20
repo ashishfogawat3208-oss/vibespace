@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Search, Sparkles, Users, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -101,8 +102,11 @@ function SearchContent() {
         <Navbar />
 
         <FadeIn>
-          <h1 className="text-3xl sm:text-5xl font-black mb-2">
-            🔎 Search VibeSpace
+          <h1 className="text-3xl sm:text-5xl font-black mb-2 flex items-center gap-3">
+            <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-purple-500/20 border border-purple-400/30 inline-flex items-center justify-center text-purple-200 shrink-0">
+              <Search className="h-5 w-5 sm:h-6 sm:w-6" />
+            </span>
+            <span>Search VibeSpace</span>
           </h1>
           <p className="text-sm sm:text-base text-white/50 mb-5 sm:mb-6">
             Find people to follow or discover vibes by keyword and mood.
@@ -111,8 +115,8 @@ function SearchContent() {
           <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1 mb-5 gap-1">
             {(
               [
-                { id: "users", label: "👥 People" },
-                { id: "vibes", label: "✨ Vibes" },
+                { id: "users", label: "People", Icon: Users },
+                { id: "vibes", label: "Vibes", Icon: Sparkles },
               ] as const
             ).map((item) => (
               <button
@@ -122,21 +126,20 @@ function SearchContent() {
                   vibrateTap(8);
                   setTab(item.id);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
                   tab === item.id
                     ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow"
                     : "text-white/60 hover:text-white"
                 }`}
               >
-                {item.label}
+                <item.Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
               </button>
             ))}
           </div>
 
           <div className="relative mb-8">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none">
-              🔎
-            </span>
+            <Search className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -152,9 +155,9 @@ function SearchContent() {
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-white/50 hover:text-white bg-white/10 px-2.5 py-1 rounded-full cursor-pointer"
+                className="absolute right-4 top-1/2 -translate-y-1/2 h-7 w-7 text-white/60 hover:text-white bg-white/10 rounded-full inline-flex items-center justify-center cursor-pointer"
               >
-                Clear
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>

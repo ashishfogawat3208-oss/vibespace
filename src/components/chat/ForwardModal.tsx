@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Forward, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { springSnappy } from "@/components/MotionPrimitives";
 import type { ChatMessage } from "@/components/chat/ChatBubble";
@@ -164,22 +165,26 @@ export default function ForwardModal({ message, onClose, onForwarded }: Props) {
           >
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-black">📤 Forward Message</h2>
+                <h2 className="text-lg font-black flex items-center gap-2">
+                  <Forward className="h-5 w-5 text-purple-300" />
+                  <span>Forward Message</span>
+                </h2>
                 <p className="text-xs text-white/50 truncate max-w-[240px]">
                   {message.message ||
                     (message.media_type === "video"
-                      ? "🎬 Video clip"
+                      ? "Video clip"
                       : message.media_type === "audio"
-                      ? "🎙️ Voice note"
-                      : "📷 Photo")}
+                      ? "Voice note"
+                      : "Photo")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-sm cursor-pointer"
+                aria-label="Close"
+                className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
 

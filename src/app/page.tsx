@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Capacitor } from "@capacitor/core";
-import { Download } from "lucide-react";
+import { Compass, Download, Palette, Sparkles, Zap } from "lucide-react";
 import { startGoogleSignIn } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -58,17 +58,17 @@ const moodShowcase: Record<
 
 const highlights = [
   {
-    icon: "🎭",
+    Icon: Sparkles,
     title: "Mood-Coded Feeds",
     desc: "Every vibe carries its own mood aura. Filter For You, Following, and Trending moods effortlessly.",
   },
   {
-    icon: "🎨",
+    Icon: Palette,
     title: "Custom DM Themes",
     desc: "Personalize every 1-on-1 chat with 8 luxury themes, custom wallpapers, voice notes, and 1-min video clips.",
   },
   {
-    icon: "⚡",
+    Icon: Zap,
     title: "Realtime Everything",
     desc: "Live typing indicators, online presence, instant reactions, 15-min edit windows, and saved bookmarks.",
   },
@@ -235,9 +235,10 @@ export default function HomePage() {
           <Link
             href="/explore"
             onClick={() => vibrateTap(8)}
-            className="block w-full text-center glass-card py-3.5 rounded-2xl font-semibold text-sm text-purple-200 active:scale-[0.98] transition"
+            className="flex items-center justify-center gap-2 w-full text-center glass-card py-3.5 rounded-2xl font-semibold text-sm text-purple-200 active:scale-[0.98] transition"
           >
-            📈 Preview Trending Vibes (Read-Only)
+            <Compass className="h-4 w-4" />
+            <span>Preview Trending Vibes (Read-Only)</span>
           </Link>
         </FadeIn>
       </main>
@@ -253,11 +254,10 @@ export default function HomePage() {
             <span>Your mood-driven social universe · {APP_VERSION_LABEL}</span>
           </div>
 
-          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight mb-5 leading-[1.03]">
+          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight mb-5 leading-[1.03] flex items-center justify-center gap-3">
             <span className="bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent">
               VibeSpace
-            </span>{" "}
-            <span className="inline-block">✨</span>
+            </span>
           </h1>
 
           <p className="text-lg sm:text-2xl text-white/80 mb-3 max-w-2xl mx-auto font-medium">
@@ -360,8 +360,8 @@ export default function HomePage() {
           {highlights.map((item) => (
             <StaggerItem key={item.title}>
               <div className="glass-card glass-card-hover rounded-3xl p-6 h-full">
-                <div className="h-11 w-11 rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-2xl mb-4">
-                  {item.icon}
+                <div className="h-11 w-11 rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-200 mb-4">
+                  <item.Icon className="h-5 w-5" />
                 </div>
                 <h3 className="font-bold text-base sm:text-lg mb-1.5">
                   {item.title}

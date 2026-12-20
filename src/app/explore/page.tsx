@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Flame, Lock } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
@@ -109,8 +110,8 @@ export default function ExplorePage() {
         <FadeIn>
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-purple-500/15 border border-purple-400/25 px-3 py-1 text-xs font-semibold text-purple-200 mb-3">
-                <span>🔥</span>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 border border-purple-400/25 px-3 py-1 text-xs font-semibold text-purple-200 mb-3">
+                <Flame className="h-3.5 w-3.5 text-pink-300" />
                 <span>Live Community Pulse</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-1.5">
@@ -127,8 +128,9 @@ export default function ExplorePage() {
           {isGuest && (
             <div className="glass-card rounded-2xl border-purple-400/35 bg-purple-500/10 p-4 sm:p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="text-sm font-bold text-purple-200">
-                  🔒 Read-Only Guest Preview
+                <div className="text-sm font-bold text-purple-200 flex items-center gap-1.5">
+                  <Lock className="h-4 w-4" />
+                  <span>Read-Only Guest Preview</span>
                 </div>
                 <p className="text-xs sm:text-sm text-white/65 mt-0.5">
                   Showing up to {GUEST_PREVIEW_LIMIT} trending vibes. Sign in with Google to react, comment, search people, and message.

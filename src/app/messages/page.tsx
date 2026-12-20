@@ -4,6 +4,18 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Check,
+  Film,
+  Image as ImageIcon,
+  MessageCircle,
+  Mic,
+  Plus,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -109,11 +121,11 @@ function MessagesContent() {
 
         const mediaPreview =
           msg.media_type === "video"
-            ? "🎬 Video"
+            ? "Video clip"
             : msg.media_type === "audio"
-            ? "🎙️ Voice note"
+            ? "Voice note"
             : msg.media_url || msg.image_url
-            ? "📷 Photo"
+            ? "Photo"
             : "";
 
         latestByUser.set(otherUser, {
@@ -193,10 +205,10 @@ function MessagesContent() {
           const preview =
             gm.message ||
             (gm.media_type === "video"
-              ? "🎬 Video"
+              ? "Video clip"
               : gm.media_type === "audio"
-              ? "🎙️ Voice note"
-              : "📷 Photo");
+              ? "Voice note"
+              : "Photo");
           latestGroupMsg.set(gm.group_id, {
             text: gm.sender_name ? `${gm.sender_name}: ${preview}` : preview,
             created_at: gm.created_at,
@@ -384,41 +396,55 @@ function MessagesContent() {
         <FadeIn>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
-              <h1 className="text-3xl sm:text-5xl font-black mb-1">
-                💬 Messages
+              <h1 className="text-3xl sm:text-5xl font-black mb-1 flex items-center gap-3">
+                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-gradient-to-br from-purple-500/25 to-pink-500/20 border border-purple-400/35 inline-flex items-center justify-center text-purple-200 shrink-0">
+                  <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6" />
+                </span>
+                <span>Messages</span>
               </h1>
-              <p className="text-sm sm:text-base text-white/50">
-                Swipe to reply, double-tap ❤️, hold for reactions, DMs & groups.
+              <p className="text-xs sm:text-base text-white/55">
+                Swipe to reply, double-tap to like, hold for reactions, DMs & groups.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={openGroupCreator}
-                className="bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-purple-100 active:scale-95 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-purple-100 active:scale-95 transition cursor-pointer"
               >
-                👥 New Group
+                <Users className="h-4 w-4" />
+                <span>New Group</span>
               </button>
               <Link
                 href="/search"
-                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-purple-500/20 transition"
+                onClick={() => vibrateTap(8)}
+                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-lg shadow-purple-500/20 active:scale-95 transition"
               >
-                + New Chat
+                <Plus className="h-4 w-4" />
+                <span>New Chat</span>
               </Link>
             </div>
           </div>
 
           {(conversations.length > 0 || groups.length > 0) && (
             <div className="relative mb-6">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none">
-                🔎
-              </span>
+              <Search className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
               <input
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter chats and groups..."
-                className="w-full glass-card rounded-2xl pl-11 pr-4 py-3.5 text-sm placeholder:text-white/35 focus:border-purple-400/60 outline-none"
+                className="w-full bg-white/[0.06] backdrop-blur-xl border border-white/12 rounded-full pl-11 pr-10 py-3 text-sm placeholder:text-white/40 focus:border-purple-400/60 outline-none transition"
               />
+              {filter && (
+                <button
+                  type="button"
+                  onClick={() => setFilter("")}
+                  aria-label="Clear filter"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           )}
         </FadeIn>
@@ -440,8 +466,10 @@ function MessagesContent() {
           </div>
         ) : filteredChats.length === 0 && filteredGroups.length === 0 ? (
           <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
-            <div className="text-4xl">💬</div>
-            <p className="text-white/55">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+              <MessageCircle className="h-7 w-7" />
+            </div>
+            <p className="text-white/60">
               {conversations.length === 0 && groups.length === 0
                 ? "No conversations or groups yet."
                 : "No chats match that name."}
@@ -450,15 +478,18 @@ function MessagesContent() {
               <button
                 type="button"
                 onClick={openGroupCreator}
-                className="bg-purple-500/25 border border-purple-400/35 hover:bg-purple-500/35 px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 bg-purple-500/25 border border-purple-400/35 hover:bg-purple-500/35 px-5 py-2.5 rounded-full text-sm font-semibold transition cursor-pointer"
               >
-                👥 Create Group Chat
+                <Users className="h-4 w-4" />
+                <span>Create Group Chat</span>
               </button>
               <Link
                 href="/search"
-                className="inline-block bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-xl text-sm font-semibold transition"
+                onClick={() => vibrateTap(8)}
+                className="inline-flex items-center gap-1.5 bg-purple-500 hover:bg-purple-400 px-5 py-2.5 rounded-full text-sm font-semibold transition"
               >
-                Find someone to message
+                <Search className="h-4 w-4" />
+                <span>Find someone to message</span>
               </Link>
             </div>
           </FadeIn>
@@ -466,44 +497,57 @@ function MessagesContent() {
           <div className="space-y-6">
             {filteredGroups.length > 0 && (
               <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-2.5 px-1">
-                  👥 Group Chats
+                <h2 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-2.5 px-1 inline-flex items-center gap-1.5">
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Group Chats</span>
                 </h2>
-                <StaggerContainer className="space-y-3">
+                <StaggerContainer className="space-y-2.5">
                   {filteredGroups.map((group) => (
                     <StaggerItem key={group.id}>
                       <Link
                         href={`/messages/group/${group.id}`}
                         onClick={() => vibrateTap(8)}
                       >
-                        <div className="glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4 active:scale-[0.99] transition border-purple-400/25">
+                        <div className="glass-card glass-card-hover rounded-[22px] p-3.5 sm:p-4 flex items-center justify-between gap-4 active:scale-[0.985] transition border-purple-400/20">
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="h-14 w-14 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center text-xl font-black text-white ring-2 ring-white/15 shrink-0">
-                              👥
+                            <div className="h-13 w-13 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center text-white ring-2 ring-white/15 shrink-0 shadow-lg shadow-purple-500/20">
+                              <Users className="h-6 w-6" />
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <h3 className="font-bold text-base sm:text-lg truncate">
                                   {group.name}
                                 </h3>
-                                <span className="text-[10px] rounded-full bg-purple-500/20 border border-purple-400/30 px-2 py-0.5 text-purple-200 shrink-0">
+                                <span className="text-[10px] rounded-full bg-purple-500/20 border border-purple-400/30 px-2 py-0.5 text-purple-200 shrink-0 tabular-nums">
                                   {group.memberCount}
                                 </span>
                               </div>
-                              <p className="text-xs sm:text-sm text-white/55 truncate max-w-xs sm:max-w-md">
-                                {group.lastMessage}
+                              <p className="text-xs sm:text-sm text-white/55 truncate max-w-xs sm:max-w-md inline-flex items-center gap-1">
+                                {group.lastMessage === "Video clip" && (
+                                  <Film className="h-3.5 w-3.5 inline shrink-0" />
+                                )}
+                                {group.lastMessage === "Voice note" && (
+                                  <Mic className="h-3.5 w-3.5 inline shrink-0" />
+                                )}
+                                {group.lastMessage === "Photo" && (
+                                  <ImageIcon className="h-3.5 w-3.5 inline shrink-0" />
+                                )}
+                                <span className="truncate">{group.lastMessage}</span>
                               </p>
                             </div>
                           </div>
 
                           <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                            <div className="text-[11px] text-white/40">
+                            <div className="text-[11px] text-white/40 tabular-nums">
                               {new Date(group.lastTime).toLocaleTimeString([], {
                                 hour: "2-digit",
                                 minute: "2-digit",
                               })}
                             </div>
-                            <div className="text-xs text-purple-300">Open →</div>
+                            <div className="inline-flex items-center gap-1 text-xs text-purple-300 font-medium">
+                              <span>Open</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </div>
                           </div>
                         </div>
                       </Link>
@@ -516,11 +560,12 @@ function MessagesContent() {
             {filteredChats.length > 0 && (
               <div>
                 {filteredGroups.length > 0 && (
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white/45 mb-2.5 px-1">
-                    💬 Direct Messages
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-white/45 mb-2.5 px-1 inline-flex items-center gap-1.5">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>Direct Messages</span>
                   </h2>
                 )}
-                <StaggerContainer className="space-y-3">
+                <StaggerContainer className="space-y-2.5">
                   {filteredChats.map((chat) => (
                     <StaggerItem key={chat.id}>
                       <Link
@@ -528,7 +573,7 @@ function MessagesContent() {
                         onClick={() => vibrateTap(8)}
                       >
                         <div
-                          className={`glass-card glass-card-hover rounded-2xl p-4 flex items-center justify-between gap-4 active:scale-[0.99] transition ${
+                          className={`glass-card glass-card-hover rounded-[22px] p-3.5 sm:p-4 flex items-center justify-between gap-4 active:scale-[0.985] transition ${
                             chat.unreadCount > 0
                               ? "border-purple-400/45 bg-purple-500/10"
                               : ""
@@ -545,30 +590,42 @@ function MessagesContent() {
                                 {chat.username}
                               </h3>
                               <p
-                                className={`text-xs sm:text-sm truncate max-w-xs sm:max-w-md ${
+                                className={`text-xs sm:text-sm truncate max-w-xs sm:max-w-md inline-flex items-center gap-1 ${
                                   chat.unreadCount > 0
                                     ? "text-white font-medium"
                                     : "text-white/55"
                                 }`}
                               >
-                                {chat.lastMessage}
+                                {chat.lastMessage === "Video clip" && (
+                                  <Film className="h-3.5 w-3.5 inline shrink-0" />
+                                )}
+                                {chat.lastMessage === "Voice note" && (
+                                  <Mic className="h-3.5 w-3.5 inline shrink-0" />
+                                )}
+                                {chat.lastMessage === "Photo" && (
+                                  <ImageIcon className="h-3.5 w-3.5 inline shrink-0" />
+                                )}
+                                <span className="truncate">{chat.lastMessage}</span>
                               </p>
                             </div>
                           </div>
 
                           <div className="text-right shrink-0 flex flex-col items-end gap-1.5">
-                            <div className="text-[11px] text-white/40">
+                            <div className="text-[11px] text-white/40 tabular-nums">
                               {new Date(chat.createdAt).toLocaleTimeString([], {
                                 hour: "2-digit",
                                 minute: "2-digit",
                               })}
                             </div>
                             {chat.unreadCount > 0 ? (
-                              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-pink-500 text-[11px] font-bold text-white tabular-nums">
+                              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-[11px] font-bold text-white tabular-nums shadow-sm shadow-pink-500/30">
                                 {chat.unreadCount}
                               </span>
                             ) : (
-                              <div className="text-xs text-purple-300">Open →</div>
+                              <div className="inline-flex items-center gap-1 text-xs text-purple-300 font-medium">
+                                <span>Open</span>
+                                <ArrowRight className="h-3 w-3" />
+                              </div>
                             )}
                           </div>
                         </div>
@@ -601,13 +658,17 @@ function MessagesContent() {
               className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[85dvh] flex flex-col overflow-hidden border border-white/15 shadow-2xl"
             >
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-                <h2 className="text-lg font-black">👥 Create Group Chat</h2>
+                <h2 className="text-lg font-black flex items-center gap-2">
+                  <Users className="h-5 w-5 text-purple-300" />
+                  <span>Create Group Chat</span>
+                </h2>
                 <button
                   type="button"
                   onClick={() => setGroupModalOpen(false)}
-                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-sm cursor-pointer"
+                  aria-label="Close"
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
@@ -657,13 +718,13 @@ function MessagesContent() {
                         </span>
                       </div>
                       <span
-                        className={`h-5 w-5 rounded-full flex items-center justify-center text-xs font-bold ${
+                        className={`h-5 w-5 rounded-full flex items-center justify-center ${
                           selected
                             ? "bg-purple-500 text-white"
                             : "border border-white/25 text-transparent"
                         }`}
                       >
-                        ✓
+                        <Check className="h-3.5 w-3.5" />
                       </span>
                     </button>
                   );
@@ -678,9 +739,10 @@ function MessagesContent() {
                   type="button"
                   disabled={creatingGroup}
                   onClick={handleCreateGroup}
-                  className="bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg active:scale-95 transition cursor-pointer disabled:opacity-55"
+                  className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2.5 rounded-full text-sm font-bold shadow-lg active:scale-95 transition cursor-pointer disabled:opacity-55"
                 >
-                  {creatingGroup ? "Creating..." : "Create Group →"}
+                  <span>{creatingGroup ? "Creating..." : "Create Group"}</span>
+                  {!creatingGroup && <ArrowRight className="h-4 w-4" />}
                 </button>
               </div>
             </motion.div>

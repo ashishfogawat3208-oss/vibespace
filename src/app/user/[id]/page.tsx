@@ -7,18 +7,30 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Ban,
   Camera,
+  Check,
+  Ghost,
+  Heart,
   HelpCircle,
+  Image as ImageIcon,
+  KeyRound,
+  Lock,
   MessageCircle,
   Pencil,
   Plus,
   Shield,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
-import { PRIVACY_PIN_KEY } from "@/components/PrivacyLockGate";
+import {
+  PRIVACY_AUTOLOCK_KEY,
+  PRIVACY_PIN_KEY,
+} from "@/components/PrivacyLockGate";
 import { APP_VERSION_LABEL } from "@/lib/appVersion";
-import { vibrateTap } from "@/lib/haptics";
+import { vibrateError, vibrateSuccess, vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/imageUpload";
@@ -125,6 +137,7 @@ function UserProfileContent() {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [hasPinLock, setHasPinLock] = useState(false);
+  const [autoLock, setAutoLock] = useState(false);
   const [anonQuestion, setAnonQuestion] = useState("");
   const [sendingAnon, setSendingAnon] = useState(false);
   const [publicQa, setPublicQa] = useState<
@@ -135,6 +148,7 @@ function UserProfileContent() {
     const t = setTimeout(() => {
       try {
         setHasPinLock(Boolean(localStorage.getItem(PRIVACY_PIN_KEY)));
+        setAutoLock(localStorage.getItem(PRIVACY_AUTOLOCK_KEY) === "1");
       } catch {
         // Ignore storage error
       }
@@ -429,9 +443,10 @@ function UserProfileContent() {
       .eq("id", profile.id);
 
     if (!error) {
+      vibrateSuccess();
       setProfile({ ...profile, [field]: nextVal });
       await refreshProfile();
-      showStatus("✓ Privacy updated");
+      showStatus("Privacy updated");
     }
     setSavingPrivacy(false);
   };
@@ -462,6 +477,7 @@ function UserProfileContent() {
 
   const savePinLock = () => {
     if (!/^\d{4}$/.test(pinInput)) {
+      vibrateError();
       setProfileError("PIN must be exactly 4 digits.");
       return;
     }
@@ -470,9 +486,10 @@ function UserProfileContent() {
       setHasPinLock(true);
       setPinInput("");
       setProfileError(null);
-      vibrateTap(12);
-      showStatus("🔐 4-digit App Lock enabled");
+      vibrateSuccess();
+      showStatus("4-digit App Lock enabled");
     } catch {
+      vibrateError();
       setProfileError("Could not save PIN on this device.");
     }
   };
@@ -480,9 +497,22 @@ function UserProfileContent() {
   const clearPinLock = () => {
     try {
       localStorage.removeItem(PRIVACY_PIN_KEY);
+      localStorage.removeItem(PRIVACY_AUTOLOCK_KEY);
       setHasPinLock(false);
+      setAutoLock(false);
       vibrateTap(8);
-      showStatus("🔓 App Lock removed");
+      showStatus("App Lock removed");
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  const toggleAutoLock = () => {
+    const next = !autoLock;
+    setAutoLock(next);
+    vibrateTap(10);
+    try {
+      localStorage.setItem(PRIVACY_AUTOLOCK_KEY, next ? "1" : "0");
     } catch {
       // Ignore storage error
     }
@@ -598,9 +628,10 @@ function UserProfileContent() {
                       />
                       <label
                         htmlFor="cover-upload-input"
-                        className="absolute top-3 right-3 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer transition"
+                        className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer transition"
                       >
-                        {uploadingCover ? "Uploading..." : "📷 Edit Cover"}
+                        <Camera className="h-3.5 w-3.5" />
+                        <span>{uploadingCover ? "Uploading..." : "Edit Cover"}</span>
                       </label>
                     </>
                   )}
@@ -955,15 +986,17 @@ function UserProfileContent() {
                       type="button"
                       disabled={sendingAnon || !anonQuestion.trim()}
                       onClick={sendAnonymousQuestion}
-                      className="rounded-xl bg-gradient-to-r from-fuchsia-500 to-pink-500 px-4 py-2.5 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-pink-500 px-4 py-2.5 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
                     >
-                      {sendingAnon ? "..." : "Send 🎭"}
+                      <HelpCircle className="h-3.5 w-3.5" />
+                      <span>{sendingAnon ? "..." : "Send"}</span>
                     </button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-3 text-xs text-white/70">
-                    <span>
-                      📱 Anonymous Questions are exclusive to the VibeSpace Android App.
+                    <span className="inline-flex items-center gap-2">
+                      <Smartphone className="h-4 w-4 text-purple-300 shrink-0" />
+                      <span>Anonymous Questions are exclusive to the VibeSpace Android App.</span>
                     </span>
                     <a
                       href={APK_DOWNLOAD_URL}
@@ -978,7 +1011,10 @@ function UserProfileContent() {
 
             {publicQa.length > 0 && (
               <div className="mt-6 space-y-2.5">
-                <h2 className="text-lg font-black px-1">🎭 Public Q&amp;A</h2>
+                <h2 className="text-lg font-black px-1 flex items-center gap-2">
+                  <HelpCircle className="h-5 w-5 text-fuchsia-300" />
+                  <span>Public Q&amp;A</span>
+                </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {publicQa.map((qa) => (
                     <div
@@ -999,7 +1035,10 @@ function UserProfileContent() {
 
             <div className="mt-10">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl sm:text-3xl font-black">📸 Posts</h2>
+                <h2 className="text-2xl sm:text-3xl font-black flex items-center gap-2.5">
+                  <ImageIcon className="h-6 w-6 text-purple-300" />
+                  <span>Posts</span>
+                </h2>
                 <span className="text-xs sm:text-sm text-white/45">
                   {posts.length} {posts.length === 1 ? "vibe" : "vibes"}
                 </span>
@@ -1007,7 +1046,9 @@ function UserProfileContent() {
 
               {profile.is_private && !isOwnProfile && !isFollowing ? (
                 <div className="glass-card rounded-3xl p-10 text-center space-y-3">
-                  <div className="text-4xl">🔒</div>
+                  <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+                    <Lock className="h-7 w-7" />
+                  </div>
                   <h3 className="text-lg font-bold">This account is private</h3>
                   <p className="text-sm text-white/55">
                     Follow {profile.username} to view their vibes and private moments.
@@ -1015,7 +1056,7 @@ function UserProfileContent() {
                 </div>
               ) : posts.length === 0 ? (
                 <div className="glass-card rounded-3xl p-10 text-center text-white/50">
-                  No posts shared yet ✨
+                  No posts shared yet
                 </div>
               ) : (
                 <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -1048,7 +1089,7 @@ function UserProfileContent() {
                             </div>
                           ) : (
                             <div className="h-44 bg-gradient-to-br from-purple-500/15 via-black/40 to-pink-500/15 flex flex-col items-center justify-center p-4 relative">
-                              <span className="text-4xl mb-2">✨</span>
+                              <Sparkles className="h-8 w-8 text-purple-300/80 mb-2" />
                               {post.mood && (
                                 <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-purple-200">
                                   {post.mood}
@@ -1062,8 +1103,15 @@ function UserProfileContent() {
                               {post.text || "Shared a moment"}
                             </p>
                             <div className="text-xs text-white/45 flex items-center justify-between pt-2 border-t border-white/10">
-                              <span>
-                                ❤️ {reactionsCount} · 💬 {commentsCount}
+                              <span className="inline-flex items-center gap-3 tabular-nums">
+                                <span className="inline-flex items-center gap-1">
+                                  <Heart className="h-3.5 w-3.5 text-pink-300" />
+                                  {reactionsCount}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <MessageCircle className="h-3.5 w-3.5 text-purple-300" />
+                                  {commentsCount}
+                                </span>
                               </span>
                               <span className="text-purple-300 opacity-0 group-hover:opacity-100 transition">
                                 View →
@@ -1092,21 +1140,25 @@ function UserProfileContent() {
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
           >
             <motion.div
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
+              initial={{ y: 36, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 36, opacity: 0, scale: 0.98 }}
               transition={springSnappy}
               onClick={(e) => e.stopPropagation()}
-              className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 space-y-5 border border-white/15 shadow-2xl"
+              className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 space-y-5 border border-white/15 shadow-2xl max-h-[88dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-black">🛡️ Privacy & Security</h2>
+                <h2 className="text-xl font-black flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-purple-300" />
+                  <span>Privacy &amp; Security</span>
+                </h2>
                 <button
                   type="button"
                   onClick={() => setPrivacyOpen(false)}
-                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-sm cursor-pointer"
+                  aria-label="Close"
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
@@ -1115,86 +1167,177 @@ function UserProfileContent() {
                   type="button"
                   disabled={savingPrivacy}
                   onClick={() => togglePrivacyFlag("is_private")}
-                  className="w-full rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                  className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
                 >
-                  <div>
-                    <div className="text-sm font-bold">🔒 Private Account</div>
-                    <div className="text-xs text-white/55">
-                      Hide your posts from public Explore & non-followers
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-200 shrink-0 mt-0.5">
+                      <Lock className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">Private Account</div>
+                      <div className="text-xs text-white/55">
+                        Hide your posts from public Explore &amp; non-followers
+                      </div>
                     </div>
                   </div>
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  <div
+                    className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
                       profile.is_private
-                        ? "bg-purple-500 text-white"
-                        : "bg-white/10 text-white/60"
+                        ? "bg-gradient-to-r from-purple-500 to-pink-500 justify-end"
+                        : "bg-white/15 justify-start"
                     }`}
                   >
-                    {profile.is_private ? "ON" : "OFF"}
-                  </span>
+                    <motion.span
+                      layout
+                      transition={springSnappy}
+                      className="h-5 w-5 rounded-full bg-white shadow"
+                    />
+                  </div>
                 </button>
 
                 <button
                   type="button"
                   disabled={savingPrivacy}
                   onClick={() => togglePrivacyFlag("hide_activity")}
-                  className="w-full rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                  className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
                 >
-                  <div>
-                    <div className="text-sm font-bold">👻 Ghost Mode</div>
-                    <div className="text-xs text-white/55">
-                      Hide live Online status & Typing indicators in DMs
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-200 shrink-0 mt-0.5">
+                      <Ghost className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">Ghost Mode</div>
+                      <div className="text-xs text-white/55">
+                        Hide live Online status &amp; Typing indicators in DMs
+                      </div>
                     </div>
                   </div>
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  <div
+                    className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
                       profile.hide_activity
-                        ? "bg-emerald-500 text-black"
-                        : "bg-white/10 text-white/60"
+                        ? "bg-emerald-500 justify-end"
+                        : "bg-white/15 justify-start"
                     }`}
                   >
-                    {profile.hide_activity ? "ON" : "OFF"}
-                  </span>
+                    <motion.span
+                      layout
+                      transition={springSnappy}
+                      className="h-5 w-5 rounded-full bg-white shadow"
+                    />
+                  </div>
                 </button>
 
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-sm font-bold">🔐 4-Digit App Lock</div>
-                      <div className="text-xs text-white/55">
-                        Require PIN when opening VibeSpace on this device
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-start gap-3">
+                      <div className="h-9 w-9 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/25 flex items-center justify-center text-fuchsia-200 shrink-0 mt-0.5">
+                        <KeyRound className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold">4-Digit App Lock</div>
+                        <div className="text-xs text-white/55">
+                          Require passcode when opening VibeSpace
+                        </div>
                       </div>
                     </div>
                     {hasPinLock && (
-                      <button
-                        type="button"
-                        onClick={clearPinLock}
-                        className="rounded-full bg-red-500/20 text-red-200 px-3 py-1 text-xs font-semibold cursor-pointer"
-                      >
-                        Disable
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrateTap(10);
+                            setPrivacyOpen(false);
+                            window.dispatchEvent(new Event("vibespace:lock-now"));
+                          }}
+                          className="rounded-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 text-purple-200 px-3 py-1 text-xs font-semibold cursor-pointer"
+                        >
+                          Lock Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearPinLock}
+                          className="rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-200 px-3 py-1 text-xs font-semibold cursor-pointer"
+                        >
+                          Disable
+                        </button>
+                      </div>
                     )}
                   </div>
-                  {!hasPinLock && (
-                    <div className="flex gap-2">
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={4}
-                        value={pinInput}
-                        onChange={(e) =>
-                          setPinInput(e.target.value.replace(/\D/g, ""))
-                        }
-                        placeholder="Enter 4-digit PIN"
-                        className="flex-1 rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-sm outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={savePinLock}
-                        className="rounded-xl bg-purple-500 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+
+                  {hasPinLock ? (
+                    <button
+                      type="button"
+                      onClick={toggleAutoLock}
+                      className="w-full rounded-xl bg-black/30 hover:bg-black/45 border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-white/90">
+                          Auto-Lock on App Resume
+                        </div>
+                        <div className="text-[11px] text-white/50">
+                          Re-lock instantly when switching back to VibeSpace
+                        </div>
+                      </div>
+                      <div
+                        className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+                          autoLock
+                            ? "bg-purple-500 justify-end"
+                            : "bg-white/15 justify-start"
+                        }`}
                       >
-                        Set PIN
-                      </button>
+                        <motion.span
+                          layout
+                          transition={springSnappy}
+                          className="h-5 w-5 rounded-full bg-white shadow"
+                        />
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-center gap-3 py-1">
+                        {[0, 1, 2, 3].map((idx) => {
+                          const filled = idx < pinInput.length;
+                          return (
+                            <motion.div
+                              key={idx}
+                              animate={
+                                filled
+                                  ? { scale: [1, 1.25, 1.1] }
+                                  : { scale: 1 }
+                              }
+                              transition={springSnappy}
+                              className={`h-3.5 w-3.5 rounded-full border transition-colors ${
+                                filled
+                                  ? "bg-gradient-to-r from-purple-400 to-pink-400 border-purple-200 shadow-[0_0_10px_rgba(192,132,252,0.55)]"
+                                  : "border-white/25 bg-white/5"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={4}
+                          value={pinInput}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/\D/g, "");
+                            if (val.length !== pinInput.length) vibrateTap(6);
+                            setPinInput(val);
+                          }}
+                          placeholder="Enter 4-digit PIN"
+                          className="flex-1 rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-sm tracking-widest outline-none focus:border-purple-400/60"
+                        />
+                        <button
+                          type="button"
+                          onClick={savePinLock}
+                          className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2 text-xs font-bold text-white cursor-pointer active:scale-95 transition"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Set PIN</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

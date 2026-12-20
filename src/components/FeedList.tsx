@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Lock, RefreshCw, Search, Sparkles, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
@@ -125,7 +126,9 @@ export default function FeedList() {
   if (!user) {
     return (
       <FadeIn className="glass-card rounded-3xl p-8 text-center space-y-4">
-        <div className="text-4xl">🔐</div>
+        <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+          <Lock className="h-7 w-7" />
+        </div>
         <h2 className="text-xl font-bold">Sign in to view your feed</h2>
         <p className="text-sm text-white/55">
           Follow friends, react to vibes, and share your own moments.
@@ -152,13 +155,14 @@ export default function FeedList() {
                 vibrateTap(8);
                 setTab("foryou");
               }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 tab === "foryou"
                   ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
                   : "text-white/60 hover:text-white"
               }`}
             >
-              ✨ For You
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>For You</span>
             </button>
             <button
               type="button"
@@ -166,13 +170,14 @@ export default function FeedList() {
                 vibrateTap(8);
                 setTab("following");
               }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 tab === "following"
                   ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
                   : "text-white/60 hover:text-white"
               }`}
             >
-              👥 Following
+              <Users className="h-3.5 w-3.5" />
+              <span>Following</span>
             </button>
           </div>
 
@@ -183,9 +188,10 @@ export default function FeedList() {
               vibrateTap(8);
               loadPosts(false);
             }}
-            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2 text-xs font-semibold text-white/75 active:scale-95 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2 text-xs font-semibold text-white/75 active:scale-95 transition cursor-pointer disabled:opacity-50"
           >
-            {refreshing ? "↻ Syncing..." : "↻ Refresh"}
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>{refreshing ? "Syncing..." : "Refresh"}</span>
           </button>
         </div>
 
@@ -213,7 +219,9 @@ export default function FeedList() {
 
       {filteredPosts.length === 0 && (
         <FadeIn className="glass-card rounded-3xl p-8 sm:p-10 text-center space-y-4">
-          <div className="text-4xl">🚀</div>
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+            <Sparkles className="h-7 w-7" />
+          </div>
           <h2 className="text-xl font-bold">
             {tab === "following"
               ? "Your Following feed is quiet"
@@ -228,17 +236,23 @@ export default function FeedList() {
             {tab === "following" && (
               <button
                 type="button"
-                onClick={() => setTab("foryou")}
-                className="bg-purple-500/20 border border-purple-400/30 hover:bg-purple-500/30 px-4 py-2 rounded-xl text-sm font-semibold text-purple-200 transition cursor-pointer"
+                onClick={() => {
+                  vibrateTap(8);
+                  setTab("foryou");
+                }}
+                className="inline-flex items-center gap-1.5 bg-purple-500/20 border border-purple-400/30 hover:bg-purple-500/30 px-4 py-2 rounded-xl text-sm font-semibold text-purple-200 transition cursor-pointer"
               >
-                ✨ Switch to For You
+                <Sparkles className="h-4 w-4" />
+                <span>Switch to For You</span>
               </button>
             )}
             <Link
               href="/search"
-              className="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-xl text-sm font-semibold transition"
+              onClick={() => vibrateTap(8)}
+              className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/15 px-4 py-2 rounded-xl text-sm font-semibold transition"
             >
-              🔎 Find People
+              <Search className="h-4 w-4" />
+              <span>Find People</span>
             </Link>
           </div>
         </FadeIn>

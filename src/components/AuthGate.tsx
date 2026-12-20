@@ -2,6 +2,17 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import {
+  Bell,
+  Bookmark,
+  Compass,
+  Lock,
+  MessageCircle,
+  Search,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { vibrateTap } from "@/lib/haptics";
 import { startGoogleSignIn } from "@/lib/supabase";
 import { useAuth } from "./AuthProvider";
 import Navbar from "./Navbar";
@@ -24,7 +35,18 @@ export default function AuthGate({
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  const renderIcon = () => {
+    if (icon === "💬") return <MessageCircle className="h-7 w-7 text-purple-200" />;
+    if (icon === "🔖") return <Bookmark className="h-7 w-7 text-purple-200" />;
+    if (icon === "🔎") return <Search className="h-7 w-7 text-purple-200" />;
+    if (icon === "🔔") return <Bell className="h-7 w-7 text-purple-200" />;
+    if (icon === "👥") return <Users className="h-7 w-7 text-purple-200" />;
+    if (icon === "✨") return <Sparkles className="h-7 w-7 text-purple-200" />;
+    return <Lock className="h-7 w-7 text-purple-200" />;
+  };
+
   const signInWithGoogle = async () => {
+    vibrateTap(12);
     setAuthError(null);
     setSigningIn(true);
     const { error } = await startGoogleSignIn(window.location.pathname);
@@ -56,8 +78,8 @@ export default function AuthGate({
 
           <FadeIn>
             <div className="glass-card rounded-3xl p-7 sm:p-10 text-center space-y-5 shadow-2xl shadow-purple-950/30">
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-3xl">
-                {icon}
+              <div className="mx-auto h-16 w-16 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center">
+                {renderIcon()}
               </div>
 
               <div className="space-y-2">
@@ -85,9 +107,11 @@ export default function AuthGate({
 
                 <Link
                   href="/explore"
-                  className="bg-white/10 hover:bg-white/15 border border-white/10 px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base transition"
+                  onClick={() => vibrateTap(8)}
+                  className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/10 px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base transition"
                 >
-                  📈 Explore Preview (Read-Only)
+                  <Compass className="h-4 w-4 text-purple-300" />
+                  <span>Explore Preview (Read-Only)</span>
                 </Link>
               </div>
             </div>

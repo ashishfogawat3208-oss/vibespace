@@ -224,17 +224,6 @@ export default function Navbar() {
                   )}
                 </Link>
 
-                {/* Mobile live avatar quick-link to profile */}
-                <Link
-                  href={userProfileHref}
-                  prefetch
-                  onClick={() => vibrateTap(6)}
-                  aria-label="Open Profile"
-                  className="md:hidden inline-flex items-center justify-center rounded-full active:scale-95 transition"
-                >
-                  <Avatar src={userAvatar} name={userName} size="sm" />
-                </Link>
-
                 <button
                   type="button"
                   onClick={logout}

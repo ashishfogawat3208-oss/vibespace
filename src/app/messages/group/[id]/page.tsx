@@ -631,8 +631,10 @@ function GroupChatContent() {
               ))}
             </div>
           ) : messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center text-white/50 gap-2">
-              <span className="text-3xl">👥</span>
+            <div className="h-full flex flex-col items-center justify-center text-center text-white/50 gap-2.5">
+              <div className="h-12 w-12 rounded-2xl bg-white/10 flex items-center justify-center text-purple-200">
+                <Users className="h-6 w-6" />
+              </div>
               <p className="text-sm">Say hello to {group?.name || "the group"}!</p>
             </div>
           ) : (
@@ -890,15 +892,19 @@ function GroupChatContent() {
               className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[82dvh] flex flex-col overflow-hidden border border-white/15"
             >
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-                <h2 className="text-lg font-black">
-                  👥 {group?.name || "Group"} ({members.length})
+                <h2 className="text-lg font-black flex items-center gap-2">
+                  <Users className="h-5 w-5 text-purple-300" />
+                  <span>
+                    {group?.name || "Group"} ({members.length})
+                  </span>
                 </h2>
                 <button
                   type="button"
                   onClick={() => setMembersOpen(false)}
-                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-sm cursor-pointer"
+                  aria-label="Close"
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 

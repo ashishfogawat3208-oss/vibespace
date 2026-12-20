@@ -1,14 +1,18 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Capacitor } from "@capacitor/core";
+import { Share } from "@capacitor/share";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Bookmark,
   Check,
   Clock,
+  Heart,
   HeartHandshake,
+  Lock,
   MessageCircle,
   Send,
   Trash2,
@@ -19,7 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import { getMoodStyle } from "@/lib/moods";
-import { vibrateTap } from "@/lib/haptics";
+import { vibrateSuccess, vibrateTap } from "@/lib/haptics";
 import Avatar from "./Avatar";
 import CommentSection from "./CommentSection";
 import { easeOutExpo } from "./MotionPrimitives";
@@ -105,6 +109,8 @@ function FeedPost({
     )
   );
   const [actionError, setActionError] = useState<string | null>(null);
+  const [heartBurst, setHeartBurst] = useState(false);
+  const lastCardTapRef = useRef(0);
 
   useEffect(() => {
     setReactions(post.post_reactions || []);
@@ -228,8 +234,22 @@ function FeedPost({
 
   const sharePost = async () => {
     vibrateTap(8);
-    const shareUrl = `${window.location.origin}/post/${post.id}`;
+    const shareUrl = `https://vibespace-pi.vercel.app/post/${post.id}`;
     const shareText = `${post.username} (${post.mood}): ${post.text || "Check out this vibe on VibeSpace"}`;
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Share.share({
+          title: "VibeSpace Vibe",
+          text: shareText,
+          url: shareUrl,
+          dialogTitle: "Share this Vibe via...",
+        });
+        return;
+      } catch {
+        // User cancelled or native share failed -> fall through
+      }
+    }
 
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
@@ -250,6 +270,19 @@ function FeedPost({
       setTimeout(() => setCopiedShare(false), 2000);
     } catch {
       // Ignore clipboard error
+    }
+  };
+
+  const triggerDoubleTapHeart = () => {
+    if (readOnly || !currentUserId) return;
+    vibrateSuccess();
+    setHeartBurst(true);
+    setTimeout(() => setHeartBurst(false), 680);
+    const alreadyHearted = reactions.some(
+      (r) => r.user_id === currentUserId && r.reaction === "heart"
+    );
+    if (!alreadyHearted) {
+      void toggleReaction("heart");
     }
   };
 
@@ -326,10 +359,44 @@ function FeedPost({
 
   return (
     <>
-      <article className="vibe-card-perf animate-vibe-fade glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+      <article
+        onDoubleClick={(e) => {
+          if ((e.target as HTMLElement)?.closest("button, a, input, textarea")) return;
+          triggerDoubleTapHeart();
+        }}
+        onPointerUp={(e) => {
+          if (readOnly || (e.target as HTMLElement)?.closest("button, a, input, textarea")) {
+            return;
+          }
+          const now = Date.now();
+          if (now - lastCardTapRef.current < 280) {
+            lastCardTapRef.current = 0;
+            triggerDoubleTapHeart();
+          } else {
+            lastCardTapRef.current = now;
+          }
+        }}
+        className="vibe-card-perf animate-vibe-fade glass-card glass-card-hover rounded-3xl p-5 sm:p-6 relative overflow-hidden"
+      >
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${moodStyle.cardGlow}`}
         />
+
+        <AnimatePresence>
+          {heartBurst && (
+            <motion.div
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: [0.6, 1.3, 1.1], opacity: [0, 1, 0] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+            >
+              <div className="h-20 w-20 rounded-full bg-pink-500/25 backdrop-blur-sm border border-pink-400/40 flex items-center justify-center shadow-2xl shadow-pink-500/40">
+                <Heart className="h-10 w-10 text-pink-400 fill-pink-400" />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="relative">
           {/* Header */}
@@ -448,9 +515,10 @@ function FeedPost({
                 </div>
                 <Link
                   href="/login"
-                  className="text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full transition"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full transition"
                 >
-                  🔒 Sign in to interact
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Sign in to interact</span>
                 </Link>
               </>
             ) : (

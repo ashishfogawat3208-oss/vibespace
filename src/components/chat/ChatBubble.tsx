@@ -2,7 +2,7 @@
 
 import { memo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CheckCheck, Clock, CornerUpLeft, Mic } from "lucide-react";
+import { Check, CheckCheck, Clock, CornerUpLeft, Eye, EyeOff, Mic } from "lucide-react";
 import { getChatTheme, type ChatTheme } from "@/lib/chatThemes";
 import {
   vibrateHeavy,
@@ -81,6 +81,12 @@ function ChatBubble({
 
   const [swipeX, setSwipeX] = useState(0);
   const [heartBurst, setHeartBurst] = useState(false);
+  const [whisperRevealed, setWhisperRevealed] = useState(false);
+
+  const isWhisper = Boolean(message.message?.startsWith("[whisper]"));
+  const displayMessageText = isWhisper
+    ? message.message.slice("[whisper]".length)
+    : message.message;
 
   const bubbleRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<{ x: number; y: number; active: boolean }>({
@@ -276,7 +282,9 @@ function ChatBubble({
               <span>Reply</span>
             </div>
             <div className="truncate text-xs opacity-80">
-              {message.reply.message ||
+              {(message.reply.message?.startsWith("[whisper]")
+                ? "Whisper message"
+                : message.reply.message) ||
                 (message.reply.media_type === "video"
                   ? "Video clip"
                   : message.reply.media_type === "audio"
@@ -320,10 +328,40 @@ function ChatBubble({
           </div>
         )}
 
-        {message.message && (
-          <p className="text-sm sm:text-[15px] whitespace-pre-wrap break-words leading-relaxed select-text">
-            {message.message}
-          </p>
+        {displayMessageText && (
+          isWhisper ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                vibrateSelection();
+                setWhisperRevealed((r) => !r);
+              }}
+              className="text-left group/whisper cursor-pointer w-full"
+            >
+              <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-purple-200/80 mb-1">
+                {whisperRevealed ? (
+                  <Eye className="h-3 w-3" />
+                ) : (
+                  <EyeOff className="h-3 w-3" />
+                )}
+                <span>{whisperRevealed ? "Whisper (tap to hide)" : "Tap to reveal whisper"}</span>
+              </div>
+              <p
+                className={`text-sm sm:text-[15px] whitespace-pre-wrap break-words leading-relaxed transition-all duration-300 ${
+                  whisperRevealed
+                    ? "blur-0 opacity-100 select-text"
+                    : "blur-[6px] opacity-65 select-none"
+                }`}
+              >
+                {displayMessageText}
+              </p>
+            </button>
+          ) : (
+            <p className="text-sm sm:text-[15px] whitespace-pre-wrap break-words leading-relaxed select-text">
+              {displayMessageText}
+            </p>
+          )
         )}
 
         <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] opacity-70">

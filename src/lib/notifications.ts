@@ -8,6 +8,10 @@ export type NotificationPrefs = {
   anonymous_questions?: boolean;
   voice_rooms?: boolean;
   challenges?: boolean;
+  muted_chats?: string[];
+  muted_groups?: string[];
+  chat_cleared_at?: Record<string, string>;
+  hidden_groups_at?: Record<string, string>;
 };
 
 const TYPE_TO_PREF: Record<string, keyof NotificationPrefs> = {

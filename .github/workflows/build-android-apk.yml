@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v4.1.2 (Build 412)" \
-              --notes "VibeSpace v4.1.2 (Build 412): Fixed App Lock PIN relock loop on unlock, moved mobile Home/Profile dock to root layout to prevent scroll hiding on Messages, added Android WindowInsets system-bar & keyboard handling, and added quick Home shortcut inside chats."
+              --title "VibeSpace Android App v4.2.0 (Build 420)" \
+              --notes "VibeSpace v4.2.0 (Build 420): Fixed Messages preview overflow, long-press chat Mute/Unmute & Delete Chat sheet, chronological Chat Polls with creator Modify & Unsend, native OS Share sheet + App Links deep linking with read-only guest web fallback, Whisper secret blur messages (APK exclusive), and double-tap heart burst."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v4.1.2 (Build 412)" \
-              --notes "VibeSpace v4.1.2 (Build 412): Fixed App Lock PIN relock loop on unlock, moved mobile Home/Profile dock to root layout to prevent scroll hiding on Messages, added Android WindowInsets system-bar & keyboard handling, and added quick Home shortcut inside chats."
+              --title "VibeSpace Android App v4.2.0 (Build 420)" \
+              --notes "VibeSpace v4.2.0 (Build 420): Fixed Messages preview overflow, long-press chat Mute/Unmute & Delete Chat sheet, chronological Chat Polls with creator Modify & Unsend, native OS Share sheet + App Links deep linking with read-only guest web fallback, Whisper secret blur messages (APK exclusive), and double-tap heart burst."
           fi

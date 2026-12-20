@@ -19,10 +19,14 @@ import MessageMenu, {
   type MenuOpenTrigger,
 } from "@/components/chat/MessageMenu";
 import ChatThemeModal from "@/components/chat/ChatThemeModal";
-import ChatPollsSection from "@/components/chat/ChatPollsSection";
+import ChatPollsSection, {
+  ChatPollCard,
+  type PollRow,
+} from "@/components/chat/ChatPollsSection";
 import ForwardModal from "@/components/chat/ForwardModal";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
+import type { NotificationPrefs } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { getChatTheme, type ChatPattern } from "@/lib/chatThemes";
@@ -112,7 +116,14 @@ function GroupChatContent() {
   const [pattern, setPattern] = useState<ChatPattern>("glow");
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [pollModalOpen, setPollModalOpen] = useState(false);
+  const [polls, setPolls] = useState<PollRow[]>([]);
+  const [pollRefreshKey, setPollRefreshKey] = useState(0);
   const [savingTheme, setSavingTheme] = useState(false);
+
+  const clearedAfter = (
+    (profile?.notification_prefs as NotificationPrefs | undefined)
+      ?.hidden_groups_at || {}
+  )[groupId];
 
   const [membersOpen, setMembersOpen] = useState(false);
   const [inviteList, setInviteList] = useState<
@@ -186,7 +197,7 @@ function GroupChatContent() {
       }
 
       const rows = ((msgRows as GroupMessageRow[]) || []).filter(
-        (m) => !m.deleted
+        (m) => !m.deleted && (!clearedAfter || m.created_at > clearedAfter)
       );
       const replyMap = new Map<number, ReplyPreview>(
         rows.map((m) => [
@@ -219,7 +230,32 @@ function GroupChatContent() {
     } finally {
       setLoading(false);
     }
-  }, [groupId, userId]);
+  }, [clearedAfter, groupId, userId]);
+
+  const votePoll = async (pollId: string, optionIndex: number) => {
+    if (!userId || !isNative) return;
+    vibrateTap(10);
+    setPolls((prev) =>
+      prev.map((p) => {
+        if (p.id !== pollId) return p;
+        const others = (p.chat_poll_votes || []).filter(
+          (v) => v.user_id !== userId
+        );
+        return {
+          ...p,
+          chat_poll_votes: [...others, { user_id: userId, option_index: optionIndex }],
+        };
+      })
+    );
+    await supabase.from("chat_poll_votes").upsert(
+      {
+        poll_id: pollId,
+        user_id: userId,
+        option_index: optionIndex,
+      },
+      { onConflict: "poll_id,user_id" }
+    );
+  };
 
   useEffect(() => {
     loadGroupData();
@@ -626,6 +662,15 @@ function GroupChatContent() {
             groupId={groupId}
             createOpen={pollModalOpen}
             onCloseCreate={() => setPollModalOpen(false)}
+            clearedAfter={clearedAfter}
+            refreshSignal={pollRefreshKey}
+            onPollsChange={setPolls}
+            onPollCreated={() =>
+              setTimeout(
+                () => bottomRef.current?.scrollIntoView({ behavior: "smooth" }),
+                120
+              )
+            }
           />
 
           {loading ? (
@@ -637,7 +682,7 @@ function GroupChatContent() {
                 />
               ))}
             </div>
-          ) : messages.length === 0 ? (
+          ) : messages.length === 0 && polls.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center text-white/50 gap-2.5">
               <div className="h-12 w-12 rounded-2xl bg-white/10 flex items-center justify-center text-purple-200">
                 <Users className="h-6 w-6" />
@@ -645,17 +690,44 @@ function GroupChatContent() {
               <p className="text-sm">Say hello to {group?.name || "the group"}!</p>
             </div>
           ) : (
-            messages.map((msg) => {
-              const isOwn = msg.sender_id === userId;
-              const minsLeft = getRemainingMinutes(msg.created_at, nowMs);
-              const canEdit = Boolean(isOwn && msg.message && minsLeft > 0);
-              const replyPayload = {
-                id: msg.id,
-                message: msg.message,
-                media_type: msg.media_type ?? null,
-              };
+            [
+              ...messages.map((msg) => ({
+                kind: "msg" as const,
+                ts: new Date(msg.created_at).getTime(),
+                msg,
+              })),
+              ...polls.map((poll) => ({
+                kind: "poll" as const,
+                ts: new Date(poll.created_at).getTime(),
+                poll,
+              })),
+            ]
+              .sort((a, b) => a.ts - b.ts)
+              .map((entry) => {
+                if (entry.kind === "poll") {
+                  return (
+                    <ChatPollCard
+                      key={`poll-${entry.poll.id}`}
+                      poll={entry.poll}
+                      userId={userId}
+                      isNative={isNative}
+                      onVote={votePoll}
+                      onChanged={() => setPollRefreshKey((k) => k + 1)}
+                    />
+                  );
+                }
 
-              return (
+                const msg = entry.msg;
+                const isOwn = msg.sender_id === userId;
+                const minsLeft = getRemainingMinutes(msg.created_at, nowMs);
+                const canEdit = Boolean(isOwn && msg.message && minsLeft > 0);
+                const replyPayload = {
+                  id: msg.id,
+                  message: msg.message,
+                  media_type: msg.media_type ?? null,
+                };
+
+                return (
                 <div
                   key={msg.id}
                   id={`message-${msg.id}`}
@@ -872,6 +944,7 @@ function GroupChatContent() {
 
           <ChatInput
             onSend={sendMessage}
+            allowWhisper={isNative}
             sending={sending}
             replyingTo={replyingTo}
             onCancelReply={() => setReplyingTo(null)}

@@ -1,24 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  Bell,
+  BellOff,
   Check,
   Film,
   Image as ImageIcon,
+  Lock,
   MessageCircle,
   Mic,
+  MoreHorizontal,
   Plus,
   Search,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
-import { vibrateTap } from "@/lib/haptics";
+import { vibrateHeavy, vibrateSuccess, vibrateTap } from "@/lib/haptics";
+import type { NotificationPrefs } from "@/lib/notifications";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -68,11 +74,28 @@ export default function MessagesPage() {
 
 function MessagesContent() {
   const router = useRouter();
-  const { user, profile, authReady } = useAuth();
+  const { user, profile, authReady, isNative, refreshProfile, refreshBadges } =
+    useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const prefs = (profile?.notification_prefs || {}) as NotificationPrefs;
+  const mutedChats = prefs.muted_chats || [];
+  const mutedGroups = prefs.muted_groups || [];
+
+  // Long-press / context sheet state
+  const [actionTarget, setActionTarget] = useState<{
+    kind: "dm" | "group";
+    id: string;
+    name: string;
+  } | null>(null);
+  const [confirmDeleteChat, setConfirmDeleteChat] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const skipNextClickRef = useRef(false);
 
   // Create Group modal state
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -87,6 +110,9 @@ function MessagesContent() {
     if (!authReady) return;
     try {
       if (!user) return;
+
+      const clearedDmMap = prefs.chat_cleared_at || {};
+      const clearedGroupMap = prefs.hidden_groups_at || {};
 
       const [{ data: messages }, { data: memberRows }] = await Promise.all([
         supabase
@@ -111,6 +137,9 @@ function MessagesContent() {
         const otherUser =
           msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
 
+        const clearedAt = clearedDmMap[otherUser];
+        if (clearedAt && msg.created_at <= clearedAt) continue;
+
         const isUnread = msg.receiver_id === user.id && !msg.seen;
 
         const existing = latestByUser.get(otherUser);
@@ -128,8 +157,13 @@ function MessagesContent() {
             ? "Photo"
             : "";
 
+        const rawText = typeof msg.message === "string" ? msg.message : "";
+        const safeText = rawText.startsWith("[whisper]")
+          ? "Whisper secret message"
+          : rawText;
+
         latestByUser.set(otherUser, {
-          lastMessage: msg.message || mediaPreview,
+          lastMessage: safeText || mediaPreview,
           createdAt: msg.created_at,
           unreadCount: isUnread ? 1 : 0,
         });
@@ -202,8 +236,14 @@ function MessagesContent() {
         >();
         for (const gm of groupMsgs || []) {
           if (gm.deleted || latestGroupMsg.has(gm.group_id)) continue;
+          const hiddenAt = clearedGroupMap[gm.group_id];
+          if (hiddenAt && gm.created_at <= hiddenAt) continue;
+          const rawGm = typeof gm.message === "string" ? gm.message : "";
+          const safeGm = rawGm.startsWith("[whisper]")
+            ? "Whisper secret message"
+            : rawGm;
           const preview =
-            gm.message ||
+            safeGm ||
             (gm.media_type === "video"
               ? "Video clip"
               : gm.media_type === "audio"
@@ -216,6 +256,11 @@ function MessagesContent() {
         }
 
         const groupItems: GroupItem[] = joinedGroups
+          .filter((g) => {
+            const hiddenAt = clearedGroupMap[g.id];
+            if (!hiddenAt) return true;
+            return latestGroupMsg.has(g.id);
+          })
           .map((g) => {
             const latest = latestGroupMsg.get(g.id);
             return {
@@ -223,7 +268,7 @@ function MessagesContent() {
               name: g.name,
               avatar: g.avatar,
               created_at: g.created_at,
-              lastMessage: latest?.text || "Tap to start group chatting ✨",
+              lastMessage: latest?.text || "Tap to start group chatting",
               lastTime: latest?.created_at || g.created_at,
               memberCount: countMap.get(g.id) || 1,
             };
@@ -240,7 +285,7 @@ function MessagesContent() {
     } finally {
       setLoading(false);
     }
-  }, [authReady, user]);
+  }, [authReady, prefs.chat_cleared_at, prefs.hidden_groups_at, user]);
 
   useEffect(() => {
     loadConversations();
@@ -277,6 +322,108 @@ function MessagesContent() {
       supabase.removeChannel(channel);
     };
   }, [loadConversations]);
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const startHoldRow = (
+    e: React.PointerEvent,
+    target: { kind: "dm" | "group"; id: string; name: string }
+  ) => {
+    if (e.button === 2) return;
+    if ((e.target as HTMLElement)?.closest("button")) return;
+    holdStartRef.current = { x: e.clientX, y: e.clientY };
+    skipNextClickRef.current = false;
+    clearHoldTimer();
+    holdTimerRef.current = setTimeout(() => {
+      skipNextClickRef.current = true;
+      vibrateHeavy();
+      setConfirmDeleteChat(false);
+      setActionTarget(target);
+    }, 420);
+  };
+
+  const moveHoldRow = (e: React.PointerEvent) => {
+    if (!holdTimerRef.current) return;
+    const dist = Math.hypot(
+      e.clientX - holdStartRef.current.x,
+      e.clientY - holdStartRef.current.y
+    );
+    if (dist > 12) clearHoldTimer();
+  };
+
+  const toggleMuteTarget = async () => {
+    if (!user || !actionTarget || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const nextPrefs: NotificationPrefs = { ...prefs };
+      if (actionTarget.kind === "dm") {
+        const current = new Set(nextPrefs.muted_chats || []);
+        if (current.has(actionTarget.id)) current.delete(actionTarget.id);
+        else current.add(actionTarget.id);
+        nextPrefs.muted_chats = Array.from(current);
+      } else {
+        const current = new Set(nextPrefs.muted_groups || []);
+        if (current.has(actionTarget.id)) current.delete(actionTarget.id);
+        else current.add(actionTarget.id);
+        nextPrefs.muted_groups = Array.from(current);
+      }
+
+      await supabase
+        .from("profiles")
+        .update({ notification_prefs: nextPrefs })
+        .eq("id", user.id);
+
+      vibrateSuccess();
+      await Promise.all([refreshProfile(), refreshBadges()]);
+      setActionTarget(null);
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const deleteWholeChatTarget = async () => {
+    if (!user || !actionTarget || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const nextPrefs: NotificationPrefs = { ...prefs };
+
+      if (actionTarget.kind === "dm") {
+        nextPrefs.chat_cleared_at = {
+          ...(nextPrefs.chat_cleared_at || {}),
+          [actionTarget.id]: nowIso,
+        };
+        await supabase
+          .from("messages")
+          .update({ seen: true })
+          .eq("sender_id", actionTarget.id)
+          .eq("receiver_id", user.id)
+          .eq("seen", false);
+      } else {
+        nextPrefs.hidden_groups_at = {
+          ...(nextPrefs.hidden_groups_at || {}),
+          [actionTarget.id]: nowIso,
+        };
+      }
+
+      await supabase
+        .from("profiles")
+        .update({ notification_prefs: nextPrefs })
+        .eq("id", user.id);
+
+      vibrateSuccess();
+      setConfirmDeleteChat(false);
+      setActionTarget(null);
+      await Promise.all([refreshProfile(), refreshBadges(), loadConversations()]);
+    } finally {
+      setActionBusy(false);
+    }
+  };
 
   const openGroupCreator = async () => {
     if (!user) return;
@@ -502,57 +649,124 @@ function MessagesContent() {
                   <span>Group Chats</span>
                 </h2>
                 <StaggerContainer className="space-y-2.5">
-                  {filteredGroups.map((group) => (
-                    <StaggerItem key={group.id}>
-                      <Link
-                        href={`/messages/group/${group.id}`}
-                        onClick={() => vibrateTap(8)}
-                      >
-                        <div className="glass-card glass-card-hover rounded-[22px] p-3.5 sm:p-4 flex items-center justify-between gap-4 active:scale-[0.985] transition border-purple-400/20">
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="h-13 w-13 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center text-white ring-2 ring-white/15 shrink-0 shadow-lg shadow-purple-500/20">
-                              <Users className="h-6 w-6" />
+                  {filteredGroups.map((group) => {
+                    const isMuted = mutedGroups.includes(group.id);
+                    return (
+                      <StaggerItem key={group.id}>
+                        <div
+                          onPointerDown={(e) =>
+                            startHoldRow(e, {
+                              kind: "group",
+                              id: group.id,
+                              name: group.name,
+                            })
+                          }
+                          onPointerMove={moveHoldRow}
+                          onPointerUp={clearHoldTimer}
+                          onPointerCancel={clearHoldTimer}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            vibrateHeavy();
+                            setConfirmDeleteChat(false);
+                            setActionTarget({
+                              kind: "group",
+                              id: group.id,
+                              name: group.name,
+                            });
+                          }}
+                          className="glass-card glass-card-hover rounded-[22px] p-3.5 sm:p-4 flex items-center justify-between gap-3 active:scale-[0.985] transition border-purple-400/20 overflow-hidden"
+                        >
+                          <Link
+                            href={`/messages/group/${group.id}`}
+                            onClick={(e) => {
+                              if (skipNextClickRef.current) {
+                                e.preventDefault();
+                                skipNextClickRef.current = false;
+                                return;
+                              }
+                              vibrateTap(8);
+                            }}
+                            className="flex items-center gap-3.5 flex-1 min-w-0"
+                          >
+                            <div className="h-12 w-12 sm:h-13 sm:w-13 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center text-white ring-2 ring-white/15 shrink-0 shadow-lg shadow-purple-500/20">
+                              <Users className="h-5 w-5 sm:h-6 sm:w-6" />
                             </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <h3 className="font-bold text-base sm:text-lg truncate">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <h3 className="font-bold text-base sm:text-lg truncate min-w-0">
                                   {group.name}
                                 </h3>
                                 <span className="text-[10px] rounded-full bg-purple-500/20 border border-purple-400/30 px-2 py-0.5 text-purple-200 shrink-0 tabular-nums">
                                   {group.memberCount}
                                 </span>
+                                {isMuted && (
+                                  <BellOff
+                                    aria-label="Muted"
+                                    className="h-3.5 w-3.5 text-white/40 shrink-0"
+                                  />
+                                )}
                               </div>
-                              <p className="text-xs sm:text-sm text-white/55 truncate max-w-xs sm:max-w-md inline-flex items-center gap-1">
+                              <p className="text-xs sm:text-sm text-white/55 flex items-center gap-1 w-full min-w-0">
                                 {group.lastMessage === "Video clip" && (
-                                  <Film className="h-3.5 w-3.5 inline shrink-0" />
+                                  <Film className="h-3.5 w-3.5 shrink-0" />
                                 )}
                                 {group.lastMessage === "Voice note" && (
-                                  <Mic className="h-3.5 w-3.5 inline shrink-0" />
+                                  <Mic className="h-3.5 w-3.5 shrink-0" />
                                 )}
                                 {group.lastMessage === "Photo" && (
-                                  <ImageIcon className="h-3.5 w-3.5 inline shrink-0" />
+                                  <ImageIcon className="h-3.5 w-3.5 shrink-0" />
                                 )}
-                                <span className="truncate">{group.lastMessage}</span>
+                                {group.lastMessage === "Whisper secret message" && (
+                                  <Lock className="h-3.5 w-3.5 shrink-0 text-purple-300" />
+                                )}
+                                <span className="truncate block min-w-0 flex-1">
+                                  {group.lastMessage}
+                                </span>
                               </p>
                             </div>
-                          </div>
+                          </Link>
 
-                          <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                            <div className="text-[11px] text-white/40 tabular-nums">
-                              {new Date(group.lastTime).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
+                          <div className="text-right shrink-0 flex items-center gap-2">
+                            <div className="flex flex-col items-end gap-1">
+                              <div className="text-[11px] text-white/40 tabular-nums">
+                                {new Date(group.lastTime).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </div>
+                              <Link
+                                href={`/messages/group/${group.id}`}
+                                onClick={() => vibrateTap(8)}
+                                className="inline-flex items-center gap-1 text-xs text-purple-300 font-medium"
+                              >
+                                <span>Open</span>
+                                <ArrowRight className="h-3 w-3" />
+                              </Link>
                             </div>
-                            <div className="inline-flex items-center gap-1 text-xs text-purple-300 font-medium">
-                              <span>Open</span>
-                              <ArrowRight className="h-3 w-3" />
-                            </div>
+                            {!isNative && (
+                              <button
+                                type="button"
+                                aria-label="Group options"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  vibrateTap(8);
+                                  setConfirmDeleteChat(false);
+                                  setActionTarget({
+                                    kind: "group",
+                                    id: group.id,
+                                    name: group.name,
+                                  });
+                                }}
+                                className="h-8 w-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
                         </div>
-                      </Link>
-                    </StaggerItem>
-                  ))}
+                      </StaggerItem>
+                    );
+                  })}
                 </StaggerContainer>
               </div>
             )}
@@ -566,78 +780,261 @@ function MessagesContent() {
                   </h2>
                 )}
                 <StaggerContainer className="space-y-2.5">
-                  {filteredChats.map((chat) => (
-                    <StaggerItem key={chat.id}>
-                      <Link
-                        href={`/messages/${chat.id}`}
-                        onClick={() => vibrateTap(8)}
-                      >
+                  {filteredChats.map((chat) => {
+                    const isMuted = mutedChats.includes(chat.id);
+                    return (
+                      <StaggerItem key={chat.id}>
                         <div
-                          className={`glass-card glass-card-hover rounded-[22px] p-3.5 sm:p-4 flex items-center justify-between gap-4 active:scale-[0.985] transition ${
-                            chat.unreadCount > 0
+                          onPointerDown={(e) =>
+                            startHoldRow(e, {
+                              kind: "dm",
+                              id: chat.id,
+                              name: chat.username,
+                            })
+                          }
+                          onPointerMove={moveHoldRow}
+                          onPointerUp={clearHoldTimer}
+                          onPointerCancel={clearHoldTimer}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            vibrateHeavy();
+                            setConfirmDeleteChat(false);
+                            setActionTarget({
+                              kind: "dm",
+                              id: chat.id,
+                              name: chat.username,
+                            });
+                          }}
+                          className={`glass-card glass-card-hover rounded-[22px] p-3.5 sm:p-4 flex items-center justify-between gap-3 active:scale-[0.985] transition overflow-hidden ${
+                            chat.unreadCount > 0 && !isMuted
                               ? "border-purple-400/45 bg-purple-500/10"
                               : ""
                           }`}
                         >
-                          <div className="flex items-center gap-3.5 min-w-0">
+                          <Link
+                            href={`/messages/${chat.id}`}
+                            onClick={(e) => {
+                              if (skipNextClickRef.current) {
+                                e.preventDefault();
+                                skipNextClickRef.current = false;
+                                return;
+                              }
+                              vibrateTap(8);
+                            }}
+                            className="flex items-center gap-3.5 flex-1 min-w-0"
+                          >
                             <Avatar
                               src={chat.avatar}
                               name={chat.username}
                               size="lg"
                             />
-                            <div className="min-w-0">
-                              <h3 className="font-bold text-base sm:text-lg truncate">
-                                {chat.username}
-                              </h3>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <h3 className="font-bold text-base sm:text-lg truncate min-w-0">
+                                  {chat.username}
+                                </h3>
+                                {isMuted && (
+                                  <BellOff
+                                    aria-label="Muted"
+                                    className="h-3.5 w-3.5 text-white/40 shrink-0"
+                                  />
+                                )}
+                              </div>
                               <p
-                                className={`text-xs sm:text-sm truncate max-w-xs sm:max-w-md inline-flex items-center gap-1 ${
-                                  chat.unreadCount > 0
+                                className={`text-xs sm:text-sm flex items-center gap-1 w-full min-w-0 ${
+                                  chat.unreadCount > 0 && !isMuted
                                     ? "text-white font-medium"
                                     : "text-white/55"
                                 }`}
                               >
                                 {chat.lastMessage === "Video clip" && (
-                                  <Film className="h-3.5 w-3.5 inline shrink-0" />
+                                  <Film className="h-3.5 w-3.5 shrink-0" />
                                 )}
                                 {chat.lastMessage === "Voice note" && (
-                                  <Mic className="h-3.5 w-3.5 inline shrink-0" />
+                                  <Mic className="h-3.5 w-3.5 shrink-0" />
                                 )}
                                 {chat.lastMessage === "Photo" && (
-                                  <ImageIcon className="h-3.5 w-3.5 inline shrink-0" />
+                                  <ImageIcon className="h-3.5 w-3.5 shrink-0" />
                                 )}
-                                <span className="truncate">{chat.lastMessage}</span>
+                                {chat.lastMessage === "Whisper secret message" && (
+                                  <Lock className="h-3.5 w-3.5 shrink-0 text-purple-300" />
+                                )}
+                                <span className="truncate block min-w-0 flex-1">
+                                  {chat.lastMessage}
+                                </span>
                               </p>
                             </div>
-                          </div>
+                          </Link>
 
-                          <div className="text-right shrink-0 flex flex-col items-end gap-1.5">
-                            <div className="text-[11px] text-white/40 tabular-nums">
-                              {new Date(chat.createdAt).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </div>
-                            {chat.unreadCount > 0 ? (
-                              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-[11px] font-bold text-white tabular-nums shadow-sm shadow-pink-500/30">
-                                {chat.unreadCount}
-                              </span>
-                            ) : (
-                              <div className="inline-flex items-center gap-1 text-xs text-purple-300 font-medium">
-                                <span>Open</span>
-                                <ArrowRight className="h-3 w-3" />
+                          <div className="text-right shrink-0 flex items-center gap-2">
+                            <div className="flex flex-col items-end gap-1.5">
+                              <div className="text-[11px] text-white/40 tabular-nums">
+                                {new Date(chat.createdAt).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </div>
+                              {chat.unreadCount > 0 ? (
+                                <span
+                                  className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold text-white tabular-nums ${
+                                    isMuted
+                                      ? "bg-white/20 text-white/70"
+                                      : "bg-gradient-to-r from-purple-500 to-pink-500 shadow-sm shadow-pink-500/30"
+                                  }`}
+                                >
+                                  {chat.unreadCount}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/messages/${chat.id}`}
+                                  onClick={() => vibrateTap(8)}
+                                  className="inline-flex items-center gap-1 text-xs text-purple-300 font-medium"
+                                >
+                                  <span>Open</span>
+                                  <ArrowRight className="h-3 w-3" />
+                                </Link>
+                              )}
+                            </div>
+                            {!isNative && (
+                              <button
+                                type="button"
+                                aria-label="Chat options"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  vibrateTap(8);
+                                  setConfirmDeleteChat(false);
+                                  setActionTarget({
+                                    kind: "dm",
+                                    id: chat.id,
+                                    name: chat.username,
+                                  });
+                                }}
+                                className="h-8 w-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </button>
                             )}
                           </div>
                         </div>
-                      </Link>
-                    </StaggerItem>
-                  ))}
+                      </StaggerItem>
+                    );
+                  })}
                 </StaggerContainer>
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Long-Press Chat Options Sheet (Mute/Unmute & Delete Chat) */}
+      <AnimatePresence>
+        {actionTarget && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => {
+              setConfirmDeleteChat(false);
+              setActionTarget(null);
+            }}
+            className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+          >
+            <motion.div
+              initial={{ y: 36, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 36, opacity: 0 }}
+              transition={springSnappy}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-card rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-5 border border-white/15 shadow-2xl space-y-3"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="min-w-0">
+                  <div className="text-[11px] uppercase tracking-wider text-white/45 font-bold">
+                    {actionTarget.kind === "dm" ? "Direct Chat" : "Group Chat"}
+                  </div>
+                  <h3 className="text-base font-black text-white truncate">
+                    {actionTarget.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionTarget(null)}
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {(() => {
+                const isMuted =
+                  actionTarget.kind === "dm"
+                    ? mutedChats.includes(actionTarget.id)
+                    : mutedGroups.includes(actionTarget.id);
+                return (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={toggleMuteTarget}
+                    className="w-full rounded-2xl bg-white/[0.06] hover:bg-white/10 border border-white/10 px-4 py-3.5 flex items-center justify-between text-sm font-semibold text-white active:scale-[0.98] transition cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      {isMuted ? (
+                        <Bell className="h-4 w-4 text-purple-300" />
+                      ) : (
+                        <BellOff className="h-4 w-4 text-amber-300" />
+                      )}
+                      <span>
+                        {isMuted ? "Unmute Notifications" : "Mute Notifications"}
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-white/45">
+                      {isMuted ? "Muted" : "Active"}
+                    </span>
+                  </button>
+                );
+              })()}
+
+              {!confirmDeleteChat ? (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    vibrateTap(8);
+                    setConfirmDeleteChat(true);
+                  }}
+                  className="w-full rounded-2xl bg-red-500/12 hover:bg-red-500/20 border border-red-500/25 px-4 py-3.5 flex items-center gap-2.5 text-sm font-semibold text-red-300 active:scale-[0.98] transition cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete Whole Chat</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl bg-red-500/15 border border-red-500/35 p-3.5 space-y-2.5">
+                  <p className="text-xs text-red-100 font-medium">
+                    Remove all messages in this chat from your inbox?
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={deleteWholeChatTarget}
+                      className="flex-1 rounded-xl bg-red-500 hover:bg-red-400 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {actionBusy ? "Deleting..." : "Confirm Delete"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteChat(false)}
+                      className="flex-1 rounded-xl bg-white/10 hover:bg-white/15 py-2 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Create Group Modal */}
       <AnimatePresence>

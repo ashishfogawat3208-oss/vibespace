@@ -96,22 +96,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadBadgesFor = useCallback(async (uid: string) => {
-    const [{ count: alertCount }, { count: msgCount }] = await Promise.all([
-      supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("receiver_id", uid)
-        .eq("is_read", false),
-      supabase
-        .from("messages")
-        .select("*", { count: "exact", head: true })
-        .eq("receiver_id", uid)
-        .eq("seen", false)
-        .eq("deleted", false),
-    ]);
+    const [{ count: alertCount }, { data: unreadMsgs }, { data: myProf }] =
+      await Promise.all([
+        supabase
+          .from("notifications")
+          .select("*", { count: "exact", head: true })
+          .eq("receiver_id", uid)
+          .eq("is_read", false),
+        supabase
+          .from("messages")
+          .select("sender_id, created_at")
+          .eq("receiver_id", uid)
+          .eq("seen", false)
+          .eq("deleted", false),
+        supabase
+          .from("profiles")
+          .select("notification_prefs")
+          .eq("id", uid)
+          .single(),
+      ]);
+
+    const prefs = (myProf?.notification_prefs || {}) as NotificationPrefs;
+    const mutedSet = new Set(prefs.muted_chats || []);
+    const clearedMap = prefs.chat_cleared_at || {};
+
+    const visibleUnreadCount = (unreadMsgs || []).filter((m) => {
+      if (mutedSet.has(m.sender_id)) return false;
+      const clearedAt = clearedMap[m.sender_id];
+      if (clearedAt && m.created_at <= clearedAt) return false;
+      return true;
+    }).length;
 
     setUnreadAlerts(alertCount || 0);
-    setUnreadMessages(msgCount || 0);
+    setUnreadMessages(visibleUnreadCount);
   }, []);
 
   const refreshBadges = useCallback(async () => {

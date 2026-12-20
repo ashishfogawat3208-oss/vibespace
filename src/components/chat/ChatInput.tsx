@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Camera,
   CornerUpLeft,
+  EyeOff,
   Film,
   Mic,
   Paperclip,
@@ -13,7 +14,7 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { vibrateTap } from "@/lib/haptics";
+import { vibrateSelection, vibrateTap } from "@/lib/haptics";
 
 export type SelectedChatMedia = {
   file: File;
@@ -31,6 +32,7 @@ type Props = {
   onTyping?: () => void;
   onAiSuggest?: () => void;
   aiLoading?: boolean;
+  allowWhisper?: boolean;
   sending: boolean;
   replyingTo: ReplyMessage | null;
   onCancelReply: () => void;
@@ -149,12 +151,14 @@ export default function ChatInput({
   onTyping,
   onAiSuggest,
   aiLoading = false,
+  allowWhisper = false,
   sending,
   replyingTo,
   onCancelReply,
   sendButtonClass = "from-purple-500 to-pink-500 text-white",
 }: Props) {
   const [text, setText] = useState("");
+  const [whisperMode, setWhisperMode] = useState(false);
   const [media, setMedia] = useState<SelectedChatMedia | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -386,8 +390,11 @@ export default function ChatInput({
   async function send() {
     if ((!text.trim() && !media) || sending || recording) return;
     setError(null);
-    await onSend(text, media);
+    const outgoing =
+      whisperMode && text.trim() ? `[whisper]${text.trim()}` : text;
+    await onSend(outgoing, media);
     setText("");
+    setWhisperMode(false);
     setMedia(null);
   }
 
@@ -579,7 +586,13 @@ export default function ChatInput({
               setText(e.target.value);
               if (e.target.value.trim()) onTyping?.();
             }}
-            placeholder={replyingTo ? "Write a reply..." : "Message..."}
+            placeholder={
+              whisperMode
+                ? "Whisper (hidden until tapped)..."
+                : replyingTo
+                ? "Write a reply..."
+                : "Message..."
+            }
             className="flex-1 min-w-0 bg-transparent px-2.5 py-2 text-sm sm:text-base text-white placeholder:text-white/40 outline-none"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -587,6 +600,25 @@ export default function ChatInput({
               }
             }}
           />
+
+          {allowWhisper && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateSelection();
+                setWhisperMode((w) => !w);
+              }}
+              title="Whisper blur message (Android App exclusive)"
+              aria-label="Toggle whisper blur message"
+              className={`cursor-pointer h-9 w-9 rounded-full border flex items-center justify-center active:scale-92 transition shrink-0 ${
+                whisperMode
+                  ? "bg-purple-500/35 border-purple-300/60 text-white shadow-sm shadow-purple-500/30"
+                  : "bg-white/[0.06] hover:bg-white/15 border-white/10 text-white/65"
+              }`}
+            >
+              <EyeOff className="h-4 w-4" strokeWidth={2} />
+            </button>
+          )}
 
           {onAiSuggest && (
             <button

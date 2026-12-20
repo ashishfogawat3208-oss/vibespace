@@ -30,6 +30,22 @@
                 <data android:scheme="com.vibespace.app" android:host="auth-callback" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.vibespace.app" android:host="open" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="vibespace-pi.vercel.app" android:pathPrefix="/post" />
+                <data android:scheme="https" android:host="vibespace-pi.vercel.app" android:pathPrefix="/user" />
+                <data android:scheme="https" android:host="vibespace-pi.vercel.app" android:pathPrefix="/explore" />
+            </intent-filter>
+
         </activity>
 
         <provider

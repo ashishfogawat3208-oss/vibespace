@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v4.1.1 (Build 411)" \
-              --notes "VibeSpace v4.1.1 (Build 411): Removed duplicate mobile profile icon, native @capacitor/haptics vibrations (VIBRATE permission), animated App Lock PIN keypad & security switches, redesigned Personal Messages inbox, vector UI icons across all pages, and responsive polish."
+              --title "VibeSpace Android App v4.1.2 (Build 412)" \
+              --notes "VibeSpace v4.1.2 (Build 412): Fixed App Lock PIN relock loop on unlock, moved mobile Home/Profile dock to root layout to prevent scroll hiding on Messages, added Android WindowInsets system-bar & keyboard handling, and added quick Home shortcut inside chats."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v4.1.1 (Build 411)" \
-              --notes "VibeSpace v4.1.1 (Build 411): Removed duplicate mobile profile icon, native @capacitor/haptics vibrations (VIBRATE permission), animated App Lock PIN keypad & security switches, redesigned Personal Messages inbox, vector UI icons across all pages, and responsive polish."
+              --title "VibeSpace Android App v4.1.2 (Build 412)" \
+              --notes "VibeSpace v4.1.2 (Build 412): Fixed App Lock PIN relock loop on unlock, moved mobile Home/Profile dock to root layout to prevent scroll hiding on Messages, added Android WindowInsets system-bar & keyboard handling, and added quick Home shortcut inside chats."
           fi

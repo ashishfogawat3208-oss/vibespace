@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Delete, Lock, ShieldCheck, Unlock } from "lucide-react";
 import { springSnappy } from "@/components/MotionPrimitives";
@@ -22,22 +22,11 @@ export default function PrivacyLockGate() {
   const [shake, setShake] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
 
-  const checkStoredLock = useCallback((forceLock = false) => {
-    try {
-      const pin = localStorage.getItem(PRIVACY_PIN_KEY);
-      if (pin && /^\d{4}$/.test(pin)) {
-        setSavedPin(pin);
-        if (forceLock || !locked) {
-          setUnlocking(false);
-          setEntry("");
-          setLocked(true);
-        }
-      } else {
-        setSavedPin(null);
-      }
-    } catch {
-      // Ignore storage errors
-    }
+  const lockedRef = useRef(false);
+  const wasHiddenRef = useRef(false);
+
+  useEffect(() => {
+    lockedRef.current = locked;
   }, [locked]);
 
   useEffect(() => {
@@ -46,6 +35,9 @@ export default function PrivacyLockGate() {
         const pin = localStorage.getItem(PRIVACY_PIN_KEY);
         if (pin && /^\d{4}$/.test(pin)) {
           setSavedPin(pin);
+          setEntry("");
+          setShake(false);
+          setUnlocking(false);
           setLocked(true);
         }
       } catch {
@@ -54,13 +46,19 @@ export default function PrivacyLockGate() {
     }, 0);
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "hidden") {
+        wasHiddenRef.current = true;
+        return;
+      }
+      if (document.visibilityState === "visible" && wasHiddenRef.current) {
+        wasHiddenRef.current = false;
         try {
           const pin = localStorage.getItem(PRIVACY_PIN_KEY);
           const autoLock = localStorage.getItem(PRIVACY_AUTOLOCK_KEY) === "1";
-          if (pin && /^\d{4}$/.test(pin) && autoLock) {
+          if (pin && /^\d{4}$/.test(pin) && autoLock && !lockedRef.current) {
             setSavedPin(pin);
             setUnlocking(false);
+            setShake(false);
             setEntry("");
             setLocked(true);
           }
@@ -70,7 +68,20 @@ export default function PrivacyLockGate() {
       }
     };
 
-    const onLockNow = () => checkStoredLock(true);
+    const onLockNow = () => {
+      try {
+        const pin = localStorage.getItem(PRIVACY_PIN_KEY);
+        if (pin && /^\d{4}$/.test(pin)) {
+          setSavedPin(pin);
+          setUnlocking(false);
+          setShake(false);
+          setEntry("");
+          setLocked(true);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("vibespace:lock-now", onLockNow);
@@ -80,7 +91,7 @@ export default function PrivacyLockGate() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("vibespace:lock-now", onLockNow);
     };
-  }, [checkStoredLock]);
+  }, []);
 
   const handleDigit = useCallback(
     (digit: string) => {
@@ -94,17 +105,18 @@ export default function PrivacyLockGate() {
           vibrateSuccess();
           setUnlocking(true);
           setTimeout(() => {
+            lockedRef.current = false;
             setLocked(false);
             setUnlocking(false);
             setEntry("");
-          }, 320);
+          }, 260);
         } else {
           vibrateError();
           setShake(true);
           setTimeout(() => {
             setShake(false);
             setEntry("");
-          }, 460);
+          }, 420);
         }
       }
     },
@@ -136,11 +148,10 @@ export default function PrivacyLockGate() {
         <motion.div
           initial={{ opacity: 0, scale: 1.02 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.06, filter: "blur(8px)" }}
-          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-[190] bg-[#050508]/98 backdrop-blur-2xl flex flex-col items-center justify-center px-6 select-none touch-manipulation"
+          exit={{ opacity: 0, scale: 1.03 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-[190] bg-[#050508]/[0.98] backdrop-blur-2xl flex flex-col items-center justify-center px-6 select-none touch-manipulation"
         >
-          {/* Ambient glow behind shield */}
           <div className="relative flex flex-col items-center mb-5">
             <motion.div
               animate={
@@ -152,7 +163,7 @@ export default function PrivacyLockGate() {
               }
               transition={
                 unlocking || shake
-                  ? { duration: 0.25 }
+                  ? { duration: 0.22 }
                   : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
               }
               className={`absolute -inset-4 rounded-full blur-2xl ${
@@ -168,8 +179,8 @@ export default function PrivacyLockGate() {
               <VibeLogo size={54} className="shadow-xl shadow-purple-500/30" />
               <motion.div
                 key={unlocking ? "unlocked" : shake ? "error" : "locked"}
-                initial={{ scale: 0.8, rotate: -10, opacity: 0 }}
-                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
                 transition={springSnappy}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold tracking-wide ${
                   unlocking
@@ -208,7 +219,6 @@ export default function PrivacyLockGate() {
               : "Enter your 4-digit privacy passcode"}
           </p>
 
-          {/* Animated Passcode Dots */}
           <motion.div
             animate={
               shake
@@ -217,7 +227,7 @@ export default function PrivacyLockGate() {
                 ? { scale: [1, 1.12, 1] }
                 : { x: 0 }
             }
-            transition={{ duration: 0.36 }}
+            transition={{ duration: 0.34 }}
             className="flex gap-4 mb-8"
           >
             {[0, 1, 2, 3].map((idx) => {
@@ -228,9 +238,9 @@ export default function PrivacyLockGate() {
                   initial={false}
                   animate={
                     unlocking
-                      ? { scale: 1.25 }
+                      ? { scale: 1.22 }
                       : filled
-                      ? { scale: [1, 1.32, 1.15] }
+                      ? { scale: [1, 1.3, 1.15] }
                       : { scale: 1 }
                   }
                   transition={springSnappy}
@@ -248,7 +258,6 @@ export default function PrivacyLockGate() {
             })}
           </motion.div>
 
-          {/* Tactile Keypad */}
           <div className="grid grid-cols-3 gap-3.5 w-full max-w-[264px]">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
               <motion.button

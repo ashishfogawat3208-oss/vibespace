@@ -4,6 +4,7 @@ import { AmbientBackdrop, MotionProvider } from "@/components/MotionPrimitives";
 import { AuthProvider } from "@/components/AuthProvider";
 import BootSplash from "@/components/BootSplash";
 import InstallAppBanner from "@/components/InstallAppBanner";
+import MobileBottomDock from "@/components/MobileBottomDock";
 import NativeDeepLinkHandler from "@/components/NativeDeepLinkHandler";
 import PrivacyLockGate from "@/components/PrivacyLockGate";
 import "./globals.css";
@@ -52,7 +53,8 @@ export default function RootLayout({
             <PrivacyLockGate />
             <BootSplash />
             <AmbientBackdrop />
-            <div className="relative z-10 min-h-dvh">{children}</div>
+            <div className="relative z-10 min-h-dvh overflow-x-clip">{children}</div>
+            <MobileBottomDock />
             <InstallAppBanner />
           </AuthProvider>
         </MotionProvider>

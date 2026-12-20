@@ -6,7 +6,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   color-scheme: dark;
   background-color: var(--background);
   overscroll-behavior-y: contain;
@@ -20,7 +19,6 @@ body {
     radial-gradient(circle at 80% 85%, rgba(236, 72, 153, 0.18), transparent 40%);
   color: var(--foreground);
   min-height: 100dvh;
-  overflow-x: clip;
   overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
 }

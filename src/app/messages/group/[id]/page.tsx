@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BarChart3, Palette, Users, X } from "lucide-react";
+import { ArrowLeft, BarChart3, Home, Palette, Users, X } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -558,6 +558,13 @@ function GroupChatContent() {
                 className="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/15 flex items-center justify-center transition shrink-0 active:scale-92"
               >
                 <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/"
+                aria-label="Home feed"
+                className="md:hidden h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/15 flex items-center justify-center transition shrink-0 active:scale-92"
+              >
+                <Home className="h-4 w-4 text-white/85" />
               </Link>
               <div className="h-9 w-9 rounded-full bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-500 flex items-center justify-center shrink-0">
                 <Users className="h-4 w-4 text-white" />

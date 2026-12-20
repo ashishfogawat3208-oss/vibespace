@@ -59,20 +59,6 @@ const guestNavItems: NavItem[] = [
   { href: "/explore", label: "Explore Preview", Icon: Compass },
 ];
 
-const mobileDockItems: NavItem[] = [
-  { href: "/", label: "Home", Icon: Home, matchAlso: ["/post"] },
-  { href: "/explore", label: "Explore", Icon: Compass },
-  { href: "/search", label: "Search", Icon: Search },
-  {
-    href: "/messages",
-    label: "Chat",
-    Icon: MessageCircle,
-    matchPrefix: "/messages",
-    badgeKey: "messages",
-  },
-  { href: "/profile", label: "Profile", Icon: User, matchPrefix: "/user" },
-];
-
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -245,59 +231,6 @@ export default function Navbar() {
           </div>
         </nav>
       </header>
-
-      {/* Mobile Native-Style Bottom Tab Bar (Authenticated Users Only) */}
-      {isLoggedIn && (
-        <nav
-          aria-label="Mobile Navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#07070f]/95 backdrop-blur-xl border-t border-white/10 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.4rem)] shadow-[0_-12px_32px_rgba(0,0,0,0.65)]"
-        >
-          <div className="grid grid-cols-5 gap-1">
-            {mobileDockItems.map((item) => {
-              const active = isActive(item);
-              const badge = getBadgeCount(item.badgeKey);
-              const isProfileTab = item.href === "/profile";
-              const targetHref = isProfileTab ? userProfileHref : item.href;
-
-              return (
-                <Link
-                  key={item.href}
-                  href={targetHref}
-                  prefetch
-                  onClick={() => vibrateTap(8)}
-                  className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-transform active:scale-95 ${
-                    active
-                      ? "bg-purple-500/20 border border-purple-400/35 text-white"
-                      : "text-white/55 border border-transparent hover:text-white/85"
-                  }`}
-                >
-                  <span className="relative mb-1 flex items-center justify-center h-5">
-                    {isProfileTab ? (
-                      <Avatar
-                        src={userAvatar}
-                        name={userName}
-                        size="xs"
-                        className={active ? "ring-purple-400" : ""}
-                      />
-                    ) : (
-                      <item.Icon
-                        className="h-[19px] w-[19px]"
-                        strokeWidth={active ? 2.3 : 1.85}
-                      />
-                    )}
-                    {badge > 0 && (
-                      <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-pink-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums">
-                        {badge > 9 ? "9+" : badge}
-                      </span>
-                    )}
-                  </span>
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-      )}
     </>
   );
 }

@@ -10,6 +10,8 @@ export type NotificationPrefs = {
   challenges?: boolean;
   muted_chats?: string[];
   muted_groups?: string[];
+  pinned_chats?: string[];
+  pinned_groups?: string[];
   chat_cleared_at?: Record<string, string>;
   hidden_groups_at?: Record<string, string>;
 };

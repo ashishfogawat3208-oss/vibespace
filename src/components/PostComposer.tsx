@@ -13,6 +13,7 @@ import {
   Smartphone,
   Sparkles,
   Users,
+  Wand2,
   X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -20,7 +21,12 @@ import { prepareImageForUpload } from "@/lib/imageUpload";
 import { vibrateTap } from "@/lib/haptics";
 import { useAuth } from "@/components/AuthProvider";
 import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
-import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
+import {
+  MOOD_OPTIONS,
+  getMoodStyle,
+  inferMoodFromText,
+  type Mood,
+} from "@/lib/moods";
 import Avatar from "./Avatar";
 
 const MAX_CHARS = 500;
@@ -379,6 +385,21 @@ export default function PostComposer() {
                   <span>VibeAI Caption</span>
                 </>
               )}
+            </button>
+          ) : null}
+
+          {isNative ? (
+            <button
+              type="button"
+              disabled={!text.trim()}
+              onClick={() => {
+                vibrateTap(8);
+                setMood(inferMoodFromText(text));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-purple-400/30 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 active:scale-95 transition cursor-pointer disabled:opacity-45"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              <span>Auto Mood</span>
             </button>
           ) : (
             <a

@@ -4,7 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BarChart3, Home, Palette, Users, X } from "lucide-react";
+import {
+  ArrowLeft,
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  Home,
+  Palette,
+  Pin,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -46,6 +57,7 @@ type GroupInfo = {
   avatar: string;
   theme_id: string;
   pattern: string;
+  pinned_message_id?: number | null;
 };
 
 type MemberProfile = {
@@ -118,6 +130,10 @@ function GroupChatContent() {
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [polls, setPolls] = useState<PollRow[]>([]);
   const [pollRefreshKey, setPollRefreshKey] = useState(0);
+  const [pinnedMessageId, setPinnedMessageId] = useState<number | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [chatQuery, setChatQuery] = useState("");
+  const [matchIdx, setMatchIdx] = useState(0);
   const [savingTheme, setSavingTheme] = useState(false);
 
   const clearedAfter = (
@@ -157,7 +173,7 @@ function GroupChatContent() {
         await Promise.all([
           supabase
             .from("groups")
-            .select("id, name, avatar, theme_id, pattern")
+            .select("id, name, avatar, theme_id, pattern, pinned_message_id")
             .eq("id", groupId)
             .single(),
           supabase
@@ -175,6 +191,7 @@ function GroupChatContent() {
         setGroup(groupData as GroupInfo);
         setThemeId(groupData.theme_id || "midnight-violet");
         setPattern((groupData.pattern as ChatPattern) || "glow");
+        setPinnedMessageId(groupData.pinned_message_id ?? null);
       }
 
       const memberIds = (memberRows || []).map((m) => m.user_id);
@@ -572,6 +589,41 @@ function GroupChatContent() {
   const unsendingMessage =
     unsendingId !== null ? messages.find((m) => m.id === unsendingId) : null;
 
+  const togglePinMessage = async (msgId: number) => {
+    if (!groupId || !isNative) return;
+    const nextPinned = pinnedMessageId === msgId ? null : msgId;
+    setPinnedMessageId(nextPinned);
+    vibrateTap(10);
+    await supabase
+      .from("groups")
+      .update({ pinned_message_id: nextPinned })
+      .eq("id", groupId);
+  };
+
+  const pinnedMsg =
+    pinnedMessageId !== null
+      ? messages.find((m) => m.id === pinnedMessageId) || null
+      : null;
+
+  const trimmedQuery = chatQuery.trim().toLowerCase();
+  const matchingIds = trimmedQuery
+    ? messages
+        .filter((m) => (m.message || "").toLowerCase().includes(trimmedQuery))
+        .map((m) => m.id)
+    : [];
+  const activeMatchId = matchingIds[matchIdx] ?? null;
+
+  const jumpToMatch = (nextIdx: number) => {
+    if (matchingIds.length === 0) return;
+    const wrapped = (nextIdx + matchingIds.length) % matchingIds.length;
+    setMatchIdx(wrapped);
+    const id = matchingIds[wrapped];
+    document.getElementById(`message-${id}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
+
   return (
     <main
       style={{
@@ -615,7 +667,26 @@ function GroupChatContent() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              {isNative && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap(6);
+                    setSearchOpen((v) => !v);
+                    setChatQuery("");
+                    setMatchIdx(0);
+                  }}
+                  aria-label="Search in group"
+                  className={`h-8 w-8 sm:h-9 sm:w-9 rounded-full border inline-flex items-center justify-center transition cursor-pointer active:scale-92 ${
+                    searchOpen
+                      ? "bg-purple-500/30 border-purple-400/50 text-white"
+                      : "bg-white/[0.07] hover:bg-white/15 border-white/10 text-white/80"
+                  }`}
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -648,6 +719,83 @@ function GroupChatContent() {
               </button>
             </div>
           </div>
+
+          <AnimatePresence>
+            {searchOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="mt-2 rounded-full bg-[#090913]/90 border border-purple-400/30 px-3 py-1.5 flex items-center gap-2 shadow-lg"
+              >
+                <Search className="h-3.5 w-3.5 text-purple-300 shrink-0" />
+                <input
+                  value={chatQuery}
+                  onChange={(e) => {
+                    setChatQuery(e.target.value);
+                    setMatchIdx(0);
+                  }}
+                  placeholder="Search group messages..."
+                  autoFocus
+                  className="flex-1 min-w-0 bg-transparent text-xs text-white placeholder:text-white/40 outline-none"
+                />
+                {trimmedQuery && (
+                  <span className="text-[10px] text-white/60 tabular-nums shrink-0">
+                    {matchingIds.length > 0
+                      ? `${matchIdx + 1}/${matchingIds.length}`
+                      : "0"}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => jumpToMatch(matchIdx - 1)}
+                  className="h-6 w-6 rounded-full bg-white/10 flex items-center justify-center text-white/80 cursor-pointer"
+                  aria-label="Previous match"
+                >
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToMatch(matchIdx + 1)}
+                  className="h-6 w-6 rounded-full bg-white/10 flex items-center justify-center text-white/80 cursor-pointer"
+                  aria-label="Next match"
+                >
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {pinnedMsg && (
+            <div className="mt-2 rounded-2xl bg-[#110f1d]/90 border border-purple-400/30 px-3 py-2 flex items-center justify-between gap-2 shadow-md">
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById(`message-${pinnedMsg.id}`)
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                }
+                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+              >
+                <Pin className="h-3.5 w-3.5 text-purple-300 shrink-0" />
+                <span className="text-xs text-white/85 truncate">
+                  {pinnedMsg.message?.startsWith("[whisper]")
+                    ? "Pinned whisper message"
+                    : pinnedMsg.message || "Pinned media"}
+                </span>
+              </button>
+              {isNative && (
+                <button
+                  type="button"
+                  onClick={() => togglePinMessage(pinnedMsg.id)}
+                  aria-label="Unpin message"
+                  className="h-6 w-6 rounded-full bg-white/10 flex items-center justify-center text-white/65 hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
         </header>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-3 flex flex-col">
@@ -731,9 +879,9 @@ function GroupChatContent() {
                 <div
                   key={msg.id}
                   id={`message-${msg.id}`}
-                  className={`group mb-3.5 flex items-start gap-2 ${
-                    isOwn ? "justify-end" : "justify-start"
-                  }`}
+                  className={`group mb-3.5 flex items-start gap-2 rounded-3xl transition ${
+                    activeMatchId === msg.id ? "ring-2 ring-amber-400/70 p-1" : ""
+                  } ${isOwn ? "justify-end" : "justify-start"}`}
                 >
                   {isOwn && (
                     <div
@@ -747,6 +895,7 @@ function GroupChatContent() {
                         isOwn={isOwn}
                         canEdit={canEdit}
                         hasText={Boolean(msg.message)}
+                        isPinned={pinnedMessageId === msg.id}
                         editMinutesLeft={minsLeft}
                         hideTriggerButton={isNative}
                         openTrigger={
@@ -755,6 +904,7 @@ function GroupChatContent() {
                         onReact={(emoji) => toggleReaction(msg.id, emoji)}
                         onReply={() => setReplyingTo(replyPayload)}
                         onForward={() => setForwardingMsg(msg)}
+                        onPin={isNative ? () => togglePinMessage(msg.id) : undefined}
                         onCopy={
                           msg.message
                             ? () => {
@@ -790,6 +940,7 @@ function GroupChatContent() {
                       theme={activeTheme}
                       showSenderName
                       showStatus={false}
+                      isPinned={pinnedMessageId === msg.id}
                       onSwipeReply={() => setReplyingTo(replyPayload)}
                       onDoubleTapHeart={() => toggleReaction(msg.id, "❤️")}
                       onLongPress={(rect) => {
@@ -827,6 +978,7 @@ function GroupChatContent() {
                         isOwn={isOwn}
                         canEdit={canEdit}
                         hasText={Boolean(msg.message)}
+                        isPinned={pinnedMessageId === msg.id}
                         editMinutesLeft={minsLeft}
                         hideTriggerButton={isNative}
                         openTrigger={
@@ -835,6 +987,7 @@ function GroupChatContent() {
                         onReact={(emoji) => toggleReaction(msg.id, emoji)}
                         onReply={() => setReplyingTo(replyPayload)}
                         onForward={() => setForwardingMsg(msg)}
+                        onPin={isNative ? () => togglePinMessage(msg.id) : undefined}
                         onCopy={
                           msg.message
                             ? () => {

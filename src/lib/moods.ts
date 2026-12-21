@@ -54,6 +54,26 @@ const MOOD_STYLE_MAP: Record<string, MoodStyle> = {
   },
 };
 
+export function inferMoodFromText(text: string): Mood {
+  const lower = text.toLowerCase();
+  if (/(miss|cry|broken|alone|hurt|tear|goodbye|pain)/.test(lower)) {
+    return "💔 Heartbroken";
+  }
+  if (/(win|grind|goal|hustle|focus|gym|work|build|proud|fire)/.test(lower)) {
+    return "🔥 Motivated";
+  }
+  if (/(calm|peace|breathe|tea|coffee|sunset|breeze|relax|chill)/.test(lower)) {
+    return "😌 Peaceful";
+  }
+  if (/(haha|lol|lmao|joke|meme|funny|bro|crazy|wild)/.test(lower)) {
+    return "😂 Funny";
+  }
+  if (/(annoy|tired|hate|mad|ugh|stress|angry|stuck)/.test(lower)) {
+    return "😤 Frustrated";
+  }
+  return "🌙 Midnight Thoughts";
+}
+
 export function getMoodStyle(mood?: string): MoodStyle {
   return (
     (mood && MOOD_STYLE_MAP[mood]) || {

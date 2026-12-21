@@ -56,6 +56,7 @@ function NotificationsContent() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [filterType, setFilterType] = useState<"all" | "follow" | "reaction" | "comment">("all");
 
   const loadNotifications = useCallback(async () => {
     if (!authReady) return;
@@ -187,10 +188,40 @@ function NotificationsContent() {
             <span>No notifications yet</span>
           </FadeIn>
         ) : (
-          <div className="space-y-3">
-            <AnimatePresence initial={false}>
-              {notifications.map((notification) => {
-                const unread = !notification.is_read;
+          <div className="space-y-4">
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "follow", label: "Follows" },
+                  { id: "reaction", label: "Reactions" },
+                  { id: "comment", label: "Comments" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    vibrateTap(6);
+                    setFilterType(t.id);
+                  }}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer shrink-0 active:scale-95 ${
+                    filterType === t.id
+                      ? "bg-gradient-to-r from-purple-500 to-pink-500 border-purple-300/40 text-white shadow"
+                      : "bg-white/[0.05] border-white/10 text-white/65 hover:text-white"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-3">
+              <AnimatePresence initial={false}>
+                {(filterType === "all"
+                  ? notifications
+                  : notifications.filter((n) => n.type === filterType)
+                ).map((notification) => {
+                  const unread = !notification.is_read;
                 return (
                   <motion.div
                     key={notification.id}
@@ -262,7 +293,8 @@ function NotificationsContent() {
                   </motion.div>
                 );
               })}
-            </AnimatePresence>
+              </AnimatePresence>
+            </div>
           </div>
         )}
       </div>

@@ -19,7 +19,7 @@ type Props = {
 export default function AppOnlyGate({
   children,
   featureName,
-  description = "This full v4.0 experience is unlocked exclusively in the VibeSpace Android App.",
+  description = "This full v5.0 experience is unlocked exclusively in the VibeSpace Android App.",
   previewNode,
 }: Props) {
   const { isNative } = useAuth();

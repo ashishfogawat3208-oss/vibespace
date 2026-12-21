@@ -10,6 +10,8 @@ import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { useAuth } from "@/components/AuthProvider";
 import { FadeIn } from "@/components/MotionPrimitives";
 import { hydratePostAuthors } from "@/lib/hydratePosts";
+import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
+import { vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 
 type SavedRow = {
@@ -36,6 +38,7 @@ function SavedContent() {
   const [currentUserId, setCurrentUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(true);
+  const [selectedMood, setSelectedMood] = useState("All");
 
   const loadSaved = useCallback(async () => {
     if (!authReady) return;
@@ -162,8 +165,34 @@ function SavedContent() {
           </FadeIn>
         ) : (
           <div className="space-y-5">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              {["All", ...MOOD_OPTIONS].map((m) => {
+                const active = selectedMood === m;
+                const style = getMoodStyle(m);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      vibrateTap(6);
+                      setSelectedMood(m);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-95 transition cursor-pointer ${
+                      active
+                        ? style.activePill
+                        : "border-white/10 bg-white/5 text-white/65 hover:bg-white/10"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
             <AnimatePresence initial={false}>
-              {posts.map((post) => (
+              {(selectedMood === "All"
+                ? posts
+                : posts.filter((p) => p.mood === selectedMood)
+              ).map((post) => (
                 <FeedPost
                   key={post.id}
                   post={post}

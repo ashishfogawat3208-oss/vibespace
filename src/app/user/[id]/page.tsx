@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
+import { Share } from "@capacitor/share";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Ban,
@@ -17,6 +19,7 @@ import {
   MessageCircle,
   Pencil,
   Plus,
+  Share2,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -902,6 +905,50 @@ function UserProfileContent() {
 
                       <button
                         type="button"
+                        onClick={async () => {
+                          if (!profile) return;
+                          vibrateTap(8);
+                          const url = `https://vibespace-pi.vercel.app/user/${profile.id}`;
+                          const text = `Check out ${profile.username} on VibeSpace`;
+                          if (Capacitor.isNativePlatform()) {
+                            try {
+                              await Share.share({
+                                title: `${profile.username} on VibeSpace`,
+                                text,
+                                url,
+                                dialogTitle: "Share Profile via...",
+                              });
+                              return;
+                            } catch {
+                              // Fallback
+                            }
+                          }
+                          if (
+                            typeof navigator !== "undefined" &&
+                            typeof navigator.share === "function"
+                          ) {
+                            try {
+                              await navigator.share({
+                                title: `${profile.username} on VibeSpace`,
+                                text,
+                                url,
+                              });
+                              return;
+                            } catch {
+                              // Fallback
+                            }
+                          }
+                          await navigator.clipboard?.writeText(url);
+                          showStatus("Profile link copied");
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/15 active:scale-95 px-4 py-3 rounded-xl font-semibold text-sm transition cursor-pointer"
+                      >
+                        <Share2 className="h-4 w-4" />
+                        <span>Share</span>
+                      </button>
+
+                      <button
+                        type="button"
                         disabled={blockBusy}
                         onClick={toggleBlockUser}
                         className={`inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl font-semibold text-sm border active:scale-95 transition cursor-pointer ${
@@ -930,8 +977,49 @@ function UserProfileContent() {
                         className="inline-flex items-center gap-1.5 bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-100 border border-fuchsia-400/35 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition"
                       >
                         <Sparkles className="h-4 w-4" />
-                        <span>v4.0 Studio</span>
+                        <span>Vibe Studio</span>
                       </Link>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!profile) return;
+                          vibrateTap(8);
+                          const url = `https://vibespace-pi.vercel.app/user/${profile.id}`;
+                          if (Capacitor.isNativePlatform()) {
+                            try {
+                              await Share.share({
+                                title: `${profile.username} on VibeSpace`,
+                                text: `Follow me on VibeSpace`,
+                                url,
+                                dialogTitle: "Share Profile via...",
+                              });
+                              return;
+                            } catch {
+                              // Fallback
+                            }
+                          }
+                          if (
+                            typeof navigator !== "undefined" &&
+                            typeof navigator.share === "function"
+                          ) {
+                            try {
+                              await navigator.share({
+                                title: `${profile.username} on VibeSpace`,
+                                url,
+                              });
+                              return;
+                            } catch {
+                              // Fallback
+                            }
+                          }
+                          await navigator.clipboard?.writeText(url);
+                          showStatus("Profile link copied");
+                        }}
+                        className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/15 active:scale-95 px-4 py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer"
+                      >
+                        <Share2 className="h-4 w-4" />
+                        <span>Share</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

@@ -2,7 +2,16 @@
 
 import { memo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CheckCheck, Clock, CornerUpLeft, Eye, EyeOff, Mic } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  Clock,
+  CornerUpLeft,
+  Eye,
+  EyeOff,
+  Mic,
+  Pin,
+} from "lucide-react";
 import { getChatTheme, type ChatTheme } from "@/lib/chatThemes";
 import {
   vibrateHeavy,
@@ -50,6 +59,7 @@ type Props = {
   theme?: ChatTheme;
   showSenderName?: boolean;
   showStatus?: boolean;
+  isPinned?: boolean;
   onReplyClick?: () => void;
   onToggleReaction?: (emoji: string) => void;
   onSwipeReply?: () => void;
@@ -68,6 +78,7 @@ function ChatBubble({
   theme,
   showSenderName = false,
   showStatus = true,
+  isPinned = false,
   onReplyClick,
   onToggleReaction,
   onSwipeReply,
@@ -82,6 +93,8 @@ function ChatBubble({
   const [swipeX, setSwipeX] = useState(0);
   const [heartBurst, setHeartBurst] = useState(false);
   const [whisperRevealed, setWhisperRevealed] = useState(false);
+  const [audioSpeed, setAudioSpeed] = useState<1 | 1.5 | 2>(1);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   const isWhisper = Boolean(message.message?.startsWith("[whisper]"));
   const displayMessageText = isWhisper
@@ -315,14 +328,36 @@ function ChatBubble({
         )}
 
         {mediaSrc && mediaKind === "audio" && (
-          <div className="mb-2 rounded-2xl bg-black/30 border border-white/10 p-2">
-            <div className="text-[11px] opacity-80 mb-1 flex items-center gap-1.5">
-              <Mic className="h-3 w-3" />
-              <span>Voice note</span>
+          <div className="mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5">
+            <div className="text-[11px] opacity-85 mb-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Mic className="h-3 w-3" />
+                <span>Voice note</span>
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const next = audioSpeed === 1 ? 1.5 : audioSpeed === 1.5 ? 2 : 1;
+                  setAudioSpeed(next);
+                  if (audioRef.current) {
+                    audioRef.current.playbackRate = next;
+                  }
+                }}
+                className="rounded-full bg-white/15 hover:bg-white/25 px-2 py-0.5 text-[10px] font-bold tabular-nums cursor-pointer"
+              >
+                {audioSpeed}x
+              </button>
             </div>
             <audio
+              ref={audioRef}
               src={mediaSrc}
               controls
+              onPlay={() => {
+                if (audioRef.current) {
+                  audioRef.current.playbackRate = audioSpeed;
+                }
+              }}
               className="w-56 sm:w-64 max-w-full h-9"
             />
           </div>
@@ -372,6 +407,7 @@ function ChatBubble({
             })}
             {message.edited ? " · edited" : ""}
           </span>
+          {isPinned && <Pin className="h-2.5 w-2.5 text-purple-300" />}
           {message.expires_at && <Clock className="h-2.5 w-2.5" />}
 
           {isOwn &&

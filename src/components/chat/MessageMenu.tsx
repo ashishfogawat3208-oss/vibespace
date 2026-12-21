@@ -8,6 +8,8 @@ import {
   Forward,
   MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
   Reply,
   Trash2,
 } from "lucide-react";
@@ -28,12 +30,14 @@ type Props = {
   isOwn: boolean;
   canEdit: boolean;
   hasText?: boolean;
+  isPinned?: boolean;
   editMinutesLeft?: number;
   hideTriggerButton?: boolean;
   openTrigger?: MenuOpenTrigger | null;
   onReact: (emoji: string) => void;
   onReply: () => void;
   onForward?: () => void;
+  onPin?: () => void;
   onCopy?: () => void;
   onEdit: () => void;
   onUnsend: () => void;
@@ -50,12 +54,14 @@ export default function MessageMenu({
   isOwn,
   canEdit,
   hasText = false,
+  isPinned = false,
   editMinutesLeft,
   hideTriggerButton = false,
   openTrigger,
   onReact,
   onReply,
   onForward,
+  onPin,
   onCopy,
   onEdit,
   onUnsend,
@@ -205,6 +211,21 @@ export default function MessageMenu({
           >
             <Forward className="h-4 w-4 text-white/70" />
             <span>Forward</span>
+          </button>
+        )}
+
+        {onPin && (
+          <button
+            type="button"
+            onClick={() => run(onPin)}
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-white/10 active:bg-white/15 transition cursor-pointer"
+          >
+            {isPinned ? (
+              <PinOff className="h-4 w-4 text-purple-300" />
+            ) : (
+              <Pin className="h-4 w-4 text-purple-300" />
+            )}
+            <span>{isPinned ? "Unpin message" : "Pin in chat"}</span>
           </button>
         )}
 

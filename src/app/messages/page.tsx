@@ -15,12 +15,16 @@ import {
   MessageCircle,
   Mic,
   MoreHorizontal,
+  Pin,
+  PinOff,
   Plus,
   Search,
+  Smartphone,
   Trash2,
   Users,
   X,
 } from "lucide-react";
+import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateHeavy, vibrateSuccess, vibrateTap } from "@/lib/haptics";
@@ -79,11 +83,14 @@ function MessagesContent() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [groups, setGroups] = useState<GroupItem[]>([]);
   const [filter, setFilter] = useState("");
+  const [inboxTab, setInboxTab] = useState<"all" | "unread" | "groups" | "muted">("all");
   const [loading, setLoading] = useState(true);
 
   const prefs = (profile?.notification_prefs || {}) as NotificationPrefs;
   const mutedChats = prefs.muted_chats || [];
   const mutedGroups = prefs.muted_groups || [];
+  const pinnedChats = prefs.pinned_chats || [];
+  const pinnedGroups = prefs.pinned_groups || [];
 
   // Long-press / context sheet state
   const [actionTarget, setActionTarget] = useState<{
@@ -386,6 +393,36 @@ function MessagesContent() {
     }
   };
 
+  const togglePinTarget = async () => {
+    if (!user || !actionTarget || actionBusy || !isNative) return;
+    setActionBusy(true);
+    try {
+      const nextPrefs: NotificationPrefs = { ...prefs };
+      if (actionTarget.kind === "dm") {
+        const current = new Set(nextPrefs.pinned_chats || []);
+        if (current.has(actionTarget.id)) current.delete(actionTarget.id);
+        else current.add(actionTarget.id);
+        nextPrefs.pinned_chats = Array.from(current);
+      } else {
+        const current = new Set(nextPrefs.pinned_groups || []);
+        if (current.has(actionTarget.id)) current.delete(actionTarget.id);
+        else current.add(actionTarget.id);
+        nextPrefs.pinned_groups = Array.from(current);
+      }
+
+      await supabase
+        .from("profiles")
+        .update({ notification_prefs: nextPrefs })
+        .eq("id", user.id);
+
+      vibrateSuccess();
+      await refreshProfile();
+      setActionTarget(null);
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   const deleteWholeChatTarget = async () => {
     if (!user || !actionTarget || actionBusy) return;
     setActionBusy(true);
@@ -530,12 +567,39 @@ function MessagesContent() {
   };
 
   const q = filter.trim().toLowerCase();
-  const filteredChats = q
+  const baseChats = q
     ? conversations.filter((c) => c.username.toLowerCase().includes(q))
     : conversations;
-  const filteredGroups = q
+  const baseGroups = q
     ? groups.filter((g) => g.name.toLowerCase().includes(q))
     : groups;
+
+  const filteredChats = (
+    inboxTab === "groups"
+      ? []
+      : inboxTab === "unread"
+      ? baseChats.filter((c) => c.unreadCount > 0 && !mutedChats.includes(c.id))
+      : inboxTab === "muted"
+      ? baseChats.filter((c) => mutedChats.includes(c.id))
+      : baseChats
+  ).sort((a, b) => {
+    const aPin = pinnedChats.includes(a.id) ? 1 : 0;
+    const bPin = pinnedChats.includes(b.id) ? 1 : 0;
+    return bPin - aPin;
+  });
+
+  const filteredGroups = (
+    inboxTab === "unread"
+      ? []
+      : inboxTab === "muted"
+      ? baseGroups.filter((g) => mutedGroups.includes(g.id))
+      : baseGroups
+  ).sort((a, b) => {
+    const aPin = pinnedGroups.includes(a.id) ? 1 : 0;
+    const bPin = pinnedGroups.includes(b.id) ? 1 : 0;
+    return bPin - aPin;
+  });
+
   const filteredCandidates = memberSearch.trim()
     ? candidates.filter((c) =>
         c.username.toLowerCase().includes(memberSearch.trim().toLowerCase())
@@ -581,24 +645,73 @@ function MessagesContent() {
           </div>
 
           {(conversations.length > 0 || groups.length > 0) && (
-            <div className="relative mb-6">
-              <Search className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
-              <input
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filter chats and groups..."
-                className="w-full bg-white/[0.06] backdrop-blur-xl border border-white/12 rounded-full pl-11 pr-10 py-3 text-sm placeholder:text-white/40 focus:border-purple-400/60 outline-none transition"
-              />
-              {filter && (
-                <button
-                  type="button"
-                  onClick={() => setFilter("")}
-                  aria-label="Clear filter"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
+            <div className="space-y-3 mb-6">
+              <div className="relative">
+                <Search className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
+                <input
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  placeholder="Filter chats and groups..."
+                  className="w-full bg-white/[0.06] backdrop-blur-xl border border-white/12 rounded-full pl-11 pr-10 py-3 text-sm placeholder:text-white/40 focus:border-purple-400/60 outline-none transition"
+                />
+                {filter && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("")}
+                    aria-label="Clear filter"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "unread", label: "Unread" },
+                    { id: "groups", label: "Groups" },
+                    { id: "muted", label: "Muted" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      vibrateTap(6);
+                      setInboxTab(t.id);
+                    }}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer shrink-0 active:scale-95 ${
+                      inboxTab === t.id
+                        ? "bg-gradient-to-r from-purple-500 to-pink-500 border-purple-300/40 text-white shadow"
+                        : "bg-white/[0.05] border-white/10 text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!isNative && (
+            <div className="mb-5 rounded-2xl border border-purple-400/30 bg-purple-500/10 px-4 py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-purple-200 flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5 shrink-0" />
+                  <span>Full Messaging Suite in Android APK</span>
+                </div>
+                <p className="text-[11px] text-white/60 mt-0.5 truncate">
+                  Pin chats, in-chat search, pinned messages, whisper mode &amp; live polls.
+                </p>
+              </div>
+              <a
+                href={APK_DOWNLOAD_URL}
+                className="shrink-0 rounded-full bg-purple-500 hover:bg-purple-400 px-3 py-1.5 text-[11px] font-bold text-white transition"
+              >
+                Get APK
+              </a>
             </div>
           )}
         </FadeIn>
@@ -658,6 +771,7 @@ function MessagesContent() {
                 <StaggerContainer className="space-y-2.5">
                   {filteredGroups.map((group) => {
                     const isMuted = mutedGroups.includes(group.id);
+                    const isPinned = pinnedGroups.includes(group.id);
                     return (
                       <StaggerItem key={group.id}>
                         <div
@@ -706,6 +820,12 @@ function MessagesContent() {
                                 <span className="text-[10px] rounded-full bg-purple-500/20 border border-purple-400/30 px-2 py-0.5 text-purple-200 shrink-0 tabular-nums">
                                   {group.memberCount}
                                 </span>
+                                {isPinned && (
+                                  <Pin
+                                    aria-label="Pinned"
+                                    className="h-3.5 w-3.5 text-purple-300 shrink-0"
+                                  />
+                                )}
                                 {isMuted && (
                                   <BellOff
                                     aria-label="Muted"
@@ -789,6 +909,7 @@ function MessagesContent() {
                 <StaggerContainer className="space-y-2.5">
                   {filteredChats.map((chat) => {
                     const isMuted = mutedChats.includes(chat.id);
+                    const isPinned = pinnedChats.includes(chat.id);
                     return (
                       <StaggerItem key={chat.id}>
                         <div
@@ -840,6 +961,12 @@ function MessagesContent() {
                                 <h3 className="font-bold text-base sm:text-lg truncate min-w-0">
                                   {chat.username}
                                 </h3>
+                                {isPinned && (
+                                  <Pin
+                                    aria-label="Pinned"
+                                    className="h-3.5 w-3.5 text-purple-300 shrink-0"
+                                  />
+                                )}
                                 {isMuted && (
                                   <BellOff
                                     aria-label="Muted"
@@ -971,6 +1098,46 @@ function MessagesContent() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
+
+              {(() => {
+                const isPinned =
+                  actionTarget.kind === "dm"
+                    ? pinnedChats.includes(actionTarget.id)
+                    : pinnedGroups.includes(actionTarget.id);
+                return isNative ? (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={togglePinTarget}
+                    className="w-full rounded-2xl bg-white/[0.06] hover:bg-white/10 border border-white/10 px-4 py-3.5 flex items-center justify-between text-sm font-semibold text-white active:scale-[0.98] transition cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      {isPinned ? (
+                        <PinOff className="h-4 w-4 text-white/70" />
+                      ) : (
+                        <Pin className="h-4 w-4 text-purple-300" />
+                      )}
+                      <span>{isPinned ? "Unpin Chat" : "Pin Chat to Top"}</span>
+                    </span>
+                    <span className="text-[11px] text-white/45">
+                      {isPinned ? "Pinned" : "Pin"}
+                    </span>
+                  </button>
+                ) : (
+                  <a
+                    href={APK_DOWNLOAD_URL}
+                    className="w-full rounded-2xl bg-purple-500/10 border border-purple-400/25 px-4 py-3 flex items-center justify-between text-xs font-semibold text-purple-200"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Pin className="h-3.5 w-3.5" />
+                      <span>Pin Chat to Top</span>
+                    </span>
+                    <span className="text-[10px] rounded-full bg-purple-500/25 px-2 py-0.5">
+                      APK Only
+                    </span>
+                  </a>
+                );
+              })()}
 
               {(() => {
                 const isMuted =

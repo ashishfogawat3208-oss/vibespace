@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vibespace.app",
+      "sha256_cert_fingerprints": [
+        "95:8B:66:77:BF:41:55:B0:A6:0B:6F:B0:22:CD:85:45:16:96:B8:41:89:7A:DA:49:56:EE:E8:CC:B9:CF:75:15"
+      ]
+    }
+  }
+]

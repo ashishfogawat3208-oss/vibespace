@@ -32,6 +32,7 @@ import type { NotificationPrefs } from "@/lib/notifications";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
+import VibeNotesStrip from "@/components/VibeNotesStrip";
 import {
   FadeIn,
   StaggerContainer,
@@ -607,15 +608,15 @@ function MessagesContent() {
     : candidates;
 
   return (
-    <main className="min-h-dvh px-4 sm:px-6 pt-3 sm:pt-6 pb-28 md:pb-14">
+    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 
         <FadeIn>
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
               <h1 className="text-3xl sm:text-5xl font-black mb-1 flex items-center gap-3">
-                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-gradient-to-br from-purple-500/25 to-pink-500/20 border border-purple-400/35 inline-flex items-center justify-center text-purple-200 shrink-0">
+                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl liquid-pill inline-flex items-center justify-center text-sky-200 shrink-0">
                   <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6" />
                 </span>
                 <span>Messages</span>
@@ -628,7 +629,7 @@ function MessagesContent() {
               <button
                 type="button"
                 onClick={openGroupCreator}
-                className="inline-flex items-center gap-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-purple-100 active:scale-95 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 liquid-pill hover:bg-white/12 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-sky-100 active:scale-95 transition cursor-pointer"
               >
                 <Users className="h-4 w-4" />
                 <span>New Group</span>
@@ -636,7 +637,7 @@ function MessagesContent() {
               <Link
                 href="/search"
                 onClick={() => vibrateTap(8)}
-                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-lg shadow-purple-500/20 active:scale-95 transition"
+                className="inline-flex items-center gap-1.5 liquid-accent-btn hover:opacity-95 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold active:scale-95 transition"
               >
                 <Plus className="h-4 w-4" />
                 <span>New Chat</span>
@@ -652,7 +653,7 @@ function MessagesContent() {
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   placeholder="Filter chats and groups..."
-                  className="w-full bg-white/[0.06] backdrop-blur-xl border border-white/12 rounded-full pl-11 pr-10 py-3 text-sm placeholder:text-white/40 focus:border-purple-400/60 outline-none transition"
+                  className="w-full bg-white/[0.06] backdrop-blur-xl border border-white/12 rounded-full pl-11 pr-10 py-3 text-sm placeholder:text-white/40 focus:border-sky-400/60 outline-none transition"
                 />
                 {filter && (
                   <button
@@ -684,7 +685,7 @@ function MessagesContent() {
                     }}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer shrink-0 active:scale-95 ${
                       inboxTab === t.id
-                        ? "bg-gradient-to-r from-purple-500 to-pink-500 border-purple-300/40 text-white shadow"
+                        ? "liquid-accent-btn border-sky-300/40 text-white"
                         : "bg-white/[0.05] border-white/10 text-white/65 hover:text-white"
                     }`}
                   >
@@ -696,24 +697,26 @@ function MessagesContent() {
           )}
 
           {!isNative && (
-            <div className="mb-5 rounded-2xl border border-purple-400/30 bg-purple-500/10 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="mb-5 rounded-2xl liquid-pill px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-xs font-bold text-purple-200 flex items-center gap-1.5">
-                  <Smartphone className="h-3.5 w-3.5 shrink-0" />
+                <div className="text-xs font-bold text-sky-100 flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5 shrink-0 text-sky-300" />
                   <span>Full Messaging Suite in Android APK</span>
                 </div>
                 <p className="text-[11px] text-white/60 mt-0.5 truncate">
-                  Pin chats, in-chat search, pinned messages, whisper mode &amp; live polls.
+                  24h Vibe Notes, View-Once Whisper media, pin chats &amp; in-chat search.
                 </p>
               </div>
               <a
                 href={APK_DOWNLOAD_URL}
-                className="shrink-0 rounded-full bg-purple-500 hover:bg-purple-400 px-3 py-1.5 text-[11px] font-bold text-white transition"
+                className="shrink-0 rounded-full liquid-accent-btn px-3 py-1.5 text-[11px] font-bold text-white transition"
               >
                 Get APK
               </a>
             </div>
           )}
+
+          <VibeNotesStrip />
         </FadeIn>
 
         {loading ? (

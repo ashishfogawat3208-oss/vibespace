@@ -28,7 +28,11 @@ type ReplyMessage = {
 };
 
 type Props = {
-  onSend: (text: string, media: SelectedChatMedia | null) => Promise<void>;
+  onSend: (
+    text: string,
+    media: SelectedChatMedia | null,
+    options?: { viewOnce?: boolean }
+  ) => Promise<void>;
   onTyping?: () => void;
   onAiSuggest?: () => void;
   aiLoading?: boolean;
@@ -155,10 +159,11 @@ export default function ChatInput({
   sending,
   replyingTo,
   onCancelReply,
-  sendButtonClass = "from-purple-500 to-pink-500 text-white",
+  sendButtonClass = "liquid-accent-btn text-white",
 }: Props) {
   const [text, setText] = useState("");
   const [whisperMode, setWhisperMode] = useState(false);
+  const [viewOnce, setViewOnce] = useState(false);
   const [media, setMedia] = useState<SelectedChatMedia | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -392,9 +397,12 @@ export default function ChatInput({
     setError(null);
     const outgoing =
       whisperMode && text.trim() ? `[whisper]${text.trim()}` : text;
-    await onSend(outgoing, media);
+    const isMediaViewOnce =
+      Boolean(media && (media.type === "image" || media.type === "video") && (viewOnce || whisperMode));
+    await onSend(outgoing, media, { viewOnce: isMediaViewOnce });
     setText("");
     setWhisperMode(false);
+    setViewOnce(false);
     setMedia(null);
   }
 
@@ -500,14 +508,36 @@ export default function ChatInput({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setMedia(null)}
-              className="text-white/65 hover:text-white cursor-pointer shrink-0 p-1"
-              aria-label="Remove attachment"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {allowWhisper && (media.type === "image" || media.type === "video") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateSelection();
+                    setViewOnce((v) => !v);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer ${
+                    viewOnce
+                      ? "liquid-pill text-sky-100"
+                      : "bg-white/[0.06] border-white/12 text-white/65"
+                  }`}
+                >
+                  <EyeOff className="h-3 w-3" />
+                  <span>{viewOnce ? "View Once On" : "View Once"}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMedia(null);
+                  setViewOnce(false);
+                }}
+                className="text-white/65 hover:text-white cursor-pointer shrink-0 p-1"
+                aria-label="Remove attachment"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -612,7 +642,7 @@ export default function ChatInput({
               aria-label="Toggle whisper blur message"
               className={`cursor-pointer h-9 w-9 rounded-full border flex items-center justify-center active:scale-92 transition shrink-0 ${
                 whisperMode
-                  ? "bg-purple-500/35 border-purple-300/60 text-white shadow-sm shadow-purple-500/30"
+                  ? "liquid-pill text-sky-100"
                   : "bg-white/[0.06] hover:bg-white/15 border-white/10 text-white/65"
               }`}
             >
@@ -630,7 +660,7 @@ export default function ChatInput({
               }}
               title="VibeAI smart reply"
               aria-label="VibeAI smart reply"
-              className="cursor-pointer h-9 w-9 rounded-full bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/35 text-fuchsia-200 flex items-center justify-center active:scale-92 transition shrink-0 disabled:opacity-50"
+              className="cursor-pointer h-9 w-9 rounded-full liquid-pill text-sky-200 flex items-center justify-center active:scale-92 transition shrink-0 disabled:opacity-50"
             >
               <Sparkles
                 className={`h-4 w-4 ${aiLoading ? "animate-spin" : ""}`}

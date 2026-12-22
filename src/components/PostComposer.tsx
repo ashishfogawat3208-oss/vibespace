@@ -235,7 +235,7 @@ export default function PostComposer() {
             onChange={(e) => setText(e.target.value)}
             placeholder="What's on your mind right now?"
             rows={3}
-            className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 sm:p-5 text-sm sm:text-base resize-none placeholder:text-white/35 focus:border-purple-400/60 focus:bg-black/55 outline-none transition"
+            className="w-full bg-black/35 border border-white/12 rounded-2xl p-4 sm:p-5 text-sm sm:text-base resize-none placeholder:text-white/35 focus:border-sky-400/60 focus:bg-black/50 outline-none transition"
           />
           <span
             className={`absolute bottom-3 right-3.5 text-[11px] tabular-nums ${
@@ -301,7 +301,7 @@ export default function PostComposer() {
               visibility === "close_friends"
                 ? "bg-emerald-500/20 border-emerald-400/45 text-emerald-200"
                 : visibility === "followers"
-                ? "bg-purple-500/20 border-purple-400/45 text-purple-200"
+                ? "liquid-pill text-sky-100"
                 : "bg-white/5 border-white/10 text-white/65 hover:text-white"
             }`}
           >
@@ -372,7 +372,7 @@ export default function PostComposer() {
                   setAiBusy(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25 active:scale-95 transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold liquid-pill text-sky-100 hover:bg-white/14 active:scale-95 transition cursor-pointer disabled:opacity-50"
             >
               {aiBusy ? (
                 <>
@@ -396,7 +396,7 @@ export default function PostComposer() {
                 vibrateTap(8);
                 setMood(inferMoodFromText(text));
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-purple-400/30 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 active:scale-95 transition cursor-pointer disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-sky-400/30 bg-sky-500/12 text-sky-200 hover:bg-sky-500/22 active:scale-95 transition cursor-pointer disabled:opacity-45"
             >
               <Wand2 className="h-3.5 w-3.5" />
               <span>Auto Mood</span>
@@ -404,7 +404,7 @@ export default function PostComposer() {
           ) : (
             <a
               href={APK_DOWNLOAD_URL}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-white/10 bg-white/5 text-white/55 hover:text-purple-200 transition"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border border-white/10 bg-white/5 text-white/55 hover:text-sky-200 transition"
             >
               <Smartphone className="h-3.5 w-3.5" />
               <span>Close Friends & VibeAI in App</span>
@@ -425,7 +425,7 @@ export default function PostComposer() {
               htmlFor="composer-image"
               className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/10 px-4 py-2.5 text-xs sm:text-sm font-medium active:scale-95 transition"
             >
-              <Camera className="h-4 w-4 text-purple-300" />
+              <Camera className="h-4 w-4 text-sky-300" />
               <span>{image ? "Change Photo" : "Add Photo"}</span>
             </label>
 
@@ -448,7 +448,7 @@ export default function PostComposer() {
             type="button"
             disabled={uploading || (!text.trim() && !image)}
             onClick={handlePost}
-            className="bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 px-6 py-2.5 sm:py-3 rounded-full text-sm font-bold shadow-lg shadow-purple-500/25 transition cursor-pointer flex items-center gap-2"
+            className="liquid-accent-btn hover:opacity-95 active:scale-[0.97] disabled:opacity-45 px-6 py-2.5 sm:py-3 rounded-full text-sm font-bold transition cursor-pointer flex items-center gap-2"
           >
             {uploading ? (
               <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />

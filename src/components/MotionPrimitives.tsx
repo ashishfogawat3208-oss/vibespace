@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
-import type { ReactNode } from "react";
+import { initLiquidTheme } from "@/lib/liquidTheme";
 
 export const springSnappy = {
   type: "spring" as const,
@@ -13,6 +14,10 @@ export const springSnappy = {
 export const easeOutExpo = [0.16, 1, 0.3, 1] as const;
 
 export function MotionProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    initLiquidTheme();
+  }, []);
+
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
@@ -26,14 +31,14 @@ export function AmbientBackdrop() {
         className="absolute -top-36 -left-24 h-[28rem] w-[28rem] rounded-full opacity-55"
         style={{
           background:
-            "radial-gradient(circle, rgba(147,51,234,0.22) 0%, transparent 70%)",
+            "radial-gradient(circle, var(--vg-orb-1) 0%, transparent 70%)",
         }}
       />
       <div
         className="absolute -bottom-36 -right-24 h-[28rem] w-[28rem] rounded-full opacity-50"
         style={{
           background:
-            "radial-gradient(circle, rgba(219,39,119,0.18) 0%, transparent 70%)",
+            "radial-gradient(circle, var(--vg-orb-2) 0%, transparent 70%)",
         }}
       />
     </div>

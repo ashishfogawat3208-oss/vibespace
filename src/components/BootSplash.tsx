@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { APP_VERSION } from "@/lib/appVersion";
 import VibeLogo from "./VibeLogo";
 
 export default function BootSplash() {
-  const [visible, setVisible] = useState(false);
+  const [phase, setPhase] = useState<"hidden" | "show" | "fading">("hidden");
 
   useEffect(() => {
     try {
@@ -18,59 +17,53 @@ export default function BootSplash() {
       return;
     }
 
-    const showTimer = setTimeout(() => setVisible(true), 0);
-    const hideTimer = setTimeout(() => setVisible(false), 780);
+    const startTimer = setTimeout(() => setPhase("show"), 0);
+    const fadeTimer = setTimeout(() => setPhase("fading"), 340);
+    const unmountTimer = setTimeout(() => setPhase("hidden"), 560);
 
     return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
+      clearTimeout(startTimer);
+      clearTimeout(fadeTimer);
+      clearTimeout(unmountTimer);
     };
   }, []);
 
+  if (phase === "hidden") return null;
+
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.04 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[200] bg-[#050508] flex flex-col items-center justify-between py-12 px-6 select-none pointer-events-none"
-        >
-          <div />
+    <div
+      style={{
+        opacity: phase === "fading" ? 0 : 1,
+        transform: phase === "fading" ? "scale(1.02)" : "scale(1)",
+        transition: "opacity 210ms cubic-bezier(0.16, 1, 0.3, 1), transform 210ms cubic-bezier(0.16, 1, 0.3, 1)",
+      }}
+      className="fixed inset-0 z-[200] bg-[#06080f] flex flex-col items-center justify-between py-12 px-6 select-none pointer-events-none will-change-transform"
+    >
+      <div />
 
-          {/* Centered Instagram-style Icon Pop */}
-          <div className="relative flex flex-col items-center">
-            <motion.div
-              animate={{ scale: [0.95, 1.18, 0.98], opacity: [0.35, 0.65, 0.35] }}
-              transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -inset-5 rounded-full bg-gradient-to-tr from-purple-600/45 via-fuchsia-500/35 to-pink-500/40 blur-2xl"
-            />
-            <motion.div
-              initial={{ scale: 0.65, opacity: 0, rotate: -6 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 360, damping: 20, mass: 0.75 }}
-              className="relative"
-            >
-              <VibeLogo size={88} className="drop-shadow-2xl" />
-            </motion.div>
-          </div>
+      {/* GPU-composited radial aura (no expensive CSS blur filter on startup) */}
+      <div className="relative flex flex-col items-center">
+        <div
+          aria-hidden="true"
+          className="absolute -inset-12 rounded-full pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(56,189,248,0.24) 0%, rgba(99,102,241,0.12) 45%, transparent 72%)",
+          }}
+        />
+        <div className="relative">
+          <VibeLogo size={84} className="drop-shadow-2xl" />
+        </div>
+      </div>
 
-          {/* Minimal Bottom Brand Signature */}
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.14, duration: 0.3 }}
-            className="text-center pb-[env(safe-area-inset-bottom)]"
-          >
-            <div className="text-[11px] text-white/40 uppercase tracking-widest mb-0.5">
-              from
-            </div>
-            <div className="text-base font-black tracking-wide bg-gradient-to-r from-purple-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">
-              VibeSpace · v{APP_VERSION}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      <div className="text-center pb-[env(safe-area-inset-bottom)]">
+        <div className="text-[11px] text-white/40 uppercase tracking-widest mb-0.5">
+          from
+        </div>
+        <div className="text-base font-black tracking-wide bg-gradient-to-r from-sky-200 via-white to-indigo-300 bg-clip-text text-transparent">
+          VibeSpace · v{APP_VERSION}
+        </div>
+      </div>
+    </div>
   );
 }

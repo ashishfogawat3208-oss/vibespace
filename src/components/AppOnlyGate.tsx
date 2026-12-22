@@ -19,7 +19,7 @@ type Props = {
 export default function AppOnlyGate({
   children,
   featureName,
-  description = "This full v5.0 experience is unlocked exclusively in the VibeSpace Android App.",
+  description = "This full v5.1 Liquid Glass experience is unlocked exclusively in the VibeSpace Android App.",
   previewNode,
 }: Props) {
   const { isNative } = useAuth();
@@ -31,7 +31,7 @@ export default function AppOnlyGate({
   return (
     <div className="space-y-4">
       {previewNode && (
-        <div className="relative rounded-3xl border border-white/10 bg-white/[0.03] p-4 overflow-hidden">
+        <div className="relative rounded-3xl border border-white/12 bg-white/[0.03] p-4 overflow-hidden">
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
             <Eye className="h-3 w-3" />
             <span>Limited Web Preview</span>
@@ -40,12 +40,12 @@ export default function AppOnlyGate({
         </div>
       )}
 
-      <div className="glass-card rounded-3xl border border-purple-400/35 bg-gradient-to-br from-purple-500/15 via-black/40 to-pink-500/15 p-6 text-center space-y-3.5 shadow-xl">
-        <div className="mx-auto h-12 w-12 rounded-2xl bg-purple-500/20 border border-purple-400/35 flex items-center justify-center text-purple-200">
+      <div className="glass-card rounded-3xl p-6 text-center space-y-3.5 shadow-xl">
+        <div className="mx-auto h-12 w-12 rounded-2xl liquid-pill flex items-center justify-center text-sky-200">
           <Smartphone className="h-6 w-6" />
         </div>
         <div>
-          <span className="inline-block rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-purple-200 mb-1.5">
+          <span className="inline-block rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1.5">
             Android App Exclusive · {APP_VERSION_LABEL}
           </span>
           <h3 className="text-lg font-black text-white">{featureName}</h3>
@@ -56,7 +56,7 @@ export default function AppOnlyGate({
         <div className="pt-1 flex flex-wrap justify-center gap-2.5">
           <a
             href={APK_DOWNLOAD_URL}
-            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-purple-500/25 hover:opacity-95 active:scale-95 transition"
+            className="inline-flex items-center gap-2 rounded-2xl liquid-accent-btn px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:opacity-95 active:scale-95 transition"
           >
             <Download className="h-4 w-4" />
             <span>Download VibeSpace Android APK</span>

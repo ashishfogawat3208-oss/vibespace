@@ -15,7 +15,7 @@ export default function PostPage() {
       title="Sign in to open your feed"
       description="Guests only have limited read-only access to Explore. Sign in with Google to post and interact."
     >
-      <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
         <div className="max-w-2xl mx-auto">
           <Navbar />
 

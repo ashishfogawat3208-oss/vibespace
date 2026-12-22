@@ -103,15 +103,15 @@ export default function ExplorePage() {
     .slice(0, 4);
 
   return (
-    <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
       <div className="max-w-4xl mx-auto">
         <Navbar />
 
         <FadeIn>
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 border border-purple-400/25 px-3 py-1 text-xs font-semibold text-purple-200 mb-3">
-                <Flame className="h-3.5 w-3.5 text-pink-300" />
+              <div className="inline-flex items-center gap-1.5 rounded-full liquid-pill px-3 py-1 text-xs font-semibold text-sky-100 mb-3">
+                <Flame className="h-3.5 w-3.5 text-sky-300" />
                 <span>Live Community Pulse</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-1.5">

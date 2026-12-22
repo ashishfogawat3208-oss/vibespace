@@ -47,6 +47,8 @@ export type ChatMessage = {
   expires_at?: string | null;
   edited?: boolean;
   deleted?: boolean;
+  view_once?: boolean;
+  view_once_opened?: boolean;
   reply_to?: number | null;
   reply?: ReplyMessage | null;
   message_reactions?: MessageReaction[];
@@ -65,6 +67,7 @@ type Props = {
   onSwipeReply?: () => void;
   onDoubleTapHeart?: () => void;
   onLongPress?: (rect: DOMRect) => void;
+  onOpenViewOnce?: () => void;
 };
 
 const SWIPE_THRESHOLD = 40;
@@ -84,6 +87,7 @@ function ChatBubble({
   onSwipeReply,
   onDoubleTapHeart,
   onLongPress,
+  onOpenViewOnce,
 }: Props) {
   const activeTheme = theme || getChatTheme();
   const mediaSrc = message.media_url || message.image_url;
@@ -307,24 +311,68 @@ function ChatBubble({
           </button>
         )}
 
-        {mediaSrc && mediaKind === "image" && (
-          <img
-            src={mediaSrc}
-            alt="Chat photo"
-            loading="lazy"
-            decoding="async"
-            className="mb-2 w-full max-h-72 rounded-2xl object-cover border border-white/10"
-          />
-        )}
+        {message.view_once ? (
+          <div className="mb-2">
+            {isOwn ? (
+              <div className="rounded-2xl bg-black/30 border border-white/15 px-3.5 py-2.5 flex items-center gap-2 text-xs text-white/85">
+                <EyeOff className="h-4 w-4 text-sky-300 shrink-0" />
+                <span>
+                  {message.view_once_opened
+                    ? `View-once ${mediaKind === "video" ? "video" : "photo"} opened`
+                    : `View-once ${mediaKind === "video" ? "video" : "photo"} sent`}
+                </span>
+              </div>
+            ) : message.view_once_opened || !mediaSrc ? (
+              <div className="rounded-2xl bg-black/25 border border-white/10 px-3.5 py-2.5 flex items-center gap-2 text-xs text-white/55">
+                <EyeOff className="h-4 w-4 shrink-0" />
+                <span>Whisper media opened &amp; cleared</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  vibrateSelection();
+                  onOpenViewOnce?.();
+                }}
+                className="w-full rounded-2xl liquid-pill px-4 py-3 flex items-center gap-2.5 text-left active:scale-[0.98] transition cursor-pointer"
+              >
+                <span className="h-8 w-8 rounded-full liquid-accent-btn flex items-center justify-center shrink-0">
+                  <Eye className="h-4 w-4 text-white" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white">
+                    View-Once {mediaKind === "video" ? "Video" : "Photo"}
+                  </div>
+                  <div className="text-[10px] text-sky-200/80">
+                    Tap to view once · Auto-clears on close
+                  </div>
+                </div>
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {mediaSrc && mediaKind === "image" && (
+              <img
+                src={mediaSrc}
+                alt="Chat photo"
+                loading="lazy"
+                decoding="async"
+                className="mb-2 w-full max-h-72 rounded-2xl object-cover border border-white/10"
+              />
+            )}
 
-        {mediaSrc && mediaKind === "video" && (
-          <video
-            src={mediaSrc}
-            controls
-            playsInline
-            preload="metadata"
-            className="mb-2 w-full max-h-72 rounded-2xl border border-white/10 bg-black"
-          />
+            {mediaSrc && mediaKind === "video" && (
+              <video
+                src={mediaSrc}
+                controls
+                playsInline
+                preload="metadata"
+                className="mb-2 w-full max-h-72 rounded-2xl border border-white/10 bg-black"
+              />
+            )}
+          </>
         )}
 
         {mediaSrc && mediaKind === "audio" && (
@@ -374,7 +422,7 @@ function ChatBubble({
               }}
               className="text-left group/whisper cursor-pointer w-full"
             >
-              <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-purple-200/80 mb-1">
+              <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sky-200/85 mb-1">
                 {whisperRevealed ? (
                   <Eye className="h-3 w-3" />
                 ) : (
@@ -407,7 +455,7 @@ function ChatBubble({
             })}
             {message.edited ? " · edited" : ""}
           </span>
-          {isPinned && <Pin className="h-2.5 w-2.5 text-purple-300" />}
+          {isPinned && <Pin className="h-2.5 w-2.5 text-sky-300" />}
           {message.expires_at && <Clock className="h-2.5 w-2.5" />}
 
           {isOwn &&

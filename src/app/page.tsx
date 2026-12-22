@@ -130,7 +130,7 @@ export default function HomePage() {
   // Authenticated experience: direct native-feeling Home Feed with live profile avatar
   if (user) {
     return (
-      <main className="min-h-dvh px-3 sm:px-6 pt-2 sm:pt-5 pb-28 md:pb-14">
+      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
         <div className="max-w-2xl mx-auto">
           <Navbar />
 
@@ -153,12 +153,12 @@ export default function HomePage() {
     return (
       <main className="min-h-dvh flex flex-col justify-between px-5 pt-10 pb-8 max-w-md mx-auto">
         <FadeIn className="flex flex-col items-center text-center pt-4">
-          <VibeLogo size={76} className="mb-4 shadow-2xl shadow-purple-500/30" />
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/10 px-3 py-1 text-[11px] font-semibold text-purple-200 mb-3">
+          <VibeLogo size={76} className="mb-4 shadow-2xl shadow-sky-500/20" />
+          <div className="inline-flex items-center gap-1.5 rounded-full liquid-pill px-3 py-1 text-[11px] font-semibold text-sky-100 mb-3">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             <span>VibeSpace {APP_VERSION_LABEL}</span>
           </div>
-          <h1 className="text-4xl font-black tracking-tight bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent mb-2">
+          <h1 className="text-4xl font-black tracking-tight bg-gradient-to-r from-white via-sky-100 to-indigo-200 bg-clip-text text-transparent mb-2">
             VibeSpace
           </h1>
           <p className="text-sm text-white/60 max-w-xs">
@@ -235,7 +235,7 @@ export default function HomePage() {
           <Link
             href="/explore"
             onClick={() => vibrateTap(8)}
-            className="flex items-center justify-center gap-2 w-full text-center glass-card py-3.5 rounded-2xl font-semibold text-sm text-purple-200 active:scale-[0.98] transition"
+            className="flex items-center justify-center gap-2 w-full text-center glass-card py-3.5 rounded-2xl font-semibold text-sm text-sky-200 active:scale-[0.98] transition"
           >
             <Compass className="h-4 w-4" />
             <span>Preview Trending Vibes (Read-Only)</span>
@@ -249,13 +249,13 @@ export default function HomePage() {
     <main className="min-h-dvh flex flex-col justify-center px-4 sm:px-6 py-12 sm:py-16">
       <div className="max-w-5xl mx-auto w-full text-center">
         <FadeIn>
-          <div className="inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-1.5 text-xs sm:text-sm font-medium text-purple-200 mb-6">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 rounded-full liquid-pill px-4 py-1.5 text-xs sm:text-sm font-medium text-sky-100 mb-6">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
             <span>Your mood-driven social universe · {APP_VERSION_LABEL}</span>
           </div>
 
           <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight mb-5 leading-[1.03] flex items-center justify-center gap-3">
-            <span className="bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-white via-sky-100 to-indigo-200 bg-clip-text text-transparent">
               VibeSpace
             </span>
           </h1>
@@ -341,14 +341,14 @@ export default function HomePage() {
 
             <Link
               href="/explore"
-              className="w-full sm:w-auto glass-card hover:bg-white/10 px-7 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
+              className="w-full sm:w-auto glass-card hover:bg-white/10 px-7 py-3.5 rounded-2xl font-semibold text-base text-sky-200 transition"
             >
               Explore Preview (Read-Only) →
             </Link>
 
             <a
               href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-purple-400/30 bg-purple-500/15 hover:bg-purple-500/25 px-6 py-3.5 rounded-2xl font-semibold text-base text-purple-200 transition"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 liquid-pill hover:bg-white/12 px-6 py-3.5 rounded-2xl font-semibold text-base text-sky-100 transition"
             >
               <Download className="h-4 w-4" />
               <span>Download Android APK (v{APP_VERSION})</span>
@@ -360,7 +360,7 @@ export default function HomePage() {
           {highlights.map((item) => (
             <StaggerItem key={item.title}>
               <div className="glass-card glass-card-hover rounded-3xl p-6 h-full">
-                <div className="h-11 w-11 rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-200 mb-4">
+                <div className="h-11 w-11 rounded-2xl liquid-pill flex items-center justify-center text-sky-200 mb-4">
                   <item.Icon className="h-5 w-5" />
                 </div>
                 <h3 className="font-bold text-base sm:text-lg mb-1.5">

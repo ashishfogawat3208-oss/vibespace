@@ -36,13 +36,13 @@ export default function AuthGate({
   const [authError, setAuthError] = useState<string | null>(null);
 
   const renderIcon = () => {
-    if (icon === "💬") return <MessageCircle className="h-7 w-7 text-purple-200" />;
-    if (icon === "🔖") return <Bookmark className="h-7 w-7 text-purple-200" />;
-    if (icon === "🔎") return <Search className="h-7 w-7 text-purple-200" />;
-    if (icon === "🔔") return <Bell className="h-7 w-7 text-purple-200" />;
-    if (icon === "👥") return <Users className="h-7 w-7 text-purple-200" />;
-    if (icon === "✨") return <Sparkles className="h-7 w-7 text-purple-200" />;
-    return <Lock className="h-7 w-7 text-purple-200" />;
+    if (icon === "💬") return <MessageCircle className="h-7 w-7 text-sky-200" />;
+    if (icon === "🔖") return <Bookmark className="h-7 w-7 text-sky-200" />;
+    if (icon === "🔎") return <Search className="h-7 w-7 text-sky-200" />;
+    if (icon === "🔔") return <Bell className="h-7 w-7 text-sky-200" />;
+    if (icon === "👥") return <Users className="h-7 w-7 text-sky-200" />;
+    if (icon === "✨") return <Sparkles className="h-7 w-7 text-sky-200" />;
+    return <Lock className="h-7 w-7 text-sky-200" />;
   };
 
   const signInWithGoogle = async () => {
@@ -58,11 +58,11 @@ export default function AuthGate({
 
   if (!authReady) {
     return (
-      <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
         <div className="max-w-3xl mx-auto">
           <Navbar />
           <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center gap-4">
-            <div className="h-9 w-9 rounded-full border-2 border-purple-400/30 border-t-purple-400 animate-spin" />
+            <div className="h-9 w-9 rounded-full border-2 border-sky-400/30 border-t-sky-400 animate-spin" />
             <p className="text-sm text-white/55">Loading VibeSpace...</p>
           </div>
         </div>
@@ -72,13 +72,13 @@ export default function AuthGate({
 
   if (!user) {
     return (
-      <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
         <div className="max-w-2xl mx-auto">
           <Navbar />
 
           <FadeIn>
-            <div className="glass-card rounded-3xl p-7 sm:p-10 text-center space-y-5 shadow-2xl shadow-purple-950/30">
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center">
+            <div className="glass-card rounded-3xl p-7 sm:p-10 text-center space-y-5 shadow-2xl shadow-black/50">
+              <div className="mx-auto h-16 w-16 rounded-2xl liquid-pill flex items-center justify-center">
                 {renderIcon()}
               </div>
 

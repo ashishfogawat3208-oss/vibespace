@@ -12,6 +12,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import LiquidGlassPicker from "@/components/LiquidGlassPicker";
 import { vibrateTap } from "@/lib/haptics";
 import { MOOD_OPTIONS } from "@/lib/moods";
 import { supabase } from "@/lib/supabase";
@@ -272,6 +273,8 @@ export default function VibeAiAndCardsPanel() {
 
   return (
     <div className="space-y-6">
+      <LiquidGlassPicker />
+
       {statusMsg && (
         <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-200">
           {statusMsg}
@@ -279,10 +282,10 @@ export default function VibeAiAndCardsPanel() {
       )}
 
       {/* Feature #2: VibeAI Assistant */}
-      <div className="glass-card rounded-3xl p-5 space-y-4 border border-purple-400/25">
+      <div className="glass-card rounded-3xl p-5 space-y-4">
         <div>
           <h2 className="text-lg font-black flex items-center gap-2">
-            <Bot className="h-5 w-5 text-purple-300" />
+            <Bot className="h-5 w-5 text-sky-300" />
             <span>VibeAI Studio</span>
           </h2>
           <p className="text-xs text-white/55 mt-0.5">
@@ -305,7 +308,7 @@ export default function VibeAiAndCardsPanel() {
               onClick={() => setTask(t.id)}
               className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 task === t.id
-                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
+                  ? "liquid-accent-btn text-white"
                   : "text-white/60 hover:text-white"
               }`}
             >

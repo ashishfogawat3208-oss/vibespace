@@ -109,7 +109,7 @@ export default function LoginPage() {
           <div className="space-y-3">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
               Feel seen.{" "}
-              <span className="bg-gradient-to-r from-purple-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-sky-300 via-indigo-300 to-cyan-200 bg-clip-text text-transparent">
                 Share real vibes.
               </span>
             </h1>
@@ -139,11 +139,11 @@ export default function LoginPage() {
 
         {/* Right: Auth Card */}
         <FadeIn delay={0.1}>
-          <div className="glass-card rounded-3xl p-6 sm:p-10 shadow-2xl shadow-purple-950/30 relative overflow-hidden">
-            <div className="absolute -top-20 -right-20 h-44 w-44 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
+          <div className="glass-card rounded-3xl p-6 sm:p-10 shadow-2xl shadow-black/50 relative overflow-hidden">
+            <div className="absolute -top-20 -right-20 h-44 w-44 rounded-full bg-sky-500/15 pointer-events-none" />
 
             <div className="flex items-center gap-3 mb-6">
-              <VibeLogo size={44} className="rounded-2xl shadow-lg shadow-purple-500/25 shrink-0" />
+              <VibeLogo size={44} className="rounded-2xl shadow-lg shadow-sky-500/20 shrink-0" />
               <div>
                 <h2 className="text-2xl font-black">Welcome back</h2>
                 <p className="text-sm text-white/55">
@@ -205,14 +205,14 @@ export default function LoginPage() {
               href="/explore"
               className="w-full flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
             >
-              <Compass className="h-4 w-4 text-purple-300" />
+              <Compass className="h-4 w-4 text-sky-300" />
               <span>Explore Trending (Limited Read-Only)</span>
             </Link>
 
             {!isNative && (
               <a
                 href="https://github.com/ashishfogawat3208-oss/vibespace/releases/download/android-latest/VibeSpace.apk"
-                className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 py-3 text-sm font-semibold text-purple-200 hover:bg-purple-500/20 transition"
+                className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl liquid-pill px-4 py-3 text-sm font-semibold text-sky-100 hover:bg-white/12 transition"
               >
                 <Download className="h-4 w-4" />
                 <span>Download Android App v{APP_VERSION} (.apk)</span>

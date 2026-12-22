@@ -1,9 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ImagePlus, Sparkles, Type, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Globe,
+  HeartHandshake,
+  ImagePlus,
+  Plus,
+  SendHorizontal,
+  Sparkles,
+  Trash2,
+  Type,
+  X,
+} from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import { springSnappy } from "@/components/MotionPrimitives";
@@ -35,24 +49,24 @@ type StoryGroup = {
 
 const BG_THEMES = [
   {
-    id: "from-purple-600 via-fuchsia-600 to-pink-500",
-    label: "Vibe",
+    id: "from-slate-900 via-indigo-950 to-sky-900",
+    label: "Cobalt",
   },
   {
-    id: "from-indigo-600 via-blue-600 to-cyan-500",
-    label: "Ocean",
+    id: "from-cyan-700 via-sky-700 to-indigo-800",
+    label: "Glacier",
   },
   {
-    id: "from-amber-500 via-orange-600 to-rose-600",
-    label: "Sunset",
+    id: "from-emerald-700 via-teal-800 to-slate-900",
+    label: "Aurora",
   },
   {
-    id: "from-emerald-600 via-teal-600 to-cyan-600",
-    label: "Mint",
+    id: "from-amber-600 via-orange-700 to-slate-900",
+    label: "Solar",
   },
   {
-    id: "from-zinc-800 via-purple-950 to-black",
-    label: "Midnight",
+    id: "from-zinc-800 via-slate-900 to-black",
+    label: "Obsidian",
   },
 ];
 
@@ -67,6 +81,7 @@ export default function StoriesBar() {
   const { user, profile, isNative } = useAuth();
   const userId = user?.id || "";
 
+  const [mounted, setMounted] = useState(false);
   const [groups, setGroups] = useState<StoryGroup[]>([]);
   const [viewerCounts, setViewerCounts] = useState<Map<number, number>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -91,6 +106,10 @@ export default function StoriesBar() {
   const [replySent, setReplySent] = useState(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const loadStories = useCallback(async () => {
     if (!userId) {
@@ -217,6 +236,22 @@ export default function StoriesBar() {
     activeGroupIndex !== null ? groups[activeGroupIndex] || null : null;
   const activeStory = activeGroup?.stories[activeSlideIndex] || null;
 
+  // Lock background page scroll cleanly while Story Studio or Story Viewer is open
+  useEffect(() => {
+    const isOverlayOpen = createOpen || Boolean(activeGroup && activeStory);
+    if (!isOverlayOpen) return;
+
+    const prevDocOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.documentElement.style.overflow = prevDocOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [activeGroup, activeStory, createOpen]);
+
   // Record view when viewing someone else's story
   useEffect(() => {
     if (!activeStory || !userId || activeStory.user_id === userId) return;
@@ -252,6 +287,23 @@ export default function StoriesBar() {
       setActiveSlideIndex(Math.max(0, (prevGroup?.stories.length || 1) - 1));
     }
   }, [activeGroupIndex, activeSlideIndex, groups]);
+
+  // Escape & arrow navigation for Website / desktop
+  useEffect(() => {
+    if (!createOpen && !activeStory) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCreateOpen(false);
+        setActiveGroupIndex(null);
+      } else if (activeStory && e.key === "ArrowRight") {
+        goNextSlide();
+      } else if (activeStory && e.key === "ArrowLeft") {
+        goPrevSlide();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeStory, createOpen, goNextSlide, goPrevSlide]);
 
   // Auto-advance text/image stories every 5s
   useEffect(() => {
@@ -405,99 +457,9 @@ export default function StoriesBar() {
 
   if (!userId) return null;
 
-  return (
+  const portalContent = (
     <>
-      <div className="glass-card rounded-3xl px-3.5 py-3 mb-5">
-        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar">
-          {/* Your Story / Add Story */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap(8);
-                  if (myGroupIndex >= 0) {
-                    setActiveGroupIndex(myGroupIndex);
-                    setActiveSlideIndex(0);
-                  } else {
-                    setCreateOpen(true);
-                  }
-                }}
-                className={`p-[2.5px] rounded-full cursor-pointer active:scale-95 transition ${
-                  myGroupIndex >= 0
-                    ? "bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600"
-                    : "bg-white/15"
-                }`}
-              >
-                <div className="rounded-full p-[2px] bg-[#090912]">
-                  <Avatar src={myAvatar} name={myName} size="lg" />
-                </div>
-              </button>
-
-              <button
-                type="button"
-                aria-label="Add story"
-                onClick={() => {
-                  vibrateTap(8);
-                  setCreateOpen(true);
-                }}
-                className="absolute -bottom-0.5 -right-0.5 h-6 w-6 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 border-2 border-[#090912] flex items-center justify-center text-xs font-black text-white shadow-lg cursor-pointer active:scale-90 transition"
-              >
-                +
-              </button>
-            </div>
-            <span className="text-[11px] text-white/75 font-medium max-w-[64px] truncate">
-              {myGroupIndex >= 0 ? "Your Story" : "Add Story"}
-            </span>
-          </div>
-
-          {loading ? (
-            [1, 2, 3].map((i) => (
-              <div key={i} className="flex flex-col items-center gap-1.5 shrink-0 animate-pulse">
-                <div className="h-[62px] w-[62px] rounded-full bg-white/10" />
-                <div className="h-2.5 w-11 rounded bg-white/10" />
-              </div>
-            ))
-          ) : (
-            groups
-              .filter((g) => g.userId !== userId)
-              .map((g) => {
-                const groupIndex = groups.findIndex((item) => item.userId === g.userId);
-                return (
-                  <button
-                    key={g.userId}
-                    type="button"
-                    onClick={() => {
-                      vibrateTap(8);
-                      setActiveGroupIndex(groupIndex);
-                      setActiveSlideIndex(0);
-                    }}
-                    className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
-                  >
-                    <div
-                      className={`p-[2.5px] rounded-full ${
-                        g.hasUnseen
-                          ? g.hasCloseFriends
-                            ? "bg-gradient-to-tr from-emerald-400 via-teal-400 to-green-500"
-                            : "bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600"
-                          : "bg-white/20"
-                      }`}
-                    >
-                      <div className="rounded-full p-[2px] bg-[#090912]">
-                        <Avatar src={g.avatar} name={g.username} size="lg" />
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-white/80 font-medium max-w-[66px] truncate">
-                      {g.username}
-                    </span>
-                  </button>
-                );
-              })
-          )}
-        </div>
-      </div>
-
-      {/* Add Story Modal */}
+      {/* Full-Screen Add Story Creator Modal */}
       <AnimatePresence>
         {createOpen && (
           <motion.div
@@ -505,160 +467,179 @@ export default function StoriesBar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setCreateOpen(false)}
-            className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-[9999] bg-[#04070e]/95 backdrop-blur-2xl flex items-center justify-center p-0 sm:p-5 overflow-hidden"
           >
             <motion.div
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 24, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
+              exit={{ y: 24, opacity: 0 }}
               transition={springSnappy}
               onClick={(e) => e.stopPropagation()}
-              className="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full overflow-hidden border border-white/15 shadow-2xl"
+              className="liquid-glass w-full h-full sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-[32px] overflow-y-auto flex flex-col justify-between border-0 sm:border sm:border-white/15 shadow-2xl"
             >
-              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-                <h2 className="text-lg font-black flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-purple-300" />
-                  <span>Share a 24h Story</span>
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                  aria-label="Close"
-                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-1">
+              <div>
+                <div className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4 border-b border-white/10 flex items-center justify-between">
+                  <h2 className="text-lg font-black flex items-center gap-2 text-white">
+                    <Sparkles className="h-5 w-5 text-sky-300" />
+                    <span>Share a 24h Story</span>
+                  </h2>
                   <button
                     type="button"
-                    onClick={() => {
-                      vibrateTap(6);
-                      setMode("text");
-                      setMediaFile(null);
-                    }}
-                    className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      mode === "text"
-                        ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
-                        : "text-white/60"
-                    }`}
+                    onClick={() => setCreateOpen(false)}
+                    aria-label="Close"
+                    className="h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white cursor-pointer"
                   >
-                    <Type className="h-3.5 w-3.5" />
-                    <span>Status Text</span>
+                    <X className="h-4 w-4" />
                   </button>
-                  <label className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-center transition cursor-pointer bg-white/5 hover:bg-white/10 text-white/85">
-                    <ImagePlus className="h-3.5 w-3.5 text-purple-300" />
-                    <span>Photo / Video</span>
-                    <input
-                      type="file"
-                      accept="image/*,video/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        handlePickMedia(e.target.files?.[0] || null);
-                        e.currentTarget.value = "";
-                      }}
-                    />
-                  </label>
                 </div>
 
-                {mode === "text" ? (
-                  <>
-                    <div
-                      className={`rounded-3xl bg-gradient-to-br ${bgStyle} p-6 min-h-[190px] flex items-center justify-center shadow-inner`}
-                    >
-                      <textarea
-                        value={caption}
-                        onChange={(e) => setCaption(e.target.value)}
-                        maxLength={220}
-                        placeholder="Type what's on your mind for the next 24h..."
-                        rows={4}
-                        className="w-full bg-transparent text-center text-lg sm:text-xl font-bold text-white placeholder:text-white/60 resize-none outline-none"
-                      />
-                    </div>
-                    <div className="flex items-center justify-center gap-2">
-                      {BG_THEMES.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setBgStyle(t.id)}
-                          aria-label={t.label}
-                          className={`h-7 w-7 rounded-full bg-gradient-to-br ${t.id} border-2 cursor-pointer transition ${
-                            bgStyle === t.id
-                              ? "border-white scale-110"
-                              : "border-transparent opacity-70"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="space-y-3">
-                    {mediaPreview && mediaKind === "image" && (
-                      <img
-                        src={mediaPreview}
-                        alt="Story preview"
-                        className="w-full max-h-64 rounded-2xl object-cover border border-white/10"
-                      />
-                    )}
-                    {mediaPreview && mediaKind === "video" && (
-                      <video
-                        src={mediaPreview}
-                        controls
-                        playsInline
-                        className="w-full max-h-64 rounded-2xl bg-black border border-white/10"
-                      />
-                    )}
-                    <input
-                      value={caption}
-                      onChange={(e) => setCaption(e.target.value)}
-                      maxLength={140}
-                      placeholder="Add a caption (optional)..."
-                      className="w-full rounded-xl bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm outline-none focus:border-purple-400/60"
-                    />
-                  </div>
-                )}
-
-                {isNative && (
-                  <div className="flex items-center justify-between rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2">
-                    <span className="text-xs font-semibold text-white/80">
-                      Audience
-                    </span>
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/[0.06] border border-white/10 p-1">
                     <button
                       type="button"
                       onClick={() => {
                         vibrateTap(6);
-                        setStoryVisibility((v) =>
-                          v === "public" ? "close_friends" : "public"
-                        );
+                        setMode("text");
+                        setMediaFile(null);
                       }}
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer transition ${
-                        storyVisibility === "close_friends"
-                          ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
-                          : "bg-white/10 border-white/15 text-white/80"
+                      className={`inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        mode === "text"
+                          ? "liquid-accent-btn text-white"
+                          : "text-white/65 hover:text-white"
                       }`}
                     >
-                      {storyVisibility === "close_friends"
-                        ? "💚 Close Friends"
-                        : "🌍 Everyone"}
+                      <Type className="h-3.5 w-3.5" />
+                      <span>Status Text</span>
                     </button>
+                    <label
+                      className={`inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold text-center transition cursor-pointer ${
+                        mode === "media"
+                          ? "liquid-accent-btn text-white"
+                          : "bg-white/[0.05] hover:bg-white/10 text-white/85"
+                      }`}
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      <span>Photo / Video</span>
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          handlePickMedia(e.target.files?.[0] || null);
+                          e.currentTarget.value = "";
+                        }}
+                      />
+                    </label>
                   </div>
-                )}
 
-                {createError && (
-                  <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
-                    {createError}
-                  </div>
-                )}
+                  {mode === "text" ? (
+                    <>
+                      <div
+                        className={`rounded-3xl bg-gradient-to-br ${bgStyle} border border-white/15 p-6 min-h-[240px] sm:min-h-[210px] flex items-center justify-center shadow-inner`}
+                      >
+                        <textarea
+                          value={caption}
+                          onChange={(e) => setCaption(e.target.value)}
+                          maxLength={220}
+                          placeholder="Type what's on your mind for the next 24h..."
+                          rows={4}
+                          className="w-full bg-transparent text-center text-lg sm:text-xl font-bold text-white placeholder:text-white/60 resize-none outline-none"
+                        />
+                      </div>
+                      <div className="flex items-center justify-center gap-2.5">
+                        {BG_THEMES.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setBgStyle(t.id)}
+                            aria-label={t.label}
+                            className={`h-8 w-8 rounded-full bg-gradient-to-br ${t.id} border-2 cursor-pointer transition ${
+                              bgStyle === t.id
+                                ? "border-sky-300 scale-110 shadow-lg shadow-sky-500/25"
+                                : "border-white/15 opacity-75"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      {mediaPreview && mediaKind === "image" && (
+                        <img
+                          src={mediaPreview}
+                          alt="Story preview"
+                          className="w-full max-h-[45dvh] rounded-2xl object-cover border border-white/15"
+                        />
+                      )}
+                      {mediaPreview && mediaKind === "video" && (
+                        <video
+                          src={mediaPreview}
+                          controls
+                          playsInline
+                          className="w-full max-h-[45dvh] rounded-2xl bg-black border border-white/15"
+                        />
+                      )}
+                      <input
+                        value={caption}
+                        onChange={(e) => setCaption(e.target.value)}
+                        maxLength={140}
+                        placeholder="Add a caption (optional)..."
+                        className="w-full rounded-xl bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm outline-none focus:border-sky-400/60"
+                      />
+                    </div>
+                  )}
 
+                  {isNative && (
+                    <div className="flex items-center justify-between rounded-2xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5">
+                      <span className="text-xs font-semibold text-white/80">
+                        Audience
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap(6);
+                          setStoryVisibility((v) =>
+                            v === "public" ? "close_friends" : "public"
+                          );
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer transition ${
+                          storyVisibility === "close_friends"
+                            ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
+                            : "liquid-pill text-white/90"
+                        }`}
+                      >
+                        {storyVisibility === "close_friends" ? (
+                          <>
+                            <HeartHandshake className="h-3.5 w-3.5" />
+                            <span>Close Friends</span>
+                          </>
+                        ) : (
+                          <>
+                            <Globe className="h-3.5 w-3.5" />
+                            <span>Everyone</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  {createError && (
+                    <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                      {createError}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] border-t border-white/10">
                 <button
                   type="button"
                   disabled={publishing}
                   onClick={publishStory}
-                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500 py-3 rounded-2xl font-bold text-sm shadow-lg active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
+                  className="w-full liquid-accent-btn py-3.5 rounded-2xl font-bold text-sm inline-flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
                 >
-                  {publishing ? "Posting Story..." : "Share to Your Story ✨"}
+                  <Sparkles className="h-4 w-4" />
+                  <span>{publishing ? "Posting Story..." : "Share to Your Story"}</span>
                 </button>
               </div>
             </motion.div>
@@ -666,27 +647,45 @@ export default function StoriesBar() {
         )}
       </AnimatePresence>
 
-      {/* Full-Screen Story Viewer */}
+      {/* Full-Screen Story Viewer (Mobile/APK + Website Desktop Theater) */}
       <AnimatePresence>
         {activeGroup && activeStory && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[90] bg-black flex flex-col items-center justify-center p-0 sm:p-4"
+            onClick={() => {
+              setActiveGroupIndex(null);
+              loadStories();
+            }}
+            className="fixed inset-0 z-[9999] bg-[#03050a]/96 backdrop-blur-2xl flex items-center justify-center p-0 sm:p-6 overflow-hidden"
           >
+            {/* Desktop Previous Group / Slide button */}
+            <button
+              type="button"
+              aria-label="Previous story"
+              onClick={(e) => {
+                e.stopPropagation();
+                goPrevSlide();
+              }}
+              className="hidden sm:flex mr-4 h-11 w-11 rounded-full liquid-glass items-center justify-center text-white/85 hover:text-white active:scale-95 transition cursor-pointer shrink-0"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+
             <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
+              initial={{ scale: 0.97, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
+              exit={{ scale: 0.97, opacity: 0 }}
               transition={springSnappy}
+              onClick={(e) => e.stopPropagation()}
               onPointerDown={() => setPaused(true)}
               onPointerUp={() => setPaused(false)}
               onPointerCancel={() => setPaused(false)}
-              className="relative w-full h-full sm:h-[88dvh] sm:max-w-md sm:rounded-3xl overflow-hidden bg-[#0b0b14] flex flex-col justify-between select-none"
+              className="relative w-full h-full sm:h-[90dvh] sm:max-w-[440px] sm:rounded-[32px] overflow-hidden bg-[#060913] sm:border sm:border-white/15 shadow-2xl flex flex-col justify-between select-none"
             >
-              {/* Progress Bars */}
-              <div className="relative z-20 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] space-y-3 bg-gradient-to-b from-black/75 via-black/35 to-transparent pb-4">
+              {/* Progress Bars + Header */}
+              <div className="relative z-20 px-3.5 pt-[calc(env(safe-area-inset-top)+0.75rem)] space-y-3 bg-gradient-to-b from-black/80 via-black/40 to-transparent pb-4">
                 <div className="flex gap-1.5">
                   {activeGroup.stories.map((st, idx) => (
                     <div
@@ -694,7 +693,7 @@ export default function StoriesBar() {
                       className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden"
                     >
                       <div
-                        className={`h-full bg-white rounded-full transition-all ${
+                        className={`h-full bg-sky-300 rounded-full transition-all ${
                           idx < activeSlideIndex
                             ? "w-full"
                             : idx === activeSlideIndex
@@ -731,7 +730,7 @@ export default function StoriesBar() {
                           ? "Your Story"
                           : activeGroup.username}
                       </div>
-                      <div className="text-[11px] text-white/60">
+                      <div className="text-[11px] text-white/65">
                         {formatStoryAgo(activeStory.created_at)} ago
                       </div>
                     </div>
@@ -740,8 +739,9 @@ export default function StoriesBar() {
                   <div className="flex items-center gap-2">
                     {activeStory.user_id === userId && (
                       <>
-                        <span className="rounded-full bg-black/50 border border-white/15 px-2.5 py-1 text-[11px] text-white/80">
-                          👁 {viewerCounts.get(activeStory.id) || 0}
+                        <span className="inline-flex items-center gap-1 rounded-full bg-black/55 border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-white/85">
+                          <Eye className="h-3 w-3 text-sky-300" />
+                          <span>{viewerCounts.get(activeStory.id) || 0}</span>
                         </span>
                         <button
                           type="button"
@@ -749,10 +749,10 @@ export default function StoriesBar() {
                             e.stopPropagation();
                             deleteActiveStory();
                           }}
-                          className="h-8 w-8 rounded-full bg-red-500/25 text-red-200 text-xs flex items-center justify-center cursor-pointer"
+                          className="h-8 w-8 rounded-full bg-red-500/25 border border-red-400/35 text-red-200 flex items-center justify-center cursor-pointer"
                           aria-label="Delete story"
                         >
-                          🗑️
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </>
                     )}
@@ -763,10 +763,10 @@ export default function StoriesBar() {
                         setActiveGroupIndex(null);
                         loadStories();
                       }}
-                      className="h-8 w-8 rounded-full bg-white/15 text-white text-sm flex items-center justify-center cursor-pointer"
+                      className="h-8 w-8 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center cursor-pointer"
                       aria-label="Close story"
                     >
-                      ✕
+                      <X className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -802,13 +802,13 @@ export default function StoriesBar() {
                   type="button"
                   aria-label="Previous story"
                   onClick={goPrevSlide}
-                  className="absolute inset-y-16 left-0 w-1/3 z-10 cursor-pointer"
+                  className="absolute inset-y-20 left-0 w-1/3 z-10 cursor-pointer"
                 />
                 <button
                   type="button"
                   aria-label="Next story"
                   onClick={goNextSlide}
-                  className="absolute inset-y-16 right-0 w-2/3 z-10 cursor-pointer"
+                  className="absolute inset-y-20 right-0 w-2/3 z-10 cursor-pointer"
                 />
               </div>
 
@@ -835,25 +835,137 @@ export default function StoriesBar() {
                       }}
                       placeholder={
                         replySent
-                          ? "✓ Reply sent to DMs!"
+                          ? "Reply sent to DMs!"
                           : `Reply to ${activeGroup.username}...`
                       }
-                      className="flex-1 rounded-full bg-black/55 border border-white/25 px-4 py-2.5 text-sm text-white placeholder:text-white/60 outline-none"
+                      className="flex-1 rounded-full bg-black/55 border border-white/25 px-4 py-2.5 text-sm text-white placeholder:text-white/60 outline-none focus:border-sky-400/60"
                     />
                     <button
                       type="button"
                       onClick={sendStoryReply}
-                      className="rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2.5 text-xs font-bold text-white active:scale-95 transition cursor-pointer"
+                      aria-label="Send story reply"
+                      className="h-10 w-10 rounded-full liquid-accent-btn flex items-center justify-center text-white active:scale-95 transition cursor-pointer shrink-0"
                     >
-                      Send
+                      <SendHorizontal className="h-4 w-4" />
                     </button>
                   </div>
                 )}
               </div>
             </motion.div>
+
+            {/* Desktop Next Group / Slide button */}
+            <button
+              type="button"
+              aria-label="Next story"
+              onClick={(e) => {
+                e.stopPropagation();
+                goNextSlide();
+              }}
+              className="hidden sm:flex ml-4 h-11 w-11 rounded-full liquid-glass items-center justify-center text-white/85 hover:text-white active:scale-95 transition cursor-pointer shrink-0"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
+    </>
+  );
+
+  return (
+    <>
+      <div className="glass-card rounded-3xl px-3.5 py-3 mb-5">
+        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar">
+          {/* Your Story / Add Story */}
+          <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap(8);
+                  if (myGroupIndex >= 0) {
+                    setActiveGroupIndex(myGroupIndex);
+                    setActiveSlideIndex(0);
+                  } else {
+                    setCreateOpen(true);
+                  }
+                }}
+                className={`p-[2.5px] rounded-full cursor-pointer active:scale-95 transition ${
+                  myGroupIndex >= 0
+                    ? "bg-gradient-to-tr from-sky-400 via-indigo-400 to-cyan-300"
+                    : "bg-white/15"
+                }`}
+              >
+                <div className="rounded-full p-[2px] bg-[#070a13]">
+                  <Avatar src={myAvatar} name={myName} size="lg" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                aria-label="Add story"
+                onClick={() => {
+                  vibrateTap(8);
+                  setCreateOpen(true);
+                }}
+                className="absolute -bottom-0.5 -right-0.5 h-6 w-6 rounded-full liquid-accent-btn border-2 border-[#070a13] flex items-center justify-center text-white cursor-pointer active:scale-90 transition"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.75} />
+              </button>
+            </div>
+            <span className="text-[11px] text-white/75 font-medium max-w-[64px] truncate">
+              {myGroupIndex >= 0 ? "Your Story" : "Add Story"}
+            </span>
+          </div>
+
+          {loading ? (
+            [1, 2, 3].map((i) => (
+              <div key={i} className="flex flex-col items-center gap-1.5 shrink-0 animate-pulse">
+                <div className="h-[62px] w-[62px] rounded-full bg-white/10" />
+                <div className="h-2.5 w-11 rounded bg-white/10" />
+              </div>
+            ))
+          ) : (
+            groups
+              .filter((g) => g.userId !== userId)
+              .map((g) => {
+                const groupIndex = groups.findIndex((item) => item.userId === g.userId);
+                return (
+                  <button
+                    key={g.userId}
+                    type="button"
+                    onClick={() => {
+                      vibrateTap(8);
+                      setActiveGroupIndex(groupIndex);
+                      setActiveSlideIndex(0);
+                    }}
+                    className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
+                  >
+                    <div
+                      className={`p-[2.5px] rounded-full ${
+                        g.hasUnseen
+                          ? g.hasCloseFriends
+                            ? "bg-gradient-to-tr from-emerald-400 via-teal-400 to-green-500"
+                            : "bg-gradient-to-tr from-sky-400 via-indigo-400 to-cyan-300"
+                          : "bg-white/20"
+                      }`}
+                    >
+                      <div className="rounded-full p-[2px] bg-[#070a13]">
+                        <Avatar src={g.avatar} name={g.username} size="lg" />
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-white/80 font-medium max-w-[66px] truncate">
+                      {g.username}
+                    </span>
+                  </button>
+                );
+              })
+          )}
+        </div>
+      </div>
+
+      {mounted && typeof document !== "undefined"
+        ? createPortal(portalContent, document.body)
+        : null}
     </>
   );
 }

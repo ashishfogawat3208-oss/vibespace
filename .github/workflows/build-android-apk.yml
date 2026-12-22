@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v5.0.0 (Build 500)" \
-              --notes "VibeSpace v5.0.0 (Build 500) Major Update: Unified persistent APK signing keystore for seamless future updates without uninstalling, Pin/Unpin chats & inbox filters (All/Unread/Groups/Muted), In-Chat Message Search, Pinned Messages in DMs & Groups, 1x/1.5x/2x Voice Note speed controls, OS Profile Share + App Links assetlinks verification, Saved & Alert filters, and Auto Mood matching."
+              --title "VibeSpace Android App v5.1.0 (Build 510)" \
+              --notes "VibeSpace v5.1.0 (Build 510) Liquid Glass Update: Refreshed Obsidian Cobalt Liquid Glass theme with 5 customizable glass atmospheres, zero header top gap, lag-free GPU boot splash, true full-screen Story Creator & Viewer portals on APK & Web, 24h Vibe Notes in Messages, View-Once Whisper Photo/Video media, upgraded vector icons, and persistent APK v1+v2 signing for seamless in-place updates from v5.0.0+."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v5.0.0 (Build 500)" \
-              --notes "VibeSpace v5.0.0 (Build 500) Major Update: Unified persistent APK signing keystore for seamless future updates without uninstalling, Pin/Unpin chats & inbox filters (All/Unread/Groups/Muted), In-Chat Message Search, Pinned Messages in DMs & Groups, 1x/1.5x/2x Voice Note speed controls, OS Profile Share + App Links assetlinks verification, Saved & Alert filters, and Auto Mood matching."
+              --title "VibeSpace Android App v5.1.0 (Build 510)" \
+              --notes "VibeSpace v5.1.0 (Build 510) Liquid Glass Update: Refreshed Obsidian Cobalt Liquid Glass theme with 5 customizable glass atmospheres, zero header top gap, lag-free GPU boot splash, true full-screen Story Creator & Viewer portals on APK & Web, 24h Vibe Notes in Messages, View-Once Whisper Photo/Video media, upgraded vector icons, and persistent APK v1+v2 signing for seamless in-place updates from v5.0.0+."
           fi

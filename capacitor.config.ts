@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: "com.vibespace.app",
   appName: "VibeSpace",
   webDir: "capacitor-dist",
-  backgroundColor: "#050508",
+  backgroundColor: "#06080f",
   server: {
     url: "https://vibespace-pi.vercel.app",
     androidScheme: "https",
@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
-    backgroundColor: "#050508",
+    backgroundColor: "#06080f",
   },
 };
 

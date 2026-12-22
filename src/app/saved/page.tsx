@@ -102,7 +102,7 @@ function SavedContent() {
   }, [loadSaved]);
 
   return (
-    <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 

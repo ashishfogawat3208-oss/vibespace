@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050508;
+  --background: #06080f;
   --foreground: #f8fafc;
+  --vg-orb-1: rgba(56, 189, 248, 0.14);
+  --vg-orb-2: rgba(99, 102, 241, 0.15);
+  --vg-orb-3: rgba(14, 165, 233, 0.08);
+  --vg-accent: #38bdf8;
+  --vg-accent-strong: #6366f1;
+  --vg-rim: rgba(125, 211, 252, 0.34);
 }
 
 html {
@@ -14,9 +20,9 @@ html {
 body {
   background-color: var(--background);
   background-image:
-    radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.22), transparent 42%),
-    radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.14), transparent 38%),
-    radial-gradient(circle at 80% 85%, rgba(236, 72, 153, 0.18), transparent 40%);
+    radial-gradient(circle at 12% 6%, var(--vg-orb-1), transparent 44%),
+    radial-gradient(circle at 88% 18%, var(--vg-orb-2), transparent 42%),
+    radial-gradient(circle at 75% 88%, var(--vg-orb-3), transparent 40%);
   color: var(--foreground);
   min-height: 100dvh;
   overscroll-behavior-y: contain;
@@ -36,32 +42,40 @@ body {
 @keyframes vibe-fade-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.99);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
 @keyframes msg-pop {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.97);
+    transform: translate3d(0, 5px, 0) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
+  }
+}
+
+@keyframes splash-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
 .animate-vibe-fade {
-  animation: vibe-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
+  animation: vibe-fade-up 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-msg-pop {
-  animation: msg-pop 0.19s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: msg-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -73,40 +87,83 @@ body {
   }
 }
 
-/* Premium Glass Surface Utilities */
+/* Liquid Glass Surface System (hardware-friendly on mobile WebView + crisp refraction) */
 .glass-card {
   background: linear-gradient(
-    180deg,
-    rgba(24, 21, 36, 0.82) 0%,
-    rgba(13, 12, 20, 0.88) 100%
+    165deg,
+    rgba(255, 255, 255, 0.082) 0%,
+    rgba(16, 23, 39, 0.78) 46%,
+    rgba(10, 14, 24, 0.88) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 20px 45px -24px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 rgba(255, 255, 255, 0.17),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 18px 40px -24px rgba(0, 0, 0, 0.85);
 }
 
 @media (min-width: 640px) {
   .glass-card {
     background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.06) 0%,
+      165deg,
+      rgba(255, 255, 255, 0.085) 0%,
+      rgba(255, 255, 255, 0.035) 55%,
       rgba(255, 255, 255, 0.025) 100%
     );
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
   }
 }
 
+.liquid-glass {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(18, 25, 42, 0.72) 48%,
+    rgba(10, 14, 24, 0.84) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 16px 36px -18px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+.liquid-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  border: 1px solid var(--vg-rim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 8px 22px -12px rgba(56, 189, 248, 0.35);
+}
+
+.liquid-accent-btn {
+  background: linear-gradient(
+    135deg,
+    var(--vg-accent) 0%,
+    var(--vg-accent-strong) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 24px -10px rgba(56, 189, 248, 0.48);
+  color: #ffffff;
+}
+
 .glass-card-hover {
-  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-card-hover:hover {
-  border-color: rgba(168, 85, 247, 0.35);
+  border-color: var(--vg-rim);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 24px 50px -22px rgba(126, 34, 206, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 24px 48px -22px rgba(56, 189, 248, 0.18);
 }
 
 /* Subtle Wallpaper Patterns for Chat Themes */
@@ -148,20 +205,20 @@ textarea {
 
 @media (hover: none) {
   .glass-card-hover:hover {
-    border-color: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.13);
     transform: none;
   }
 }
 
 /* Smooth selection */
 ::selection {
-  background: #a855f7;
+  background: #0284c7;
   color: white;
 }
 
 /* Focus visibility (keep rounded inputs clean on mobile tap) */
 :focus-visible:not(input):not(textarea):not(select) {
-  outline: 2px solid rgba(192, 132, 252, 0.75);
+  outline: 2px solid var(--vg-rim);
   outline-offset: 2px;
 }
 

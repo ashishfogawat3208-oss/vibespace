@@ -142,7 +142,7 @@ function NotificationsContent() {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <main className="min-h-dvh px-4 sm:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 
@@ -150,7 +150,7 @@ function NotificationsContent() {
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <div>
               <h1 className="text-3xl sm:text-5xl font-black mb-1 flex items-center gap-3">
-                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-purple-500/20 border border-purple-400/30 inline-flex items-center justify-center text-purple-200 shrink-0">
+                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl liquid-pill inline-flex items-center justify-center text-sky-200 shrink-0">
                   <Bell className="h-5 w-5 sm:h-6 sm:w-6" />
                 </span>
                 <span>Notifications</span>

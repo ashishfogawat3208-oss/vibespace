@@ -22,7 +22,7 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
 
         // Replace launch splash drawable cleanly with solid dark background
-        int bgColor = Color.parseColor("#050508");
+        int bgColor = Color.parseColor("#06080f");
         getWindow().setBackgroundDrawable(new ColorDrawable(bgColor));
         View decorView = getWindow().getDecorView();
         decorView.setBackgroundColor(bgColor);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -112,6 +113,7 @@ function ChatContent() {
   const [chatQuery, setChatQuery] = useState("");
   const [matchIdx, setMatchIdx] = useState(0);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [viewOnceMsg, setViewOnceMsg] = useState<ChatMessage | null>(null);
 
   const clearedAfter = (
     (myProfile?.notification_prefs as NotificationPrefs | undefined)
@@ -474,7 +476,11 @@ function ChatContent() {
       .publicUrl;
   }
 
-  async function sendMessage(text: string, media: SelectedChatMedia | null) {
+  async function sendMessage(
+    text: string,
+    media: SelectedChatMedia | null,
+    options?: { viewOnce?: boolean }
+  ) {
     if (!text.trim() && !media) return;
     if (!userId) {
       setChatError("Please sign in to send messages.");
@@ -494,6 +500,12 @@ function ChatContent() {
         mediaType = media.type;
       }
 
+      const isViewOnce = Boolean(
+        options?.viewOnce &&
+          mediaUrl &&
+          (mediaType === "image" || mediaType === "video")
+      );
+
       const expiresAt =
         disappearHours > 0
           ? new Date(Date.now() + disappearHours * 60 * 60 * 1000).toISOString()
@@ -507,6 +519,8 @@ function ChatContent() {
         image_url: mediaType === "image" ? mediaUrl : null,
         media_url: mediaUrl,
         media_type: mediaType,
+        view_once: isViewOnce,
+        view_once_opened: false,
         created_at: new Date().toISOString(),
         seen: false,
         seen_at: null,
@@ -528,6 +542,8 @@ function ChatContent() {
           image_url: mediaType === "image" ? mediaUrl : null,
           media_url: mediaUrl,
           media_type: mediaType,
+          view_once: isViewOnce,
+          view_once_opened: false,
           reply_to: replyingTo?.id ?? null,
           expires_at: expiresAt,
           seen: false,
@@ -1127,6 +1143,7 @@ function ChatContent() {
                       onToggleReaction={(emoji) =>
                         toggleReaction(msg.id, emoji)
                       }
+                      onOpenViewOnce={() => setViewOnceMsg(msg)}
                       onReplyClick={() => {
                         if (!msg.reply) return;
                         document
@@ -1379,6 +1396,89 @@ function ChatContent() {
           setTimeout(() => setNoticeBanner(null), 2000);
         }}
       />
+
+      {typeof document !== "undefined" && viewOnceMsg
+        ? createPortal(
+            <div
+              onClick={async () => {
+                const target = viewOnceMsg;
+                setViewOnceMsg(null);
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === target.id
+                      ? { ...m, view_once_opened: true, media_url: null, image_url: null }
+                      : m
+                  )
+                );
+                await supabase
+                  .from("messages")
+                  .update({
+                    view_once_opened: true,
+                    media_url: null,
+                    image_url: null,
+                  })
+                  .eq("id", target.id);
+                await removeStorageFile(target.media_url, "chat-media");
+              }}
+              className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-4"
+            >
+              <div className="w-full max-w-md flex items-center justify-between mb-3 text-xs text-white/75">
+                <span className="font-bold uppercase tracking-wider text-sky-300">
+                  View-Once Whisper
+                </span>
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    const target = viewOnceMsg;
+                    setViewOnceMsg(null);
+                    setMessages((prev) =>
+                      prev.map((m) =>
+                        m.id === target.id
+                          ? { ...m, view_once_opened: true, media_url: null, image_url: null }
+                          : m
+                      )
+                    );
+                    await supabase
+                      .from("messages")
+                      .update({
+                        view_once_opened: true,
+                        media_url: null,
+                        image_url: null,
+                      })
+                      .eq("id", target.id);
+                    await removeStorageFile(target.media_url, "chat-media");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 font-semibold text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>Seal &amp; Close</span>
+                </button>
+              </div>
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-md w-full rounded-3xl overflow-hidden border border-white/15 bg-black shadow-2xl"
+              >
+                {(viewOnceMsg.media_type === "video" && viewOnceMsg.media_url) ? (
+                  <video
+                    src={viewOnceMsg.media_url}
+                    controls
+                    autoPlay
+                    playsInline
+                    className="w-full max-h-[75dvh] bg-black"
+                  />
+                ) : (viewOnceMsg.media_url || viewOnceMsg.image_url) ? (
+                  <img
+                    src={viewOnceMsg.media_url || viewOnceMsg.image_url || ""}
+                    alt="View once media"
+                    className="w-full max-h-[75dvh] object-contain"
+                  />
+                ) : null}
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </main>
   );
 }

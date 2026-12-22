@@ -31,6 +31,29 @@ import Avatar from "./Avatar";
 
 const MAX_CHARS = 500;
 
+const DAILY_VIBE_PROMPTS: Array<{ label: string; starter: string; mood: Mood }> = [
+  {
+    label: "Song on repeat",
+    starter: "Track on repeat right now: ",
+    mood: "🌙 Midnight Thoughts",
+  },
+  {
+    label: "Today's small win",
+    starter: "Small win today: ",
+    mood: "🔥 Motivated",
+  },
+  {
+    label: "Peaceful moment",
+    starter: "Quiet moment I appreciated today: ",
+    mood: "😌 Peaceful",
+  },
+  {
+    label: "Funny realization",
+    starter: "Random funny thought: ",
+    mood: "😂 Funny",
+  },
+];
+
 export default function PostComposer() {
   const { user, profile, isNative } = useAuth();
   const [text, setText] = useState("");
@@ -207,7 +230,7 @@ export default function PostComposer() {
         </div>
 
         {/* Mood Pills */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-2 mb-3">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-2 mb-2">
           {MOOD_OPTIONS.map((item) => {
             const active = mood === item;
             const style = getMoodStyle(item);
@@ -226,6 +249,27 @@ export default function PostComposer() {
               </button>
             );
           })}
+        </div>
+
+        {/* Daily Vibe Prompt Starters */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300/80 shrink-0 mr-1">
+            Prompts:
+          </span>
+          {DAILY_VIBE_PROMPTS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => {
+                vibrateTap(6);
+                setMood(p.mood);
+                setText((cur) => (cur.trim() ? cur : p.starter));
+              }}
+              className="rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 px-2.5 py-1 text-[11px] font-medium text-white/70 hover:text-white whitespace-nowrap shrink-0 active:scale-95 transition cursor-pointer"
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
 
         <div className="relative">

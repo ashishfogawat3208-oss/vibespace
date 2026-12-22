@@ -38,6 +38,7 @@ import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/imageUpload";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
+import { computeVibeMatch } from "@/lib/recommendation";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -146,6 +147,11 @@ function UserProfileContent() {
   const [publicQa, setPublicQa] = useState<
     Array<{ id: number; question: string; answer: string }>
   >([]);
+  const [vibeMatch, setVibeMatch] = useState<{
+    percent: number;
+    sharedMood: string | null;
+    label: string;
+  } | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -225,7 +231,7 @@ function UserProfileContent() {
       setFollowing(followingCount || 0);
 
       if (user && user.id !== id) {
-        const [{ data: followRow }, { data: blockRow }] = await Promise.all([
+        const [{ data: followRow }, { data: blockRow }, { data: myPosts }] = await Promise.all([
           supabase
             .from("follows")
             .select("id")
@@ -238,10 +244,24 @@ function UserProfileContent() {
             .eq("blocker_id", user.id)
             .eq("blocked_id", id)
             .single(),
+          supabase
+            .from("posts")
+            .select("mood, text")
+            .eq("user_id", user.id)
+            .order("id", { ascending: false })
+            .limit(20),
         ]);
 
         setIsFollowing(!!followRow);
         setIsBlocked(!!blockRow);
+        setVibeMatch(
+          computeVibeMatch(
+            (myPosts as Array<{ mood?: string; text?: string }>) || [],
+            (userPosts as Post[]) || []
+          )
+        );
+      } else {
+        setVibeMatch(null);
       }
     } finally {
       setLoading(false);
@@ -601,7 +621,7 @@ function UserProfileContent() {
             <FadeIn>
               <div className="glass-card rounded-3xl overflow-hidden shadow-2xl shadow-black/40">
                 {/* Cover Banner */}
-                <div className="h-32 sm:h-44 bg-gradient-to-r from-purple-600/40 via-fuchsia-600/30 to-pink-600/35 relative overflow-hidden">
+                <div className="h-32 sm:h-44 bg-gradient-to-r from-sky-900/50 via-indigo-900/45 to-slate-900/60 relative overflow-hidden">
                   {profile.cover_url ? (
                     <img
                       src={profile.cover_url}
@@ -673,7 +693,7 @@ function UserProfileContent() {
                             name={profile.username}
                             size="xl"
                           />
-                          <span className="absolute bottom-1 right-1 h-9 w-9 rounded-full bg-purple-600 group-hover:bg-purple-500 border-2 border-black flex items-center justify-center text-white shadow-lg transition">
+                          <span className="absolute bottom-1 right-1 h-9 w-9 rounded-full liquid-accent-btn border-2 border-black flex items-center justify-center text-white transition">
                             {uploadingAvatar ? (
                               <span className="text-xs">…</span>
                             ) : (
@@ -723,7 +743,7 @@ function UserProfileContent() {
                             <input
                               value={usernameDraft}
                               onChange={(e) => setUsernameDraft(e.target.value)}
-                              className="w-full bg-black/40 border border-white/15 rounded-xl px-4 py-2.5 text-sm sm:text-base focus:border-purple-400/60 outline-none"
+                              className="w-full bg-black/40 border border-white/15 rounded-xl px-4 py-2.5 text-sm sm:text-base focus:border-sky-400/60 outline-none"
                               placeholder="Your username"
                             />
                           </div>
@@ -761,7 +781,7 @@ function UserProfileContent() {
                                       setAiBioBusy(false);
                                     }
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 px-2.5 py-0.5 text-[11px] font-semibold text-fuchsia-200 hover:bg-fuchsia-500/25 transition cursor-pointer disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-full liquid-pill px-2.5 py-0.5 text-[11px] font-semibold text-sky-100 hover:bg-white/12 transition cursor-pointer disabled:opacity-50"
                                 >
                                   <Sparkles className="h-3 w-3" />
                                   <span>
@@ -774,7 +794,7 @@ function UserProfileContent() {
                               value={bioDraft}
                               onChange={(e) => setBioDraft(e.target.value)}
                               rows={3}
-                              className="w-full bg-black/40 border border-white/15 rounded-2xl p-4 text-sm sm:text-base resize-none focus:border-purple-400/60 outline-none"
+                              className="w-full bg-black/40 border border-white/15 rounded-2xl p-4 text-sm sm:text-base resize-none focus:border-sky-400/60 outline-none"
                               placeholder="Tell people about yourself..."
                             />
                           </div>
@@ -783,7 +803,7 @@ function UserProfileContent() {
                               type="button"
                               disabled={savingProfile}
                               onClick={saveProfileDetails}
-                              className="bg-purple-500 hover:bg-purple-400 active:scale-95 px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60"
+                              className="liquid-accent-btn hover:opacity-95 active:scale-95 px-5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60"
                             >
                               {savingProfile ? "Saving..." : "Save Profile"}
                             </button>
@@ -810,14 +830,14 @@ function UserProfileContent() {
                             <button
                               type="button"
                               onClick={() => setEditingProfile(true)}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/15 border border-purple-400/25 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-100 hover:text-white liquid-pill px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               <span>Edit Profile</span>
                             </button>
                             <label
                               htmlFor="avatar-upload-input"
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/15 border border-pink-400/25 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/85 hover:text-white bg-white/[0.08] border border-white/15 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
                             >
                               <Camera className="h-3.5 w-3.5" />
                               <span>
@@ -844,8 +864,30 @@ function UserProfileContent() {
                     </div>
                   ) : (
                     <p className="text-sm sm:text-base text-white/65 max-w-md mb-6">
-                      {profile.bio || "Just vibing on VibeSpace ✨"}
+                      {profile.bio || "Just vibing on VibeSpace"}
                     </p>
+                  )}
+
+                  {!isOwnProfile && vibeMatch && (
+                    <div className="w-full max-w-md rounded-2xl liquid-pill px-4 py-3 mb-5 text-left">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-100">
+                          <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+                          <span>{vibeMatch.percent}% Vibe Match · {vibeMatch.label}</span>
+                        </span>
+                        {vibeMatch.sharedMood && (
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/85 truncate max-w-[140px]">
+                            {vibeMatch.sharedMood}
+                          </span>
+                        )}
+                      </div>
+                      <div className="h-1.5 rounded-full bg-black/35 overflow-hidden">
+                        <div
+                          style={{ width: `${vibeMatch.percent}%` }}
+                          className="h-full rounded-full liquid-accent-btn"
+                        />
+                      </div>
+                    </div>
                   )}
 
                   <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-md rounded-2xl bg-white/[0.03] border border-white/10 px-4 py-3.5 mb-6">
@@ -889,7 +931,7 @@ function UserProfileContent() {
                           type="button"
                           disabled={followBusy}
                           onClick={follow}
-                          className="flex-1 sm:flex-initial bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 active:scale-95 px-6 py-3 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/25 transition cursor-pointer"
+                          className="flex-1 sm:flex-initial liquid-accent-btn hover:opacity-95 active:scale-95 px-6 py-3 rounded-xl font-semibold text-sm transition cursor-pointer"
                         >
                           {followBusy ? "..." : "+ Follow"}
                         </button>

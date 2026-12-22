@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, Sparkles, Users, X } from "lucide-react";
+import { ArrowRight, Search, Sparkles, Users, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
 import { hydratePostAuthors } from "@/lib/hydratePosts";
+import { recordSearchSignal } from "@/lib/recommendation";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/Avatar";
@@ -53,6 +54,7 @@ function SearchContent() {
 
     setLoading(true);
     try {
+      recordSearchSignal(trimmed, tab);
       if (tab === "users") {
         const { data } = await supabase
           .from("profiles")
@@ -128,7 +130,7 @@ function SearchContent() {
                 }}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
                   tab === item.id
-                    ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow"
+                    ? "liquid-accent-btn text-white"
                     : "text-white/60 hover:text-white"
                 }`}
               >
@@ -148,7 +150,7 @@ function SearchContent() {
                   ? "Search usernames..."
                   : "Search vibes, captions, or moods..."
               }
-              className="w-full glass-card rounded-2xl pl-12 pr-14 py-4 text-sm sm:text-base text-white placeholder:text-white/35 focus:border-purple-400/60 outline-none transition"
+              className="w-full glass-card rounded-2xl pl-12 pr-14 py-4 text-sm sm:text-base text-white placeholder:text-white/35 focus:border-sky-400/60 outline-none transition"
             />
             {search && (
               <button
@@ -191,10 +193,13 @@ function SearchContent() {
           )}
 
         {!loading && !search.trim() && (
-          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/45 text-sm sm:text-base">
-            {tab === "users"
-              ? "Start typing a name to discover people on VibeSpace ✨"
-              : "Type a keyword or mood (e.g. chill, travel, music) to find vibes ✨"}
+          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50 text-sm sm:text-base flex flex-col items-center gap-2">
+            <Sparkles className="h-6 w-6 text-sky-300" />
+            <span>
+              {tab === "users"
+                ? "Start typing a name to discover people on VibeSpace"
+                : "Type a keyword or mood (e.g. chill, travel, music) to tune your recommendations"}
+            </span>
           </FadeIn>
         )}
 
@@ -222,8 +227,9 @@ function SearchContent() {
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-purple-300 shrink-0">
-                  Profile →
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-200 shrink-0">
+                  <span>Profile</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </Link>
             ))}

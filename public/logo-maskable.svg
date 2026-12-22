@@ -1,36 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <radialGradient id="bgGrad" cx="30%" cy="20%" r="85%">
-      <stop offset="0%" stop-color="#1e113a" />
-      <stop offset="55%" stop-color="#0b0816" />
-      <stop offset="100%" stop-color="#050508" />
-    </radialGradient>
-    <linearGradient id="vibeGrad" x1="110" y1="120" x2="410" y2="395" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#c084fc" />
-      <stop offset="50%" stop-color="#e879f9" />
-      <stop offset="100%" stop-color="#ec4899" />
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1528" />
+      <stop offset="55%" stop-color="#070d1a" />
+      <stop offset="100%" stop-color="#050810" />
     </linearGradient>
-    <linearGradient id="ringGrad" x1="90" y1="90" x2="422" y2="422" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.95" />
-      <stop offset="50%" stop-color="#ec4899" stop-opacity="0.65" />
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.75" />
+    <linearGradient id="vibeGrad" x1="150" y1="160" x2="370" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0f9ff" />
+      <stop offset="50%" stop-color="#7dd3fc" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="110" y1="110" x2="402" y2="402" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.85" />
     </linearGradient>
   </defs>
 
   <rect width="512" height="512" fill="url(#bgGrad)" />
-  <circle cx="256" cy="256" r="144" fill="#a855f7" fill-opacity="0.14" />
-  <circle cx="256" cy="256" r="138" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="640 90" />
-
+  <circle cx="256" cy="256" r="136" fill="#0ea5e9" fill-opacity="0.09" />
+  <circle cx="256" cy="256" r="134" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="620 96" />
   <path
-    d="M174 190L242 326C248 338 264 338 270 326L338 190"
+    d="M178 192L242 324C248 336 264 336 270 324L334 192"
     stroke="url(#vibeGrad)"
     stroke-width="32"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
   <path
-    d="M346 132L353 151L372 158L353 165L346 184L339 165L320 158L339 151L346 132Z"
-    fill="#f472b6"
+    d="M344 138L351 156L369 163L351 170L344 188L337 170L319 163L337 156L344 138Z"
+    fill="#bae6fd"
   />
-  <circle cx="168" cy="304" r="10" fill="#c084fc" />
+  <circle cx="170" cy="302" r="10" fill="#7dd3fc" />
 </svg>

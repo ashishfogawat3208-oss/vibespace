@@ -10,6 +10,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { FadeIn } from "@/components/MotionPrimitives";
 import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import { hydratePostAuthors } from "@/lib/hydratePosts";
+import { recordPostSignal } from "@/lib/recommendation";
 import { supabase } from "@/lib/supabase";
 
 export default function SinglePostPage() {
@@ -44,7 +45,9 @@ export default function SinglePostPage() {
         const [hydrated] = await hydratePostAuthors([
           data as unknown as FeedPostItem,
         ]);
-        setPost(hydrated || (data as unknown as FeedPostItem));
+        const resolved = hydrated || (data as unknown as FeedPostItem);
+        setPost(resolved);
+        if (user) recordPostSignal(resolved, "open");
       } else {
         setPost(null);
       }

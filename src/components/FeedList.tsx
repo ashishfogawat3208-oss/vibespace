@@ -1,19 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Lock, RefreshCw, Search, Sparkles, Users } from "lucide-react";
+import { Lock, RefreshCw, RotateCcw, Search, Sparkles, SlidersHorizontal, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
 import { vibrateTap } from "@/lib/haptics";
 import { hydratePostAuthors } from "@/lib/hydratePosts";
+import {
+  clearTasteSignals,
+  getTopTasteSummary,
+  rankPostsForUser,
+  recordMoodFilterSignal,
+} from "@/lib/recommendation";
 import FeedPost, { type FeedPostItem } from "./FeedPost";
 import { FadeIn } from "./MotionPrimitives";
 
 export default function FeedList() {
   const { user, authReady } = useAuth();
   const [posts, setPosts] = useState<FeedPostItem[]>([]);
+  const [followingIds, setFollowingIds] = useState<Set<string>>(() => new Set());
+  const [tasteTick, setTasteTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<"following" | "foryou">("foryou");
@@ -31,30 +39,42 @@ export default function FeedList() {
       if (!silent) setRefreshing(true);
 
       try {
-        let query = supabase
-          .from("posts")
-          .select(
-            "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
-          )
-          .order("id", { ascending: false })
-          .limit(50);
-
-        if (tab === "following") {
-          const { data: follows } = await supabase
+        const [{ data: follows }, postsRes] = await Promise.all([
+          supabase
             .from("follows")
             .select("following_id")
-            .eq("follower_id", user.id);
+            .eq("follower_id", user.id),
+          tab === "foryou"
+            ? supabase
+                .from("posts")
+                .select(
+                  "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+                )
+                .order("id", { ascending: false })
+                .limit(60)
+            : Promise.resolve({ data: null }),
+        ]);
 
-          const ids = follows?.map((item) => item.following_id) || [];
-          ids.push(user.id);
-          query = query.in("user_id", ids);
+        const followSet = new Set(follows?.map((item) => item.following_id) || []);
+        setFollowingIds(followSet);
+
+        let rawPosts = postsRes.data as FeedPostItem[] | null;
+        if (tab === "following") {
+          const ids = [...followSet, user.id];
+          const { data } = await supabase
+            .from("posts")
+            .select(
+              "*, post_reactions(user_id, reaction), post_comments(id), saved_posts(user_id)"
+            )
+            .in("user_id", ids)
+            .order("id", { ascending: false })
+            .limit(50);
+          rawPosts = data as FeedPostItem[] | null;
         }
 
-        const { data } = await query;
-        const hydrated = await hydratePostAuthors(
-          (data as FeedPostItem[]) || []
-        );
+        const hydrated = await hydratePostAuthors(rawPosts || []);
         setPosts(hydrated);
+        setTasteTick((t) => t + 1);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -70,7 +90,7 @@ export default function FeedList() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
         loadPosts(true);
-      }, 350);
+      }, 450);
     };
 
     const channel = supabase
@@ -98,10 +118,28 @@ export default function FeedList() {
     };
   }, [loadPosts]);
 
-  const filteredPosts =
-    selectedMood === "All"
-      ? posts
-      : posts.filter((p) => p.mood === selectedMood);
+  const rankedItems = useMemo(() => {
+    const moodFiltered =
+      selectedMood === "All"
+        ? posts
+        : posts.filter((p) => p.mood === selectedMood);
+
+    if (tab === "foryou" && user?.id) {
+      return rankPostsForUser(moodFiltered, user.id, followingIds);
+    }
+
+    return moodFiltered.map((post) => ({
+      post,
+      score: 0,
+      reason: undefined,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followingIds, posts, selectedMood, tab, tasteTick, user?.id]);
+
+  const tasteSummary = useMemo(() => {
+    void tasteTick;
+    return getTopTasteSummary();
+  }, [tasteTick]);
 
   if (loading || !authReady) {
     return (
@@ -126,7 +164,7 @@ export default function FeedList() {
   if (!user) {
     return (
       <FadeIn className="glass-card rounded-3xl p-8 text-center space-y-4">
-        <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+        <div className="mx-auto h-14 w-14 rounded-2xl liquid-pill flex items-center justify-center text-sky-200">
           <Lock className="h-7 w-7" />
         </div>
         <h2 className="text-xl font-bold">Sign in to view your feed</h2>
@@ -135,7 +173,7 @@ export default function FeedList() {
         </p>
         <Link
           href="/login"
-          className="inline-block bg-white text-black px-6 py-3 rounded-xl font-bold text-sm hover:bg-white/90 transition"
+          className="inline-block bg-white text-slate-950 px-6 py-3 rounded-xl font-bold text-sm hover:bg-white/90 transition"
         >
           Continue to Sign In
         </Link>
@@ -143,12 +181,15 @@ export default function FeedList() {
     );
   }
 
+  const hasTasteSignals =
+    tasteSummary.topMoods.length > 0 || tasteSummary.topKeywords.length > 0;
+
   return (
     <div className="space-y-5">
       {/* Feed Mode + Refresh + Mood Filter Bar */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1">
+          <div className="inline-flex rounded-2xl bg-white/[0.05] border border-white/12 p-1">
             <button
               type="button"
               onClick={() => {
@@ -157,7 +198,7 @@ export default function FeedList() {
               }}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 tab === "foryou"
-                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                  ? "liquid-accent-btn text-white"
                   : "text-white/60 hover:text-white"
               }`}
             >
@@ -172,7 +213,7 @@ export default function FeedList() {
               }}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 tab === "following"
-                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                  ? "liquid-accent-btn text-white"
                   : "text-white/60 hover:text-white"
               }`}
             >
@@ -188,7 +229,7 @@ export default function FeedList() {
               vibrateTap(8);
               loadPosts(false);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2 text-xs font-semibold text-white/75 active:scale-95 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/12 px-3 py-2 text-xs font-semibold text-white/80 active:scale-95 transition cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             <span>{refreshing ? "Syncing..." : "Refresh"}</span>
@@ -203,11 +244,18 @@ export default function FeedList() {
               <button
                 key={m}
                 type="button"
-                onClick={() => setSelectedMood(m)}
+                onClick={() => {
+                  vibrateTap(6);
+                  setSelectedMood(m);
+                  if (m !== "All") {
+                    recordMoodFilterSignal(m);
+                    setTasteTick((t) => t + 1);
+                  }
+                }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-95 transition cursor-pointer ${
                   active
                     ? style.activePill
-                    : "border-white/10 bg-white/5 text-white/65 hover:bg-white/10"
+                    : "border-white/10 bg-white/[0.05] text-white/65 hover:bg-white/10"
                 }`}
               >
                 {m}
@@ -215,11 +263,51 @@ export default function FeedList() {
             );
           })}
         </div>
+
+        {tab === "foryou" && hasTasteSignals && (
+          <div className="rounded-2xl bg-white/[0.04] border border-white/10 px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 min-w-0 overflow-x-auto no-scrollbar">
+              <span className="inline-flex items-center gap-1 text-sky-300 font-semibold shrink-0">
+                <SlidersHorizontal className="h-3 w-3" />
+                <span>Tuned to you:</span>
+              </span>
+              {tasteSummary.topMoods.map((m) => (
+                <span
+                  key={m}
+                  className="rounded-full bg-white/[0.07] border border-white/12 px-2 py-0.5 text-white/80 shrink-0"
+                >
+                  {m}
+                </span>
+              ))}
+              {tasteSummary.topKeywords.slice(0, 3).map((kw) => (
+                <span
+                  key={kw}
+                  className="rounded-full bg-sky-500/12 border border-sky-400/25 px-2 py-0.5 text-sky-200 shrink-0"
+                >
+                  #{kw}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap(6);
+                clearTasteSignals();
+                setTasteTick((t) => t + 1);
+              }}
+              title="Reset personalized feed signals"
+              className="inline-flex items-center gap-1 text-white/45 hover:text-white shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {filteredPosts.length === 0 && (
+      {rankedItems.length === 0 && (
         <FadeIn className="glass-card rounded-3xl p-8 sm:p-10 text-center space-y-4">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+          <div className="mx-auto h-14 w-14 rounded-2xl liquid-pill flex items-center justify-center text-sky-200">
             <Sparkles className="h-7 w-7" />
           </div>
           <h2 className="text-xl font-bold">
@@ -240,7 +328,7 @@ export default function FeedList() {
                   vibrateTap(8);
                   setTab("foryou");
                 }}
-                className="inline-flex items-center gap-1.5 bg-purple-500/20 border border-purple-400/30 hover:bg-purple-500/30 px-4 py-2 rounded-xl text-sm font-semibold text-purple-200 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 liquid-pill hover:bg-white/12 px-4 py-2 rounded-xl text-sm font-semibold text-sky-100 transition cursor-pointer"
               >
                 <Sparkles className="h-4 w-4" />
                 <span>Switch to For You</span>
@@ -258,12 +346,13 @@ export default function FeedList() {
         </FadeIn>
       )}
 
-      {filteredPosts.map((post) => (
+      {rankedItems.map(({ post, reason }) => (
         <FeedPost
           key={post.id}
           post={post}
           currentUserId={user.id}
           refreshPosts={() => loadPosts(true)}
+          recommendReason={reason}
         />
       ))}
     </div>

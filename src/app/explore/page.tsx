@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Flame, Lock } from "lucide-react";
+import { CloudSun, Flame, Lock, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
 import { hydratePostAuthors } from "@/lib/hydratePosts";
+import { rankPostsForUser } from "@/lib/recommendation";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
 import { FadeIn } from "@/components/MotionPrimitives";
@@ -87,10 +88,15 @@ export default function ExplorePage() {
   const currentUserId = user?.id || "";
   const isGuest = authReady && !loading && !currentUserId;
 
-  const filteredPosts =
+  const baseFiltered =
     isGuest || selectedMood === "All"
       ? posts
       : posts.filter((post) => post.mood === selectedMood);
+
+  const rankedExplore =
+    currentUserId && !isGuest
+      ? rankPostsForUser(baseFiltered, currentUserId)
+      : baseFiltered.map((post) => ({ post, reason: undefined }));
 
   // Unique VibeSpace Community Mood Weather calculation
   const moodStats = MOOD_OPTIONS.map((mood) => {
@@ -126,10 +132,10 @@ export default function ExplorePage() {
           </div>
 
           {isGuest && (
-            <div className="glass-card rounded-2xl border-purple-400/35 bg-purple-500/10 p-4 sm:p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="glass-card rounded-2xl liquid-pill p-4 sm:p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="text-sm font-bold text-purple-200 flex items-center gap-1.5">
-                  <Lock className="h-4 w-4" />
+                <div className="text-sm font-bold text-sky-100 flex items-center gap-1.5">
+                  <Lock className="h-4 w-4 text-sky-300" />
                   <span>Read-Only Guest Preview</span>
                 </div>
                 <p className="text-xs sm:text-sm text-white/65 mt-0.5">
@@ -138,7 +144,7 @@ export default function ExplorePage() {
               </div>
               <Link
                 href="/login"
-                className="bg-white text-black px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-white/90 transition text-center shrink-0"
+                className="bg-white text-slate-950 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-white/90 transition text-center shrink-0"
               >
                 Continue with Google
               </Link>
@@ -146,10 +152,10 @@ export default function ExplorePage() {
           )}
 
           {!loading && moodStats.length > 0 && (
-            <div className="glass-card rounded-3xl p-4 sm:p-5 mb-6 border border-purple-400/20">
+            <div className="glass-card rounded-3xl p-4 sm:p-5 mb-6">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="text-xs sm:text-sm font-bold text-purple-200 flex items-center gap-1.5">
-                  <span>🌤️</span>
+                <div className="text-xs sm:text-sm font-bold text-sky-200 flex items-center gap-1.5">
+                  <CloudSun className="h-4 w-4 text-sky-300" />
                   <span>Live Community Mood Weather</span>
                 </div>
                 <span className="text-[11px] text-white/45">
@@ -167,14 +173,14 @@ export default function ExplorePage() {
                   >
                     <div className="flex items-center justify-between text-xs font-semibold truncate mb-1.5">
                       <span className="truncate">{stat.mood}</span>
-                      <span className="text-purple-200 tabular-nums ml-1">
+                      <span className="text-sky-200 tabular-nums ml-1">
                         {stat.pct}%
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                       <div
                         style={{ width: `${Math.max(8, stat.pct)}%` }}
-                        className="h-full rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500"
+                        className="h-full rounded-full liquid-accent-btn"
                       />
                     </div>
                   </button>
@@ -223,19 +229,21 @@ export default function ExplorePage() {
               </div>
             ))}
           </div>
-        ) : filteredPosts.length === 0 ? (
-          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50">
-            No trending vibes available yet ✨
+        ) : rankedExplore.length === 0 ? (
+          <FadeIn className="glass-card rounded-3xl p-10 text-center text-white/50 flex flex-col items-center gap-2">
+            <Sparkles className="h-6 w-6 text-sky-300" />
+            <span>No trending vibes available yet</span>
           </FadeIn>
         ) : (
           <div className="space-y-5">
-            {filteredPosts.map((post, index) => (
+            {rankedExplore.map(({ post, reason }, index) => (
               <FeedPost
                 key={post.id}
                 post={post}
                 currentUserId={currentUserId}
                 refreshPosts={loadPosts}
                 rankBadge={index + 1}
+                recommendReason={!isGuest ? reason : undefined}
                 readOnly={isGuest}
               />
             ))}

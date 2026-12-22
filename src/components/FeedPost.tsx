@@ -15,6 +15,7 @@ import {
   Lock,
   MessageCircle,
   Send,
+  Sparkles,
   Trash2,
   Users,
   X,
@@ -24,9 +25,9 @@ import { removeStorageFile } from "@/lib/storage";
 import { createNotification, getCurrentActorName } from "@/lib/notifications";
 import { getMoodStyle } from "@/lib/moods";
 import { vibrateSuccess, vibrateTap } from "@/lib/haptics";
+import { recordPostSignal } from "@/lib/recommendation";
 import Avatar from "./Avatar";
 import CommentSection from "./CommentSection";
-import { easeOutExpo } from "./MotionPrimitives";
 
 export type ReactionType = "heart" | "cry" | "fire" | "hug" | "moon";
 
@@ -57,6 +58,7 @@ type Props = {
   currentUserId: string;
   refreshPosts: () => void;
   rankBadge?: number;
+  recommendReason?: string;
   readOnly?: boolean;
 };
 
@@ -89,8 +91,11 @@ function FeedPost({
   currentUserId,
   refreshPosts,
   rankBadge,
+  recommendReason,
   readOnly = false,
 }: Props) {
+  const cardRef = useRef<HTMLElement>(null);
+  const dwelledRef = useRef(false);
   const [openComments, setOpenComments] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -128,6 +133,39 @@ function FeedPost({
       )
     );
   }, [currentUserId, post.saved_posts]);
+
+  // Dwell view telemetry for personalized recommendation engine
+  useEffect(() => {
+    if (readOnly || dwelledRef.current || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const el = cardRef.current;
+    if (!el) return;
+
+    let dwellTimer: ReturnType<typeof setTimeout> | null = null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting;
+        if (visible && !dwelledRef.current) {
+          dwellTimer = setTimeout(() => {
+            dwelledRef.current = true;
+            recordPostSignal(post, "dwell");
+            observer.disconnect();
+          }, 1600);
+        } else if (!visible && dwellTimer) {
+          clearTimeout(dwellTimer);
+          dwellTimer = null;
+        }
+      },
+      { threshold: 0.55 }
+    );
+
+    observer.observe(el);
+    return () => {
+      if (dwellTimer) clearTimeout(dwellTimer);
+      observer.disconnect();
+    };
+  }, [post, readOnly]);
 
   const isOwner = Boolean(currentUserId && currentUserId === post.user_id);
   const moodStyle = getMoodStyle(post.mood);
@@ -178,17 +216,20 @@ function FeedPost({
       if (error) {
         setActionError(error.message);
         refreshPosts();
-      } else if (!hadAnyReaction && post.user_id && post.user_id !== currentUserId) {
-        const emoji =
-          reactionButtons.find((b) => b.key === reaction)?.emoji || "❤️";
-        const actorName = await getCurrentActorName(currentUserId);
-        await createNotification({
-          senderId: currentUserId,
-          receiverId: post.user_id,
-          type: "reaction",
-          postId: post.id,
-          text: `${actorName} reacted ${emoji} to your vibe`,
-        });
+      } else {
+        recordPostSignal(post, "like");
+        if (!hadAnyReaction && post.user_id && post.user_id !== currentUserId) {
+          const emoji =
+            reactionButtons.find((b) => b.key === reaction)?.emoji || "❤️";
+          const actorName = await getCurrentActorName(currentUserId);
+          await createNotification({
+            senderId: currentUserId,
+            receiverId: post.user_id,
+            type: "reaction",
+            postId: post.id,
+            text: `${actorName} reacted ${emoji} to your vibe`,
+          });
+        }
       }
     }
   };
@@ -212,12 +253,14 @@ function FeedPost({
 
       if (error) {
         setIsSaved(true);
+      recordPostSignal(post, "save");
         setActionError(error.message);
       } else {
         refreshPosts();
       }
     } else {
       setIsSaved(true);
+      recordPostSignal(post, "save");
       const { error } = await supabase.from("saved_posts").insert([
         {
           post_id: post.id,
@@ -234,6 +277,7 @@ function FeedPost({
 
   const sharePost = async () => {
     vibrateTap(8);
+    recordPostSignal(post, "share");
     const shareUrl = `https://vibespace-pi.vercel.app/post/${post.id}`;
     const shareText = `${post.username} (${post.mood}): ${post.text || "Check out this vibe on VibeSpace"}`;
 
@@ -312,7 +356,7 @@ function FeedPost({
       <Avatar src={post.avatar} name={post.username} size="md" />
       <div className="min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-bold text-sm sm:text-base truncate group-hover:text-purple-300 transition">
+          <span className="font-bold text-sm sm:text-base truncate group-hover:text-sky-300 transition">
             {post.username}
           </span>
           {post.created_at && (
@@ -323,7 +367,7 @@ function FeedPost({
           {post.visibility === "followers" && (
             <span
               title="Visible to followers only"
-              className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 border border-purple-400/30 px-2 py-0.5 text-[10px] font-semibold text-purple-200 shrink-0"
+              className="inline-flex items-center gap-1 rounded-full liquid-pill px-2 py-0.5 text-[10px] font-semibold text-sky-100 shrink-0"
             >
               <Users className="h-3 w-3" />
               <span>Private</span>
@@ -360,6 +404,7 @@ function FeedPost({
   return (
     <>
       <article
+        ref={cardRef}
         onDoubleClick={(e) => {
           if ((e.target as HTMLElement)?.closest("button, a, input, textarea")) return;
           triggerDoubleTapHeart();
@@ -391,8 +436,8 @@ function FeedPost({
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
               className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
             >
-              <div className="h-20 w-20 rounded-full bg-pink-500/25 backdrop-blur-sm border border-pink-400/40 flex items-center justify-center shadow-2xl shadow-pink-500/40">
-                <Heart className="h-10 w-10 text-pink-400 fill-pink-400" />
+              <div className="h-20 w-20 rounded-full liquid-glass flex items-center justify-center shadow-2xl shadow-sky-500/30">
+                <Heart className="h-10 w-10 text-rose-400 fill-rose-400" />
               </div>
             </motion.div>
           )}
@@ -403,7 +448,7 @@ function FeedPost({
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-center gap-3 min-w-0">
               {rankBadge !== undefined && (
-                <span className="inline-flex items-center justify-center h-8 px-3 rounded-full bg-gradient-to-r from-purple-500/25 to-pink-500/20 border border-purple-400/35 text-purple-200 text-xs font-black tabular-nums shrink-0">
+                <span className="inline-flex items-center justify-center h-8 px-3 rounded-full liquid-pill text-sky-100 text-xs font-black tabular-nums shrink-0">
                   #{rankBadge}
                 </span>
               )}
@@ -421,8 +466,9 @@ function FeedPost({
               <div className="flex items-center gap-1.5 shrink-0">
                 <Link
                   href={`/post/${post.id}`}
+                  onClick={() => recordPostSignal(post, "open")}
                   aria-label="Open post"
-                  className="inline-flex items-center justify-center text-white/45 hover:text-purple-300 p-1.5 rounded-xl hover:bg-white/5 transition"
+                  className="inline-flex items-center justify-center text-white/45 hover:text-sky-300 p-1.5 rounded-xl hover:bg-white/[0.06] transition"
                 >
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
@@ -463,6 +509,13 @@ function FeedPost({
             )}
           </div>
 
+          {recommendReason && (
+            <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] border border-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-sky-200/85">
+              <Sparkles className="h-3 w-3 text-sky-300" />
+              <span>{recommendReason}</span>
+            </div>
+          )}
+
           {/* Text */}
           {post.text && (
             <p className="text-base sm:text-[17px] text-white/95 leading-relaxed whitespace-pre-wrap">
@@ -474,7 +527,10 @@ function FeedPost({
           {post.image_url && (
             <button
               type="button"
-              onClick={() => setLightboxOpen(true)}
+              onClick={() => {
+                recordPostSignal(post, "open");
+                setLightboxOpen(true);
+              }}
               className="mt-4 block w-full overflow-hidden rounded-2xl border border-white/10 bg-black/40 group cursor-zoom-in"
             >
               <img
@@ -515,7 +571,7 @@ function FeedPost({
                 </div>
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full transition"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-200 hover:text-white liquid-pill px-3.5 py-1.5 rounded-full transition"
                 >
                   <Lock className="h-3.5 w-3.5" />
                   <span>Sign in to interact</span>
@@ -544,8 +600,8 @@ function FeedPost({
                         onClick={() => toggleReaction(key)}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:text-sm tabular-nums active:scale-90 transition cursor-pointer ${
                           active
-                            ? "bg-purple-500/25 border-purple-400/55 text-white shadow-sm shadow-purple-500/25"
-                            : "bg-white/5 hover:bg-white/15 border-white/10 text-white/80"
+                            ? "liquid-pill text-white"
+                            : "bg-white/[0.05] hover:bg-white/12 border-white/10 text-white/80"
                         }`}
                       >
                         <span>{emoji}</span>
@@ -592,9 +648,10 @@ function FeedPost({
 
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-400/20 px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-sky-200 hover:text-white liquid-pill px-3.5 py-1.5 rounded-full active:scale-95 transition cursor-pointer"
                     onClick={() => {
                       vibrateTap(6);
+                      if (!openComments) recordPostSignal(post, "comment");
                       setOpenComments(!openComments);
                     }}
                   >
@@ -606,25 +663,17 @@ function FeedPost({
             )}
           </div>
 
-          {/* Expandable Comments */}
-          <AnimatePresence>
-            {!readOnly && openComments && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2, ease: easeOutExpo }}
-                className="overflow-hidden"
-              >
-                <CommentSection
-                  postId={post.id}
-                  postOwnerId={post.user_id}
-                  currentUserId={currentUserId}
-                  onCountChange={setCommentCount}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Expandable Comments (GPU-only reveal without layout-thrashing height animation) */}
+          {!readOnly && openComments && (
+            <div className="animate-vibe-fade">
+              <CommentSection
+                postId={post.id}
+                postOwnerId={post.user_id}
+                currentUserId={currentUserId}
+                onCountChange={setCommentCount}
+              />
+            </div>
+          )}
         </div>
       </article>
 

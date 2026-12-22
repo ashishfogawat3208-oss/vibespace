@@ -24,8 +24,8 @@ android {
     defaultConfig {
         applicationId "com.vibespace.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 510
-        versionName "5.1.0"
+        versionCode 520
+        versionName "5.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

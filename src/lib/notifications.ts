@@ -8,6 +8,8 @@ export type NotificationPrefs = {
   anonymous_questions?: boolean;
   voice_rooms?: boolean;
   challenges?: boolean;
+  hide_read_receipts?: boolean;
+  hide_stats?: boolean;
   muted_chats?: string[];
   muted_groups?: string[];
   pinned_chats?: string[];

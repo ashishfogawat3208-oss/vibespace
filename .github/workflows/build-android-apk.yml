@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v5.2.1 (Build 521)" \
-              --notes "VibeSpace v5.2.1 (Build 521): Dedicated /post Create Vibe screen + floating Create button, slimmer compact top Navbar with 1-tap Liquid Glass Theme Changer, Saved & Bell icons, fit-to-screen mobile layout, removed bulky top headings on Messages/Search/Explore, and persistent APK v1+v2 signing for seamless in-place updates."
+              --title "VibeSpace Android App v5.3.0 (Build 530)" \
+              --notes "VibeSpace v5.3.0 (Build 530): Instagram/Twitter-style top-flush seamless header & bottom dock, 1GB-RAM mobile optimization (disabled offscreen backdrop-blur + 15-post incremental feed pagination + zero-lag PIN keypad), Stealth Read Receipts, Private Follower Stats, App Switcher Privacy Curtain, Android Hardware Screenshot/Screen-Record Shield (FLAG_SECURE), Saved Vibes Search, and zero Reels."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v5.2.1 (Build 521)" \
-              --notes "VibeSpace v5.2.1 (Build 521): Dedicated /post Create Vibe screen + floating Create button, slimmer compact top Navbar with 1-tap Liquid Glass Theme Changer, Saved & Bell icons, fit-to-screen mobile layout, removed bulky top headings on Messages/Search/Explore, and persistent APK v1+v2 signing for seamless in-place updates."
+              --title "VibeSpace Android App v5.3.0 (Build 530)" \
+              --notes "VibeSpace v5.3.0 (Build 530): Instagram/Twitter-style top-flush seamless header & bottom dock, 1GB-RAM mobile optimization (disabled offscreen backdrop-blur + 15-post incremental feed pagination + zero-lag PIN keypad), Stealth Read Receipts, Private Follower Stats, App Switcher Privacy Curtain, Android Hardware Screenshot/Screen-Record Shield (FLAG_SECURE), Saved Vibes Search, and zero Reels."
           fi

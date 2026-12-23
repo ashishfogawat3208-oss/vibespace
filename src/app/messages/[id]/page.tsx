@@ -137,6 +137,7 @@ function ChatContent() {
 
   const markSeen = useCallback(
     async (list: ChatMessage[], currentUser: string) => {
+      if (myProfile?.notification_prefs?.hide_read_receipts) return;
       const unseen = list
         .filter(
           (m) =>
@@ -160,7 +161,7 @@ function ChatContent() {
 
       refreshBadges();
     },
-    [otherUser, refreshBadges]
+    [myProfile?.notification_prefs?.hide_read_receipts, otherUser, refreshBadges]
   );
 
   const loadTheme = useCallback(

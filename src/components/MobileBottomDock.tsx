@@ -87,9 +87,9 @@ export default function MobileBottomDock() {
     <nav
       aria-label="Mobile Navigation"
       style={{ transform: "translate3d(0, 0, 0)" }}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 liquid-glass border-x-0 border-b-0 border-t border-white/15 px-1.5 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.35rem)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#060911]/98 border-t border-white/[0.08] px-1 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.3rem)]"
     >
-      <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
+      <div className="grid grid-cols-5 gap-0.5 max-w-md mx-auto">
         {dockItems.map((item) => {
           const active = isActive(item);
           const badge = item.badgeKey === "messages" ? unreadMessages : 0;
@@ -101,34 +101,37 @@ export default function MobileBottomDock() {
               key={item.href}
               href={targetHref}
               prefetch
-              onClick={() => vibrateTap(8)}
-              className={`relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95 ${
+              onClick={() => vibrateTap(6)}
+              className={`relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-medium transition-colors active:scale-90 ${
                 active
-                  ? "liquid-pill text-white"
-                  : "text-white/60 border border-transparent hover:text-white/85"
+                  ? "text-white"
+                  : "text-white/50 hover:text-white/85"
               }`}
             >
-              <span className="relative mb-1 flex items-center justify-center h-5">
+              <span className="relative mb-0.5 flex items-center justify-center h-5">
                 {isProfileTab ? (
                   <Avatar
                     src={userAvatar}
                     name={userName}
                     size="xs"
-                    className={active ? "ring-sky-300" : ""}
+                    className={active ? "ring-2 ring-sky-400" : ""}
                   />
                 ) : (
                   <item.Icon
-                    className="h-[19px] w-[19px]"
-                    strokeWidth={active ? 2.2 : 1.75}
+                    className="h-[20px] w-[20px]"
+                    strokeWidth={active ? 2.4 : 1.7}
                   />
                 )}
                 {badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-sky-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums shadow-sm shadow-sky-500/40">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-sky-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums">
                     {badge > 9 ? "9+" : badge}
                   </span>
                 )}
               </span>
-              <span>{item.label}</span>
+              <span className={active ? "font-bold text-sky-200" : ""}>{item.label}</span>
+              {active && (
+                <span className="mt-0.5 h-1 w-4 rounded-full bg-sky-400" />
+              )}
             </Link>
           );
         })}

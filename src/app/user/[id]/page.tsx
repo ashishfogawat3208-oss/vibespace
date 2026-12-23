@@ -10,6 +10,7 @@ import {
   Ban,
   Camera,
   Check,
+  EyeOff,
   Ghost,
   Heart,
   HelpCircle,
@@ -30,14 +31,20 @@ import { useAuth } from "@/components/AuthProvider";
 import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import {
   PRIVACY_AUTOLOCK_KEY,
+  PRIVACY_CURTAIN_KEY,
   PRIVACY_PIN_KEY,
+  PRIVACY_SCREEN_SECURE_KEY,
 } from "@/components/PrivacyLockGate";
 import { APP_VERSION_LABEL } from "@/lib/appVersion";
 import { vibrateError, vibrateSuccess, vibrateTap } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { removeStorageFile } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/imageUpload";
-import { createNotification, getCurrentActorName } from "@/lib/notifications";
+import {
+  createNotification,
+  getCurrentActorName,
+  type NotificationPrefs,
+} from "@/lib/notifications";
 import { computeVibeMatch } from "@/lib/recommendation";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
@@ -57,6 +64,7 @@ type Profile = {
   cover_url?: string | null;
   is_private?: boolean;
   hide_activity?: boolean;
+  notification_prefs?: NotificationPrefs;
 };
 
 type Post = {
@@ -142,6 +150,8 @@ function UserProfileContent() {
   const [pinInput, setPinInput] = useState("");
   const [hasPinLock, setHasPinLock] = useState(false);
   const [autoLock, setAutoLock] = useState(false);
+  const [privacyCurtain, setPrivacyCurtain] = useState(false);
+  const [screenSecure, setScreenSecure] = useState(false);
   const [anonQuestion, setAnonQuestion] = useState("");
   const [sendingAnon, setSendingAnon] = useState(false);
   const [publicQa, setPublicQa] = useState<
@@ -158,6 +168,11 @@ function UserProfileContent() {
       try {
         setHasPinLock(Boolean(localStorage.getItem(PRIVACY_PIN_KEY)));
         setAutoLock(localStorage.getItem(PRIVACY_AUTOLOCK_KEY) === "1");
+        setPrivacyCurtain(localStorage.getItem(PRIVACY_CURTAIN_KEY) === "1");
+        setScreenSecure(
+          window.VibeNativePrivacy?.isScreenSecure?.() ??
+            localStorage.getItem(PRIVACY_SCREEN_SECURE_KEY) === "1"
+        );
       } catch {
         // Ignore storage error
       }
@@ -472,6 +487,53 @@ function UserProfileContent() {
       showStatus("Privacy updated");
     }
     setSavingPrivacy(false);
+  };
+
+  const togglePrivacyPref = async (
+    key: "hide_read_receipts" | "hide_stats"
+  ) => {
+    if (!profile || !isOwnProfile || savingPrivacy) return;
+    vibrateTap(10);
+    const cur = (profile.notification_prefs || {}) as NotificationPrefs;
+    const nextPrefs: NotificationPrefs = { ...cur, [key]: !cur[key] };
+    setSavingPrivacy(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ notification_prefs: nextPrefs })
+      .eq("id", profile.id);
+
+    if (!error) {
+      vibrateSuccess();
+      setProfile({ ...profile, notification_prefs: nextPrefs });
+      await refreshProfile();
+      showStatus("Privacy updated");
+    }
+    setSavingPrivacy(false);
+  };
+
+  const togglePrivacyCurtain = () => {
+    const next = !privacyCurtain;
+    setPrivacyCurtain(next);
+    vibrateTap(10);
+    try {
+      localStorage.setItem(PRIVACY_CURTAIN_KEY, next ? "1" : "0");
+    } catch {}
+    showStatus(next ? "App Switcher Curtain enabled" : "App Switcher Curtain off");
+  };
+
+  const toggleScreenSecure = () => {
+    const next = !screenSecure;
+    setScreenSecure(next);
+    vibrateTap(10);
+    try {
+      localStorage.setItem(PRIVACY_SCREEN_SECURE_KEY, next ? "1" : "0");
+    } catch {}
+    window.VibeNativePrivacy?.setScreenSecure?.(next);
+    showStatus(
+      next
+        ? "Hardware Screenshot Shield enabled"
+        : "Screenshot Shield turned off"
+    );
   };
 
   const toggleBlockUser = async () => {
@@ -899,7 +961,11 @@ function UserProfileContent() {
                     </div>
                     <div className="border-x border-white/10">
                       <div className="font-black text-lg sm:text-2xl tabular-nums">
-                        {followers}
+                        {!isOwnProfile &&
+                        (profile.notification_prefs as NotificationPrefs | undefined)
+                          ?.hide_stats
+                          ? "Hidden"
+                          : followers}
                       </div>
                       <div className="text-xs sm:text-sm text-white/50">
                         Followers
@@ -907,7 +973,11 @@ function UserProfileContent() {
                     </div>
                     <div>
                       <div className="font-black text-lg sm:text-2xl tabular-nums">
-                        {following}
+                        {!isOwnProfile &&
+                        (profile.notification_prefs as NotificationPrefs | undefined)
+                          ?.hide_stats
+                          ? "Hidden"
+                          : following}
                       </div>
                       <div className="text-xs sm:text-sm text-white/50">
                         Following
@@ -1300,7 +1370,7 @@ function UserProfileContent() {
                   className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="h-9 w-9 rounded-xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-200 shrink-0 mt-0.5">
+                    <div className="h-9 w-9 rounded-xl liquid-pill flex items-center justify-center text-sky-200 shrink-0 mt-0.5">
                       <Lock className="h-4 w-4" />
                     </div>
                     <div>
@@ -1313,15 +1383,11 @@ function UserProfileContent() {
                   <div
                     className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
                       profile.is_private
-                        ? "bg-gradient-to-r from-purple-500 to-pink-500 justify-end"
+                        ? "liquid-accent-btn justify-end"
                         : "bg-white/15 justify-start"
                     }`}
                   >
-                    <motion.span
-                      layout
-                      transition={springSnappy}
-                      className="h-5 w-5 rounded-full bg-white shadow"
-                    />
+                    <span className="h-5 w-5 rounded-full bg-white shadow" />
                   </div>
                 </button>
 
@@ -1349,18 +1415,128 @@ function UserProfileContent() {
                         : "bg-white/15 justify-start"
                     }`}
                   >
-                    <motion.span
-                      layout
-                      transition={springSnappy}
-                      className="h-5 w-5 rounded-full bg-white shadow"
-                    />
+                    <span className="h-5 w-5 rounded-full bg-white shadow" />
                   </div>
                 </button>
+
+                <button
+                  type="button"
+                  disabled={savingPrivacy}
+                  onClick={() => togglePrivacyPref("hide_read_receipts")}
+                  className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-xl liquid-pill flex items-center justify-center text-sky-200 shrink-0 mt-0.5">
+                      <EyeOff className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">Stealth Read Receipts</div>
+                      <div className="text-xs text-white/55">
+                        Read personal messages without sending seen checkmarks
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
+                      (profile.notification_prefs as NotificationPrefs | undefined)
+                        ?.hide_read_receipts
+                        ? "liquid-accent-btn justify-end"
+                        : "bg-white/15 justify-start"
+                    }`}
+                  >
+                    <span className="h-5 w-5 rounded-full bg-white shadow" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={savingPrivacy}
+                  onClick={() => togglePrivacyPref("hide_stats")}
+                  className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-xl liquid-pill flex items-center justify-center text-sky-200 shrink-0 mt-0.5">
+                      <Shield className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">Private Follower Stats</div>
+                      <div className="text-xs text-white/55">
+                        Hide follower &amp; following numbers from profile visitors
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
+                      (profile.notification_prefs as NotificationPrefs | undefined)
+                        ?.hide_stats
+                        ? "liquid-accent-btn justify-end"
+                        : "bg-white/15 justify-start"
+                    }`}
+                  >
+                    <span className="h-5 w-5 rounded-full bg-white shadow" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={togglePrivacyCurtain}
+                  className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-xl liquid-pill flex items-center justify-center text-sky-200 shrink-0 mt-0.5">
+                      <ShieldCheck className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">App Switcher Curtain</div>
+                      <div className="text-xs text-white/55">
+                        Hide screen preview when switching apps or tabs
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
+                      privacyCurtain
+                        ? "liquid-accent-btn justify-end"
+                        : "bg-white/15 justify-start"
+                    }`}
+                  >
+                    <span className="h-5 w-5 rounded-full bg-white shadow" />
+                  </div>
+                </button>
+
+                {isNative && (
+                  <button
+                    type="button"
+                    onClick={toggleScreenSecure}
+                    className="w-full rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="h-9 w-9 rounded-xl liquid-pill flex items-center justify-center text-sky-200 shrink-0 mt-0.5">
+                        <Lock className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold">Screenshot &amp; Record Shield</div>
+                        <div className="text-xs text-white/55">
+                          Android hardware FLAG_SECURE blocks screenshots &amp; screen capture
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 flex items-center ${
+                        screenSecure
+                          ? "liquid-accent-btn justify-end"
+                          : "bg-white/15 justify-start"
+                      }`}
+                    >
+                      <span className="h-5 w-5 rounded-full bg-white shadow" />
+                    </div>
+                  </button>
+                )}
 
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-start gap-3">
-                      <div className="h-9 w-9 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/25 flex items-center justify-center text-fuchsia-200 shrink-0 mt-0.5">
+                      <div className="h-9 w-9 rounded-xl liquid-pill flex items-center justify-center text-sky-200 shrink-0 mt-0.5">
                         <KeyRound className="h-4 w-4" />
                       </div>
                       <div>
@@ -1379,7 +1555,7 @@ function UserProfileContent() {
                             setPrivacyOpen(false);
                             window.dispatchEvent(new Event("vibespace:lock-now"));
                           }}
-                          className="rounded-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 text-purple-200 px-3 py-1 text-xs font-semibold cursor-pointer"
+                          className="rounded-full liquid-pill text-sky-100 px-3 py-1 text-xs font-semibold cursor-pointer"
                         >
                           Lock Now
                         </button>
@@ -1411,15 +1587,11 @@ function UserProfileContent() {
                       <div
                         className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
                           autoLock
-                            ? "bg-purple-500 justify-end"
+                            ? "liquid-accent-btn justify-end"
                             : "bg-white/15 justify-start"
                         }`}
                       >
-                        <motion.span
-                          layout
-                          transition={springSnappy}
-                          className="h-5 w-5 rounded-full bg-white shadow"
-                        />
+                        <span className="h-5 w-5 rounded-full bg-white shadow" />
                       </div>
                     </button>
                   ) : (
@@ -1457,12 +1629,12 @@ function UserProfileContent() {
                             setPinInput(val);
                           }}
                           placeholder="Enter 4-digit PIN"
-                          className="flex-1 rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-sm tracking-widest outline-none focus:border-purple-400/60"
+                          className="flex-1 rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-sm tracking-widest outline-none focus:border-sky-400/60"
                         />
                         <button
                           type="button"
                           onClick={savePinLock}
-                          className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2 text-xs font-bold text-white cursor-pointer active:scale-95 transition"
+                          className="inline-flex items-center gap-1 rounded-xl liquid-accent-btn px-4 py-2 text-xs font-bold text-white cursor-pointer active:scale-95 transition"
                         >
                           <Check className="h-3.5 w-3.5" />
                           <span>Set PIN</span>

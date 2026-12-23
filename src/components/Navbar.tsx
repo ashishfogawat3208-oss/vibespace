@@ -115,8 +115,8 @@ export default function Navbar() {
   const visibleDesktopItems = isLoggedIn ? navItems : guestNavItems;
 
   return (
-    <header className="sticky top-0 sm:top-2.5 z-40 mb-2.5 sm:mb-5">
-      <nav className="-mx-2.5 sm:mx-0 liquid-glass border-x-0 border-t-0 sm:border border-b border-white/15 px-2.5 pt-[calc(env(safe-area-inset-top)+0.35rem)] pb-1.5 sm:px-3.5 sm:py-2 sm:rounded-2xl flex items-center justify-between gap-2">
+    <header className="sticky top-0 sm:top-2.5 z-40 mb-2 sm:mb-5">
+      <nav className="-mx-2.5 sm:mx-0 bg-[#060911] sm:liquid-glass border-b border-white/[0.08] sm:border sm:border-white/15 px-3 pt-[env(safe-area-inset-top)] pb-1.5 sm:px-3.5 sm:py-2 sm:rounded-2xl flex items-center justify-between gap-2">
         <Link
           href="/"
           onClick={() => vibrateTap(6)}

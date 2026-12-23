@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence } from "framer-motion";
-import { Bookmark, Compass, Lock } from "lucide-react";
+import { Bookmark, Compass, Lock, Search, X } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import Navbar from "@/components/Navbar";
 import FeedPost, { type FeedPostItem } from "@/components/FeedPost";
@@ -39,6 +38,7 @@ function SavedContent() {
   const [loading, setLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(true);
   const [selectedMood, setSelectedMood] = useState("All");
+  const [savedQuery, setSavedQuery] = useState("");
 
   const loadSaved = useCallback(async () => {
     if (!authReady) return;
@@ -165,6 +165,26 @@ function SavedContent() {
           </FadeIn>
         ) : (
           <div className="space-y-5">
+            <div className="relative">
+              <Search className="h-4 w-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+              <input
+                value={savedQuery}
+                onChange={(e) => setSavedQuery(e.target.value)}
+                placeholder="Search saved vibes or authors..."
+                className="w-full glass-card rounded-2xl pl-10 pr-10 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-sky-400/60 outline-none"
+              />
+              {savedQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSavedQuery("")}
+                  aria-label="Clear saved filter"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-white/10 inline-flex items-center justify-center text-white/70 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
               {["All", ...MOOD_OPTIONS].map((m) => {
                 const active = selectedMood === m;
@@ -188,11 +208,20 @@ function SavedContent() {
                 );
               })}
             </div>
-            <AnimatePresence initial={false}>
-              {(selectedMood === "All"
-                ? posts
-                : posts.filter((p) => p.mood === selectedMood)
-              ).map((post) => (
+            {(selectedMood === "All"
+              ? posts
+              : posts.filter((p) => p.mood === selectedMood)
+            )
+              .filter((p) => {
+                const q = savedQuery.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  (p.text || "").toLowerCase().includes(q) ||
+                  (p.username || "").toLowerCase().includes(q) ||
+                  (p.mood || "").toLowerCase().includes(q)
+                );
+              })
+              .map((post) => (
                 <FeedPost
                   key={post.id}
                   post={post}
@@ -200,7 +229,6 @@ function SavedContent() {
                   refreshPosts={loadSaved}
                 />
               ))}
-            </AnimatePresence>
           </div>
         )}
       </div>

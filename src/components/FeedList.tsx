@@ -17,10 +17,13 @@ import {
 import FeedPost, { type FeedPostItem } from "./FeedPost";
 import { FadeIn } from "./MotionPrimitives";
 
+const PAGE_BATCH = 15;
+
 export default function FeedList() {
   const { user, authReady } = useAuth();
   const [posts, setPosts] = useState<FeedPostItem[]>([]);
   const [followingIds, setFollowingIds] = useState<Set<string>>(() => new Set());
+  const [visibleCount, setVisibleCount] = useState(PAGE_BATCH);
   const [tasteTick, setTasteTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -346,7 +349,7 @@ export default function FeedList() {
         </FadeIn>
       )}
 
-      {rankedItems.map(({ post, reason }) => (
+      {rankedItems.slice(0, visibleCount).map(({ post, reason }) => (
         <FeedPost
           key={post.id}
           post={post}
@@ -355,6 +358,21 @@ export default function FeedList() {
           recommendReason={reason}
         />
       ))}
+
+      {rankedItems.length > visibleCount && (
+        <div className="pt-1 pb-2 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap(6);
+              setVisibleCount((c) => c + PAGE_BATCH);
+            }}
+            className="rounded-full liquid-pill hover:bg-white/12 px-5 py-2 text-xs font-bold text-sky-100 active:scale-95 transition cursor-pointer"
+          >
+            Load more vibes ({rankedItems.length - visibleCount} remaining)
+          </button>
+        </div>
+      )}
     </div>
   );
 }

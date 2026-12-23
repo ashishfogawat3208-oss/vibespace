@@ -58,7 +58,7 @@ export default function AuthGate({
 
   if (!authReady) {
     return (
-      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+      <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
         <div className="max-w-3xl mx-auto">
           <Navbar />
           <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center gap-4">
@@ -72,7 +72,7 @@ export default function AuthGate({
 
   if (!user) {
     return (
-      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+      <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
         <div className="max-w-2xl mx-auto">
           <Navbar />
 

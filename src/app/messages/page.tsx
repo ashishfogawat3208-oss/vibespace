@@ -608,41 +608,28 @@ function MessagesContent() {
     : candidates;
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+    <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 
         <FadeIn>
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div>
-              <h1 className="text-3xl sm:text-5xl font-black mb-1 flex items-center gap-3">
-                <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl liquid-pill inline-flex items-center justify-center text-sky-200 shrink-0">
-                  <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6" />
-                </span>
-                <span>Messages</span>
-              </h1>
-              <p className="text-xs sm:text-base text-white/55">
-                Swipe to reply, double-tap to like, hold for reactions, DMs & groups.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={openGroupCreator}
-                className="inline-flex items-center gap-1.5 liquid-pill hover:bg-white/12 px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-sky-100 active:scale-95 transition cursor-pointer"
-              >
-                <Users className="h-4 w-4" />
-                <span>New Group</span>
-              </button>
-              <Link
-                href="/search"
-                onClick={() => vibrateTap(8)}
-                className="inline-flex items-center gap-1.5 liquid-accent-btn hover:opacity-95 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold active:scale-95 transition"
-              >
-                <Plus className="h-4 w-4" />
-                <span>New Chat</span>
-              </Link>
-            </div>
+          <div className="flex items-center justify-end gap-2 mb-3">
+            <button
+              type="button"
+              onClick={openGroupCreator}
+              className="inline-flex items-center gap-1.5 liquid-pill hover:bg-white/12 px-3 py-1.5 rounded-full text-xs font-bold text-sky-100 active:scale-95 transition cursor-pointer"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>New Group</span>
+            </button>
+            <Link
+              href="/search"
+              onClick={() => vibrateTap(8)}
+              className="inline-flex items-center gap-1.5 liquid-accent-btn hover:opacity-95 px-3.5 py-1.5 rounded-full text-xs font-bold active:scale-95 transition"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Chat</span>
+            </Link>
           </div>
 
           {(conversations.length > 0 || groups.length > 0) && (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CloudSun, Flame, Lock, Sparkles } from "lucide-react";
+import { CloudSun, Lock, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { MOOD_OPTIONS, getMoodStyle } from "@/lib/moods";
@@ -109,28 +109,11 @@ export default function ExplorePage() {
     .slice(0, 4);
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+    <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
       <div className="max-w-4xl mx-auto">
         <Navbar />
 
         <FadeIn>
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full liquid-pill px-3 py-1 text-xs font-semibold text-sky-100 mb-3">
-                <Flame className="h-3.5 w-3.5 text-sky-300" />
-                <span>Live Community Pulse</span>
-              </div>
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-1.5">
-                Trending Vibes
-              </h1>
-              <p className="text-sm sm:text-base text-white/50">
-                {isGuest
-                  ? "Limited read-only preview — sign in with Google for full access."
-                  : "Discover, like, save, and comment on the top vibes across VibeSpace."}
-              </p>
-            </div>
-          </div>
-
           {isGuest && (
             <div className="glass-card rounded-2xl liquid-pill p-4 sm:p-5 mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>

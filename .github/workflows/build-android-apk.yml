@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v5.2.0 (Build 520)" \
-              --notes "VibeSpace v5.2.0 (Build 520): Redesigned Obsidian Ice Liquid Glass App Logo & Android Launcher/Splash assets (zero pink-purple), Personalized Recommendation Engine tuned to your past likes, viewed posts & searches, Vibe Match % compatibility on profiles, Daily Vibe Prompts in composer, smoother Feed comment responsiveness, upgraded vector icons, and persistent APK v1+v2 signing for seamless in-place updates from v5.0.0+."
+              --title "VibeSpace Android App v5.2.1 (Build 521)" \
+              --notes "VibeSpace v5.2.1 (Build 521): Dedicated /post Create Vibe screen + floating Create button, slimmer compact top Navbar with 1-tap Liquid Glass Theme Changer, Saved & Bell icons, fit-to-screen mobile layout, removed bulky top headings on Messages/Search/Explore, and persistent APK v1+v2 signing for seamless in-place updates."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v5.2.0 (Build 520)" \
-              --notes "VibeSpace v5.2.0 (Build 520): Redesigned Obsidian Ice Liquid Glass App Logo & Android Launcher/Splash assets (zero pink-purple), Personalized Recommendation Engine tuned to your past likes, viewed posts & searches, Vibe Match % compatibility on profiles, Daily Vibe Prompts in composer, smoother Feed comment responsiveness, upgraded vector icons, and persistent APK v1+v2 signing for seamless in-place updates from v5.0.0+."
+              --title "VibeSpace Android App v5.2.1 (Build 521)" \
+              --notes "VibeSpace v5.2.1 (Build 521): Dedicated /post Create Vibe screen + floating Create button, slimmer compact top Navbar with 1-tap Liquid Glass Theme Changer, Saved & Bell icons, fit-to-screen mobile layout, removed bulky top headings on Messages/Search/Explore, and persistent APK v1+v2 signing for seamless in-place updates."
           fi

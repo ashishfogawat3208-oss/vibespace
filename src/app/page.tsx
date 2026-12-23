@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Capacitor } from "@capacitor/core";
-import { Compass, Download, Palette, Sparkles, Zap } from "lucide-react";
+import { Compass, Download, Palette, Plus, Sparkles, Zap } from "lucide-react";
 import { startGoogleSignIn } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { vibrateTap } from "@/lib/haptics";
@@ -11,7 +11,6 @@ import { MOOD_OPTIONS, getMoodStyle, type Mood } from "@/lib/moods";
 import FeedList from "@/components/FeedList";
 import { APP_VERSION, APP_VERSION_LABEL } from "@/lib/appVersion";
 import Navbar from "@/components/Navbar";
-import PostComposer from "@/components/PostComposer";
 import StoriesBar from "@/components/StoriesBar";
 import VibeLogo from "@/components/VibeLogo";
 import {
@@ -96,7 +95,7 @@ export default function HomePage() {
     vibrateTap(12);
     setAuthError(null);
     setAuthLoading(true);
-    const { error } = await startGoogleSignIn("/post");
+    const { error } = await startGoogleSignIn("/");
     if (error) {
       setAuthError(error);
       setAuthLoading(false);
@@ -127,23 +126,29 @@ export default function HomePage() {
     );
   }
 
-  // Authenticated experience: direct native-feeling Home Feed with live profile avatar
+  // Authenticated experience: full-screen fit Feed with dedicated + Post action
   if (user) {
     return (
-      <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
-        <div className="max-w-2xl mx-auto">
+      <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
+        <div className="max-w-3xl mx-auto">
           <Navbar />
 
           <FadeIn>
             <StoriesBar />
-
-            <PostComposer />
           </FadeIn>
 
-          <div className="mt-7 sm:mt-8">
-            <FeedList />
-          </div>
+          <FeedList />
         </div>
+
+        {/* Dedicated Quick Create Post Floating Button (Mobile/APK) */}
+        <Link
+          href="/post"
+          onClick={() => vibrateTap(10)}
+          aria-label="Create new post"
+          className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+4.35rem)] right-3.5 z-30 h-12 w-12 rounded-2xl liquid-accent-btn flex items-center justify-center shadow-2xl active:scale-90 transition"
+        >
+          <Plus className="h-6 w-6 text-white" strokeWidth={2.5} />
+        </Link>
       </main>
     );
   }

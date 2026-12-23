@@ -25,7 +25,7 @@ type DockItem = {
 };
 
 const dockItems: DockItem[] = [
-  { href: "/", label: "Home", Icon: Home, matchAlso: ["/post"] },
+  { href: "/", label: "Home", Icon: Home },
   { href: "/explore", label: "Explore", Icon: Compass },
   { href: "/search", label: "Search", Icon: Search },
   {
@@ -87,7 +87,7 @@ export default function MobileBottomDock() {
     <nav
       aria-label="Mobile Navigation"
       style={{ transform: "translate3d(0, 0, 0)" }}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 liquid-glass border-x-0 border-b-0 border-t border-white/15 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.45rem)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 liquid-glass border-x-0 border-b-0 border-t border-white/15 px-1.5 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.35rem)]"
     >
       <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
         {dockItems.map((item) => {
@@ -102,7 +102,7 @@ export default function MobileBottomDock() {
               href={targetHref}
               prefetch
               onClick={() => vibrateTap(8)}
-              className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-medium transition-colors active:scale-95 ${
+              className={`relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95 ${
                 active
                   ? "liquid-pill text-white"
                   : "text-white/60 border border-transparent hover:text-white/85"

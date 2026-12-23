@@ -64,7 +64,7 @@ export default function SinglePostPage() {
   const appDeepLink = `com.vibespace.app://open/post/${postIdParam}`;
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+    <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 

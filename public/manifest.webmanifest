@@ -2,7 +2,7 @@
   "name": "VibeSpace",
   "short_name": "VibeSpace",
   "description": "Express emotions, share moments, and connect in custom-themed realtime chats.",
-  "start_url": "/post",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

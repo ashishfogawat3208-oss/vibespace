@@ -589,7 +589,7 @@ function UserProfileContent() {
   };
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+    <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
       <div className="max-w-4xl mx-auto">
         <Navbar />
 
@@ -1008,7 +1008,7 @@ function UserProfileContent() {
                       <Link
                         href="/post"
                         onClick={() => vibrateTap(8)}
-                        className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-95 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-purple-500/20 transition"
+                        className="inline-flex items-center gap-1.5 liquid-accent-btn hover:opacity-95 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition"
                       >
                         <Plus className="h-4 w-4" />
                         <span>Create Vibe</span>
@@ -1016,7 +1016,7 @@ function UserProfileContent() {
                       <Link
                         href="/studio"
                         onClick={() => vibrateTap(8)}
-                        className="inline-flex items-center gap-1.5 bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-100 border border-fuchsia-400/35 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition"
+                        className="inline-flex items-center gap-1.5 liquid-pill hover:bg-white/12 text-sky-100 active:scale-95 px-5 py-2.5 rounded-xl font-semibold text-sm transition"
                       >
                         <Sparkles className="h-4 w-4" />
                         <span>Vibe Studio</span>

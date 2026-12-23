@@ -86,7 +86,7 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const { error: authError } = await startGoogleSignIn("/post");
+    const { error: authError } = await startGoogleSignIn("/");
     if (authError) {
       setError(authError);
       setLoading(false);

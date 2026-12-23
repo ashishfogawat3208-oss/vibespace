@@ -43,7 +43,7 @@ export async function getSafeUser(timeoutMs = 2000): Promise<User | null> {
  * Custom Tabs + deep link (`com.vibespace.app://auth-callback`) because Google
  * blocks OAuth inside embedded WebViews.
  */
-export async function startGoogleSignIn(redirectPath = "/post"): Promise<{
+export async function startGoogleSignIn(redirectPath = "/"): Promise<{
   error: string | null;
 }> {
   try {

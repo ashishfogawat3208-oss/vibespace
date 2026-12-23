@@ -99,22 +99,12 @@ function SearchContent() {
   }, [runSearch, search, tab]);
 
   return (
-    <main className="min-h-dvh px-3 sm:px-6 pt-0 sm:pt-5 pb-28 md:pb-14">
+    <main className="min-h-dvh px-2.5 sm:px-6 pt-0 sm:pt-4 pb-24 md:pb-12">
       <div className="max-w-3xl mx-auto">
         <Navbar />
 
         <FadeIn>
-          <h1 className="text-3xl sm:text-5xl font-black mb-2 flex items-center gap-3">
-            <span className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl liquid-pill inline-flex items-center justify-center text-sky-200 shrink-0">
-              <Search className="h-5 w-5 sm:h-6 sm:w-6" />
-            </span>
-            <span>Search VibeSpace</span>
-          </h1>
-          <p className="text-sm sm:text-base text-white/50 mb-5 sm:mb-6">
-            Find people to follow or discover vibes by keyword and mood.
-          </p>
-
-          <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1 mb-5 gap-1">
+          <div className="inline-flex rounded-2xl bg-white/5 border border-white/10 p-1 mb-3 gap-1">
             {(
               [
                 { id: "users", label: "People", Icon: Users },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bot,
@@ -479,10 +480,13 @@ export default function PostComposer() {
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-emerald-300 font-medium"
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm text-emerald-300 font-medium"
                 >
                   <Check className="h-4 w-4" />
                   <span>Vibe posted!</span>
+                  <Link href="/" className="underline text-sky-300 hover:text-sky-200">
+                    View Feed
+                  </Link>
                 </motion.span>
               )}
             </AnimatePresence>

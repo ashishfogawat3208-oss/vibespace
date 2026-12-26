@@ -467,7 +467,7 @@ export default function StoriesBar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setCreateOpen(false)}
-            className="fixed inset-0 z-[9999] bg-[#04070e]/95 backdrop-blur-2xl flex items-center justify-center p-0 sm:p-5 overflow-hidden"
+            className="fixed inset-0 z-[9999] bg-[#04070e]/97 sm:backdrop-blur-2xl flex items-center justify-center p-0 sm:p-5 overflow-hidden"
           >
             <motion.div
               initial={{ y: 24, opacity: 0 }}
@@ -658,7 +658,7 @@ export default function StoriesBar() {
               setActiveGroupIndex(null);
               loadStories();
             }}
-            className="fixed inset-0 z-[9999] bg-[#03050a]/96 backdrop-blur-2xl flex items-center justify-center p-0 sm:p-6 overflow-hidden"
+            className="fixed inset-0 z-[9999] bg-[#03050a]/98 sm:backdrop-blur-2xl flex items-center justify-center p-0 sm:p-6 overflow-hidden"
           >
             {/* Desktop Previous Group / Slide button */}
             <button

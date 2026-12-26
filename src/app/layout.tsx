@@ -7,6 +7,7 @@ import InstallAppBanner from "@/components/InstallAppBanner";
 import MobileBottomDock from "@/components/MobileBottomDock";
 import NativeDeepLinkHandler from "@/components/NativeDeepLinkHandler";
 import PrivacyLockGate from "@/components/PrivacyLockGate";
+import ScreenShieldController from "@/components/ScreenShieldController";
 import "./globals.css";
 
 const space = Space_Grotesk({
@@ -50,6 +51,7 @@ export default function RootLayout({
         <MotionProvider>
           <AuthProvider>
             <NativeDeepLinkHandler />
+            <ScreenShieldController />
             <PrivacyLockGate />
             <BootSplash />
             <AmbientBackdrop />

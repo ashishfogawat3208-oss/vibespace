@@ -677,33 +677,31 @@ function FeedPost({
         </div>
       </article>
 
-      {/* Fullscreen Image Lightbox */}
-      <AnimatePresence>
-        {lightboxOpen && post.image_url && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+      {/* Fullscreen Image Lightbox (zero mobile blur lag) */}
+      {lightboxOpen && post.image_url && (
+        <div
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-[100] bg-[#04070e]/95 sm:backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
             onClick={() => setLightboxOpen(false)}
-            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
           >
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              className="fixed top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-              <span>Close</span>
-            </button>
-            <img
-              src={post.image_url}
-              alt="Full post"
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[85dvh] max-w-full rounded-2xl object-contain shadow-2xl"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <X className="h-3.5 w-3.5" />
+            <span>Close</span>
+          </button>
+          <img
+            src={post.image_url}
+            alt="Full post"
+            onClick={(e) => e.stopPropagation()}
+            onContextMenu={(e) => {
+              if (!isOwner) e.preventDefault();
+            }}
+            className="max-h-[85dvh] max-w-full rounded-2xl object-contain shadow-2xl select-none"
+          />
+        </div>
+      )}
     </>
   );
 }

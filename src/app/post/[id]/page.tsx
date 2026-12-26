@@ -10,6 +10,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { FadeIn } from "@/components/MotionPrimitives";
 import { APK_DOWNLOAD_URL } from "@/components/AppOnlyGate";
 import { hydratePostAuthors } from "@/lib/hydratePosts";
+import { dispatchPostOwnershipShield } from "@/lib/privacySecurity";
 import { recordPostSignal } from "@/lib/recommendation";
 import { supabase } from "@/lib/supabase";
 
@@ -47,9 +48,11 @@ export default function SinglePostPage() {
         ]);
         const resolved = hydrated || (data as unknown as FeedPostItem);
         setPost(resolved);
+        dispatchPostOwnershipShield(Boolean(user && resolved.user_id === user.id));
         if (user) recordPostSignal(resolved, "open");
       } else {
         setPost(null);
+        dispatchPostOwnershipShield(false);
       }
     } finally {
       setLoading(false);
@@ -58,6 +61,9 @@ export default function SinglePostPage() {
 
   useEffect(() => {
     loadPost();
+    return () => {
+      dispatchPostOwnershipShield(false);
+    };
   }, [loadPost]);
 
   const isGuest = authReady && !user;
@@ -80,7 +86,7 @@ export default function SinglePostPage() {
           {!isNative && (
             <a
               href={appDeepLink}
-              className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 px-3.5 py-2 text-xs font-semibold text-purple-200 transition"
+              className="inline-flex items-center gap-1.5 rounded-full liquid-pill px-3.5 py-2 text-xs font-semibold text-sky-100 transition"
             >
               <Smartphone className="h-3.5 w-3.5" />
               <span>Open in VibeSpace App</span>
@@ -89,10 +95,10 @@ export default function SinglePostPage() {
         </div>
 
         {isGuest && post && (
-          <FadeIn className="glass-card rounded-2xl border-purple-400/35 bg-purple-500/10 p-4 sm:p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <FadeIn className="glass-card rounded-2xl liquid-pill p-4 sm:p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div>
-              <div className="text-sm font-bold text-purple-200 flex items-center gap-1.5">
-                <Lock className="h-4 w-4" />
+              <div className="text-sm font-bold text-sky-100 flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-sky-300" />
                 <span>Read-Only Shared Vibe</span>
               </div>
               <p className="text-xs text-white/65 mt-0.5">
@@ -108,7 +114,7 @@ export default function SinglePostPage() {
               </Link>
               <a
                 href={APK_DOWNLOAD_URL}
-                className="bg-purple-500/20 border border-purple-400/35 text-purple-100 px-3.5 py-2 rounded-xl font-semibold text-xs hover:bg-purple-500/30 transition"
+                className="liquid-pill text-sky-100 px-3.5 py-2 rounded-xl font-semibold text-xs hover:bg-white/12 transition"
               >
                 Get APK
               </a>
@@ -127,7 +133,7 @@ export default function SinglePostPage() {
           </div>
         ) : !post ? (
           <FadeIn className="glass-card rounded-3xl p-10 text-center space-y-4">
-            <div className="mx-auto h-14 w-14 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-200">
+            <div className="mx-auto h-14 w-14 rounded-2xl liquid-pill flex items-center justify-center text-sky-200">
               <Sparkles className="h-7 w-7" />
             </div>
             <h1 className="text-2xl font-bold">Vibe not found</h1>
@@ -136,7 +142,7 @@ export default function SinglePostPage() {
             </p>
             <Link
               href="/explore"
-              className="inline-block bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2.5 rounded-xl font-semibold text-sm"
+              className="inline-block liquid-accent-btn px-5 py-2.5 rounded-xl font-semibold text-sm"
             >
               Explore Vibes
             </Link>

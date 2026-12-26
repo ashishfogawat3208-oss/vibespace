@@ -72,10 +72,10 @@ jobs:
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest VibeSpace.apk --clobber
             gh release edit android-latest \
-              --title "VibeSpace Android App v5.3.0 (Build 530)" \
-              --notes "VibeSpace v5.3.0 (Build 530): Instagram/Twitter-style top-flush seamless header & bottom dock, 1GB-RAM mobile optimization (disabled offscreen backdrop-blur + 15-post incremental feed pagination + zero-lag PIN keypad), Stealth Read Receipts, Private Follower Stats, App Switcher Privacy Curtain, Android Hardware Screenshot/Screen-Record Shield (FLAG_SECURE), Saved Vibes Search, and zero Reels."
+              --title "VibeSpace Android App v5.4.0 (Build 540)" \
+              --notes "VibeSpace v5.4.0 (Build 540): Always-on default Screenshot & Screen-Recording Shield (FLAG_SECURE blocks other users' content, allows only your own profile & posts), native Android + web App Switcher Privacy Curtain fix, 5-attempt App Lock Security Question recovery, zero-lag Privacy & Security modal and post lightbox without mobile backdrop-blur, and smooth low-RAM performance."
           else
             gh release create android-latest VibeSpace.apk \
-              --title "VibeSpace Android App v5.3.0 (Build 530)" \
-              --notes "VibeSpace v5.3.0 (Build 530): Instagram/Twitter-style top-flush seamless header & bottom dock, 1GB-RAM mobile optimization (disabled offscreen backdrop-blur + 15-post incremental feed pagination + zero-lag PIN keypad), Stealth Read Receipts, Private Follower Stats, App Switcher Privacy Curtain, Android Hardware Screenshot/Screen-Record Shield (FLAG_SECURE), Saved Vibes Search, and zero Reels."
+              --title "VibeSpace Android App v5.4.0 (Build 540)" \
+              --notes "VibeSpace v5.4.0 (Build 540): Always-on default Screenshot & Screen-Recording Shield (FLAG_SECURE blocks other users' content, allows only your own profile & posts), native Android + web App Switcher Privacy Curtain fix, 5-attempt App Lock Security Question recovery, zero-lag Privacy & Security modal and post lightbox without mobile backdrop-blur, and smooth low-RAM performance."
           fi
